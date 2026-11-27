@@ -146,6 +146,17 @@ These are temporary bypasses for initial setup. **Remove after configuring prope
 - [ ] Test password reset flow
 - [x] Set ALLOW_NO_SMTP_IN_PROD=0
 
+### Email — receção (caixa Amen)
+
+O domínio inclui **1 caixa gratuita**: `admin@patacerta.pt` (2 GB, IMAP
+`mail-pt.securemail.pro:993`). Os restantes endereços publicados no site são
+**aliases** a apontar para ela — não consomem caixas:
+
+- [x] Aliases criados e testados (2026-11-27): `info@`, `suporte@`, `privacidade@`, `contact@` → `admin@`
+- [ ] Catch-all (opcional): sem ele, endereços inexistentes devolvem `550 5.1.1`
+- [ ] **Nunca** apontar o MX para fora da Amen (ImprovMX, Forward Email, Cloudflare
+      Email Routing, etc.): a plataforma apaga as caixas do domínio 7 dias após a troca
+
 ### Payments (if enabling)
 
 - [ ] Configure Stripe live keys

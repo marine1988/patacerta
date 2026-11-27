@@ -215,13 +215,38 @@ docker exec -it "$CRON" sh -c '
 
 ## 6. Restore drill (OBRIGATÓRIO trimestralmente)
 
-**Backups não testados não são backups**. Calendarizar todos os trimestres:
+**Backups não testados não são backups**. Calendarizar todos os trimestres.
+
+### Caminho normal: um comando
+
+`apps/api/scripts/restore-drill.sh` faz os passos todos (descarregar, validar o
+TOC, desencriptar, cluster descartável, `pg_restore`, contagens) e **escreve a
+entrada em `docs/restore-drills.log`**. Só a chave privada `age` é que tem de vir
+do operador (fica offline por desenho, ver `docs/BACKUP.md §1`).
+
+```sh
+# com o dump mais recente do offsite (precisa mc + OFFSITE_*)
+AGE_KEY_FILE=~/patacerta-backup-key.txt \
+  OFFSITE_ENDPOINT=... OFFSITE_ACCESS_KEY=... OFFSITE_SECRET_KEY=... \
+  apps/api/scripts/restore-drill.sh
+
+# ou com um dump já descarregado
+AGE_KEY_FILE=~/patacerta-backup-key.txt \
+  apps/api/scripts/restore-drill.sh --dump postgres-2026-11-24_020009.dump.age
+```
+
+Guardas automáticas: recusa dumps < 1 KB (o caso do objecto de 200 B), valida o
+header `age` e o `PGDMP`, exige TOC não vazio (`pg_restore --list`) e falha se
+`User`/`Breed` ficarem a zero. Requer `age` + binários do Postgres 16 (`PGBIN`
+opcional); não precisa de Docker nem de root.
+
+### Manual (fallback, se não houver `age`/Postgres na máquina)
 
 1. Criar BD descartável local (`docker run -d --name pgtest -e POSTGRES_PASSWORD=test -p 55432:5432 postgres:16-alpine`).
 2. Seguir secção 4.2 contra `postgresql://postgres:test@localhost:55432/postgres`.
 3. Validar: contar utilizadores, raças, sponsored slots; verificar que datas/relações fazem sentido.
 4. Para MinIO: extrair tar para `/tmp` e contar ficheiros vs `mc ls` do bucket prod.
-5. Documentar data + sucesso/falha em `docs/restore-drills.log` (criar quando fizeres o primeiro).
+5. Documentar data + sucesso/falha em `docs/restore-drills.log`.
 
 ---
 

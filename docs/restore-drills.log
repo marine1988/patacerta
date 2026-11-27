@@ -11,23 +11,51 @@ tempo=<min> | resultado=<ok|falha> | notas=<...>
 
 ## Estado
 
-- Nenhum drill registado com dados reais até 2026-11-24.
-- A mecânica ponta-a-ponta (descarregar do R2, validar o header `age`, desencriptar com um par de chaves sintético, `pg_restore` numa base descartável) foi validada em auditoria, mas **sem** a chave privada de produção — a chave está offline por desenho, pelo que o drill com dados reais exige o operador.
+- **Drill com dados reais: ainda não feito** (à data de 2026-11-27). A chave privada `age` está
+  offline por desenho (`docs/BACKUP.md` §1), pelo que o drill exige o operador.
+- A mecânica ponta-a-ponta está provada de duas formas: pela auditoria de 2026-11-24
+  (`AUDIT-OPS.md` §5.2) e pelo **ensaio sintético de 2026-11-27** com
+  `apps/api/scripts/restore-drill.sh` (ver §Ensaio abaixo).
+- O drill é agora **um comando** — `apps/api/scripts/restore-drill.sh` — que valida o dump,
+  restaura numa base descartável e escreve a entrada neste ficheiro. O que falta é correr com a
+  chave real.
+
+## Ensaio (dados sintéticos — não conta como drill de produção)
+
+```
+2026-11-27 | dump=sintético (pg_dump -Fc de 120 users/60 breeds, 12 346 B encriptados) | postgres=users:120/breeds:60/feedback:3/slots:2 | minio=n/d | tempo=0.0min | resultado=ok | notas=ensaio de apps/api/scripts/restore-drill.sh com chave age efémera; TOC 38 objectos; guardas testadas (chave errada → exit 2, dump de 200 B → exit 2)
+```
 
 ## Como executar (resumo)
 
+**Normal — um comando** (precisa de `age` + binários do Postgres 16; sem Docker nem root):
+
+```sh
+# dump mais recente do offsite (mc + OFFSITE_*)
+AGE_KEY_FILE=~/patacerta-backup-key.txt \
+  OFFSITE_ENDPOINT=... OFFSITE_ACCESS_KEY=... OFFSITE_SECRET_KEY=... \
+  apps/api/scripts/restore-drill.sh
+
+# ou de um dump já descarregado
+AGE_KEY_FILE=~/patacerta-backup-key.txt \
+  apps/api/scripts/restore-drill.sh --dump postgres-YYYY-MM-DD_HHMMSS.dump.age
+```
+
+**Manual (fallback)**:
+
 ```bash
 # 1. base descartável
-docker run -d --name pgtest -e POSTGRES_PASSWORD=*** -p 55432:5432 postgres:16-alpine
+docker run -d --name pgtest -e POSTGRES_PASSWORD=test -p 55432:5432 postgres:16-alpine
 
 # 2. descarregar e desencriptar o dump mais recente (ver RESTORE.md §4.1)
 age -d -i <chave-privada>.txt postgres-YYYY-MM-DD_HHMMSS.dump.age > dump.pg
 
 # 3. restaurar
-pg_restore --no-owner --no-privileges -d postgresql://postgres:***@localhost:55432/postgres dump.pg
+pg_restore --no-owner --no-privileges -d postgresql://postgres:test@localhost:55432/postgres dump.pg
 
 # 4. validar
-psql ... -c 'select count(*) from users; select count(*) from breeds; select count(*) from feedback;'
+psql ... -c 'select count(*) from "User"; select count(*) from "Breed"; select count(*) from "Feedback";'
 ```
 
 Registar a entrada acima mesmo quando falha — um drill falhado é a informação mais valiosa.
+O script já escreve a linha automaticamente; no caminho manual, acrescenta-a à mão.
