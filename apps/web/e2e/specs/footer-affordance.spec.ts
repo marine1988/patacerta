@@ -14,6 +14,9 @@ import { test, expect, type Page } from '../fixtures/test'
  *  - o card de feedback (CTA em caixa, não é item de lista);
  *  - a secção "Adopção responsável", que vive fora do `<footer>`.
  *
+ * A coluna Contacto entra no universo desde o PATA-FOOTER-3: o email passou a
+ * ser um link `mailto:` e tem de partilhar a affordance dos vizinhos.
+ *
  * Só lê o DOM — seguro contra produção (@prod-safe).
  */
 
@@ -41,9 +44,10 @@ test.describe('Affordance dos itens do footer', () => {
     const items = footerListItems(page)
     const n = await items.count()
 
-    // Plataforma 5 + Legal 3+1 + Redes 3 = 12. Um número muito abaixo disto
-    // significa que o seletor deixou de apanhar o universo (layout mudou).
-    expect(n).toBeGreaterThan(10)
+    // Plataforma 5 + Legal 3+1 + Contacto 1 (email) + Redes 3 = 13. Um número
+    // muito abaixo disto significa que o seletor deixou de apanhar o universo
+    // (layout mudou).
+    expect(n).toBe(13)
 
     const missing: string[] = []
     for (let i = 0; i < n; i++) {
@@ -97,5 +101,47 @@ test.describe('Affordance dos itens do footer', () => {
     // `focus-visible:ring-2 ring-caramel-500` desenha o anel em box-shadow.
     const shadow = await button.evaluate((el) => getComputedStyle(el).boxShadow)
     expect(shadow).toContain(CARAMEL_500)
+  })
+
+  test('o email da coluna Contacto é um link mailto (PATA-FOOTER-3) @prod-safe', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await expect(page.locator('footer')).toBeVisible()
+    await expect(cookieButton(page)).toBeVisible()
+
+    // Exactamente um link de correio no footer — nada de endereços duplicados
+    // ou um segundo mailto escondido noutra coluna.
+    const mailtos = page.locator('footer a[href^="mailto:"]')
+    await expect(mailtos).toHaveCount(1)
+
+    const email = mailtos.first()
+    await expect(email).toHaveAttribute('href', 'mailto:info@patacerta.pt')
+    await expect(email).toHaveText('info@patacerta.pt')
+    await expect(email).toHaveAccessibleName('info@patacerta.pt')
+
+    // `mailto:` entrega ao cliente de correio: abrir separador em branco é ruído.
+    await expect(email).not.toHaveAttribute('target', '_blank')
+    await expect(email).not.toHaveAttribute('rel', /.*/)
+
+    // Não é uma rota interna da SPA (o `href` tem de ficar fora do router).
+    expect(await email.getAttribute('href')).toMatch(/^mailto:/)
+    expect(await email.getAttribute('href')).not.toMatch(/^\//)
+
+    // Affordance dos vizinhos: sublinhado caramel a 40%, texto `ink` (acção).
+    await expect(email).toHaveCSS('text-decoration-line', 'underline')
+    await expect(email).toHaveCSS('text-decoration-color', `rgba(${CARAMEL_500}, 0.4)`)
+
+    // A linha não-acccionável por baixo continua `text-muted` — o contraste de
+    // cor é o que distingue "link" de "endereço postal".
+    const addressLine = page.locator('footer ul li', { hasText: 'Lisboa, Portugal' }).first()
+    const emailColor = await email.evaluate((el) => getComputedStyle(el).color)
+    const addressColor = await addressLine.evaluate((el) => getComputedStyle(el).color)
+    expect(emailColor).not.toBe(addressColor)
+
+    // Hover: decoração e texto passam a caramel opaco, igual aos `FooterLink`.
+    await email.hover()
+    await expect(email).toHaveCSS('text-decoration-color', `rgb(${CARAMEL_500})`)
+    await expect(email).toHaveCSS('color', `rgb(${CARAMEL_500})`)
   })
 })

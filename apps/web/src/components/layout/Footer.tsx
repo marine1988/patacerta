@@ -94,7 +94,17 @@ export function Footer() {
             <div>
               <h3 className="eyebrow mb-4 sm:mb-5">— Contacto</h3>
               <ul className="space-y-2">
-                <li className="text-sm text-muted">info@patacerta.pt</li>
+                <li>
+                  {/* O email é accionável, por isso leva a mesma affordance dos
+                      `FooterLink` vizinhos (PATA-FOOTER-3). Sem `target="_blank"`:
+                      um `mailto:` entrega ao cliente de correio. */}
+                  <a
+                    href="mailto:info@patacerta.pt"
+                    className="text-sm text-ink underline decoration-caramel-500/40 underline-offset-4 transition-colors hover:text-caramel-500 hover:decoration-caramel-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-caramel-500 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                  >
+                    info@patacerta.pt
+                  </a>
+                </li>
                 <li className="text-sm text-muted">Lisboa, Portugal</li>
               </ul>
 

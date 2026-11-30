@@ -71,9 +71,22 @@ test.describe('Redes sociais no footer @prod-safe', () => {
   test('links sociais são alcançáveis por Tab, na ordem, com foco visível', async ({ page }) => {
     await page.goto('/')
 
-    // A coluna Legal (botão de cookies) é o último elemento tabulável antes
-    // da coluna Contacto — Tab a partir dele entra na lista de redes.
-    await page.getByRole('button', { name: 'Definições de cookies' }).focus()
+    // A árvore do footer monta depois do Suspense das rotas. Sem esta espera, o
+    // `count()` do mailto lê 0 (coluna Contacto ainda não existe) e o teste
+    // escolhe o anchor errado — o primeiro Tab ia para o email e a lista
+    // inteira deslizava uma posição.
+    await expect(socialBlock(page)).toBeVisible()
+
+    // Último elemento tabulável antes da lista de redes (a coluna Contacto
+    // fica entre Legal e Redes no DOM). Desde o PATA-FOOTER-3 esse elemento é
+    // o link `mailto:` do email; em builds anteriores era o botão de cookies.
+    const emailLink = page.locator('footer a[href^="mailto:"]')
+    const anchor =
+      (await emailLink.count()) > 0
+        ? emailLink.first()
+        : page.getByRole('button', { name: 'Definições de cookies' })
+    await anchor.focus()
+    await expect(anchor).toBeFocused()
 
     const reached: string[] = []
     for (let i = 0; i < EXPECTED_SOCIAL_LINKS.length; i++) {
