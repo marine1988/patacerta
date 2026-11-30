@@ -145,8 +145,13 @@ export function Navbar() {
     document.addEventListener('mousedown', onClickOutside)
     return () => document.removeEventListener('mousedown', onClickOutside)
   }, [userMenuOpen])
+  // Fecha os menus (utilizador e mobile) ao navegar para outra rota. O menu
+  // mobile já fecha no onClick de cada link, mas com o layout persistente
+  // (PATA-UX-1) deixou de haver unmount a limpá-lo — o efeito garante-o para
+  // qualquer navegação (link, redirect, voltar atrás).
   useEffect(() => {
     setUserMenuOpen(false)
+    setMobileMenuOpen(false)
   }, [location.pathname, location.search])
 
   return (
