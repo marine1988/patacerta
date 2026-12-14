@@ -1,6 +1,12 @@
 # PataCerta — Production Readiness Checklist
 
-Last updated: 2026-07-01
+Last updated: 2026-11-24 (release `8f39424`)
+
+## Estado do release
+
+- Produção: `main @ 8f39424` desde 2026-11-24 — deploy verificado, evidência em `docs/releases/2026-11-24.md`.
+- `main` protegido: promoção por PR com `CI` + `E2E` verdes, `enforce_admins`, sem force-push nem delete.
+- Pendências do operador (não bloqueiam o site): endpoint Stripe (webhook), drill de restauro com a chave `age` offline, dead-man-switch do envio offsite.
 
 ## Security Audit Status
 
@@ -139,6 +145,17 @@ These are temporary bypasses for initial setup. **Remove after configuring prope
 - [ ] Test email verification flow
 - [ ] Test password reset flow
 - [x] Set ALLOW_NO_SMTP_IN_PROD=0
+
+### Email — receção (caixa Amen)
+
+O domínio inclui **1 caixa gratuita**: `admin@patacerta.pt` (2 GB, IMAP
+`mail-pt.securemail.pro:993`). Os restantes endereços publicados no site são
+**aliases** a apontar para ela — não consomem caixas:
+
+- [x] Aliases criados e testados (2026-11-27): `info@`, `suporte@`, `privacidade@`, `contact@` → `admin@`
+- [ ] Catch-all (opcional): sem ele, endereços inexistentes devolvem `550 5.1.1`
+- [ ] **Nunca** apontar o MX para fora da Amen (ImprovMX, Forward Email, Cloudflare
+      Email Routing, etc.): a plataforma apaga as caixas do domínio 7 dias após a troca
 
 ### Payments (if enabling)
 

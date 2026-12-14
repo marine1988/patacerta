@@ -1,10 +1,9 @@
-import { lazy, Suspense } from 'react'
+import { lazy } from 'react'
 import { Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
 import { ErrorBoundary } from 'react-error-boundary'
 import { MainLayout } from './components/layout/MainLayout'
 import { ProtectedRoute } from './components/shared/ProtectedRoute'
 import { SiteJsonLd } from './components/shared/SiteJsonLd'
-import { Spinner } from './components/ui/Spinner'
 
 // Lazy-loaded pages — code-split at route level
 const HomePage = lazy(() => import('./pages/home/HomePage').then((m) => ({ default: m.HomePage })))
@@ -79,13 +78,6 @@ const SimuladorRacaPage = lazy(() =>
 const FeedbackPage = lazy(() =>
   import('./pages/feedback/FeedbackPage').then((m) => ({ default: m.FeedbackPage })),
 )
-function PageFallback() {
-  return (
-    <div className="flex min-h-[50vh] items-center justify-center">
-      <Spinner size="lg" />
-    </div>
-  )
-}
 
 /**
  * Redirige rotas legadas (/diretorio, /servicos, /mapa, /explorar) para /pesquisar
@@ -140,96 +132,94 @@ export function App() {
   return (
     <ErrorBoundary FallbackComponent={ErrorFallback}>
       <SiteJsonLd />
-      <Suspense fallback={<PageFallback />}>
-        <Routes>
-          <Route element={<MainLayout />}>
-            {/* Public */}
-            <Route path="/" element={<HomePage />} />
-            <Route path="/entrar" element={<LoginPage />} />
-            <Route path="/registar" element={<RegisterPage />} />
-            <Route path="/recuperar-palavra-passe" element={<ResetPasswordPage />} />
-            <Route path="/verificar-email" element={<VerifyEmailPage />} />
-            <Route path="/diretorio" element={<RedirectToPesquisar />} />
-            <Route path="/servicos" element={<RedirectToPesquisar tipo="servicos" />} />
-            <Route path="/mapa" element={<RedirectToPesquisar vista="mapa" />} />
-            <Route path="/explorar" element={<RedirectToPesquisar />} />
-            <Route path="/pesquisar" element={<PesquisarPage />} />
-            <Route path="/simulador-raca" element={<SimuladorRacaPage />} />
-            <Route path="/criador/:id" element={<BreederProfilePage />} />
-            <Route path="/servicos/:id" element={<ServiceDetailPage />} />
-            <Route path="/politica-privacidade" element={<PrivacyPolicyPage />} />
-            <Route path="/termos" element={<TermsPage />} />
-            <Route path="/termos-pagamento" element={<PaymentTermsPage />} />
-            <Route path="/perguntas-frequentes" element={<FaqPage />} />
-            <Route path="/feedback" element={<FeedbackPage />} />
+      <Routes>
+        <Route element={<MainLayout />}>
+          {/* Public */}
+          <Route path="/" element={<HomePage />} />
+          <Route path="/entrar" element={<LoginPage />} />
+          <Route path="/registar" element={<RegisterPage />} />
+          <Route path="/recuperar-palavra-passe" element={<ResetPasswordPage />} />
+          <Route path="/verificar-email" element={<VerifyEmailPage />} />
+          <Route path="/diretorio" element={<RedirectToPesquisar />} />
+          <Route path="/servicos" element={<RedirectToPesquisar tipo="servicos" />} />
+          <Route path="/mapa" element={<RedirectToPesquisar vista="mapa" />} />
+          <Route path="/explorar" element={<RedirectToPesquisar />} />
+          <Route path="/pesquisar" element={<PesquisarPage />} />
+          <Route path="/simulador-raca" element={<SimuladorRacaPage />} />
+          <Route path="/criador/:id" element={<BreederProfilePage />} />
+          <Route path="/servicos/:id" element={<ServiceDetailPage />} />
+          <Route path="/politica-privacidade" element={<PrivacyPolicyPage />} />
+          <Route path="/termos" element={<TermsPage />} />
+          <Route path="/termos-pagamento" element={<PaymentTermsPage />} />
+          <Route path="/perguntas-frequentes" element={<FaqPage />} />
+          <Route path="/feedback" element={<FeedbackPage />} />
 
-            {/* Protected — any authenticated user */}
-            <Route
-              path="/area-pessoal"
-              element={
-                <ProtectedRoute>
-                  <DashboardPage />
-                </ProtectedRoute>
-              }
-            />
-            {/* Legacy: /painel → /area-pessoal (preserva query string) */}
-            <Route path="/painel" element={<RedirectPainelToAreaPessoal />} />
+          {/* Protected — any authenticated user */}
+          <Route
+            path="/area-pessoal"
+            element={
+              <ProtectedRoute>
+                <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          {/* Legacy: /painel → /area-pessoal (preserva query string) */}
+          <Route path="/painel" element={<RedirectPainelToAreaPessoal />} />
 
-            {/* Protected — publish flow (any authenticated user) */}
-            <Route
-              path="/publicar"
-              element={
-                <ProtectedRoute>
-                  <PublicarPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/publicar/criador"
-              element={<Navigate to="/area-pessoal?tab=criador" replace />}
-            />
-            <Route
-              path="/publicar/servico"
-              element={<Navigate to="/area-pessoal?tab=servicos&new=1" replace />}
-            />
+          {/* Protected — publish flow (any authenticated user) */}
+          <Route
+            path="/publicar"
+            element={
+              <ProtectedRoute>
+                <PublicarPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/publicar/criador"
+            element={<Navigate to="/area-pessoal?tab=criador" replace />}
+          />
+          <Route
+            path="/publicar/servico"
+            element={<Navigate to="/area-pessoal?tab=servicos&new=1" replace />}
+          />
 
-            {/* Legacy: /onboarding/criador → /area-pessoal?tab=criador */}
-            <Route
-              path="/onboarding/criador"
-              element={<Navigate to="/area-pessoal?tab=criador" replace />}
-            />
+          {/* Legacy: /onboarding/criador → /area-pessoal?tab=criador */}
+          <Route
+            path="/onboarding/criador"
+            element={<Navigate to="/area-pessoal?tab=criador" replace />}
+          />
 
-            {/* Protected — admin only */}
-            <Route
-              path="/admin"
-              element={
-                <ProtectedRoute roles={['ADMIN']}>
-                  <AdminPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/criadores/:id"
-              element={
-                <ProtectedRoute roles={['ADMIN']}>
-                  <AdminBreederDetailPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/utilizadores/:id"
-              element={
-                <ProtectedRoute roles={['ADMIN']}>
-                  <AdminUserDetailPage />
-                </ProtectedRoute>
-              }
-            />
+          {/* Protected — admin only */}
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute roles={['ADMIN']}>
+                <AdminPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/criadores/:id"
+            element={
+              <ProtectedRoute roles={['ADMIN']}>
+                <AdminBreederDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/utilizadores/:id"
+            element={
+              <ProtectedRoute roles={['ADMIN']}>
+                <AdminUserDetailPage />
+              </ProtectedRoute>
+            }
+          />
 
-            {/* 404 */}
-            <Route path="*" element={<NotFoundPage />} />
-          </Route>
-        </Routes>
-      </Suspense>
+          {/* 404 */}
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
     </ErrorBoundary>
   )
 }
