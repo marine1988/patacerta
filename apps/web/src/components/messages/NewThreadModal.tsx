@@ -1,5 +1,6 @@
 import { useState, type FormEvent, useEffect } from 'react'
 import { Button, Input, Modal } from '../ui'
+import { useLocale } from '../../i18n/LocaleContext'
 
 interface NewThreadModalProps {
   isOpen: boolean
@@ -35,6 +36,7 @@ export function NewThreadModal({
   minSubject = 3,
   minBody = 20,
 }: NewThreadModalProps) {
+  const { t } = useLocale()
   const [subject, setSubject] = useState(defaultSubject ?? '')
   const [body, setBody] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
@@ -55,21 +57,19 @@ export function NewThreadModal({
     if (subjectTrimmed.length < minSubject) {
       setLocalError(
         minSubject <= 1
-          ? 'Indique um assunto.'
-          : `Assunto demasiado curto (mín. ${minSubject} caracteres).`,
+          ? t('message.subjectRequired')
+          : t('message.subjectTooShort', { n: minSubject }),
       )
       return
     }
     if (bodyTrimmed.length < minBody) {
       setLocalError(
-        minBody <= 1
-          ? 'Escreva uma mensagem.'
-          : `Mensagem demasiado curta (mín. ${minBody} caracteres).`,
+        minBody <= 1 ? t('message.bodyRequired') : t('message.bodyTooShort', { n: minBody }),
       )
       return
     }
     if (bodyTrimmed.length > 5000) {
-      setLocalError('Mensagem demasiado longa (máx. 5000 caracteres).')
+      setLocalError(t('message.bodyTooLong'))
       return
     }
     onSubmit({ subject: subjectTrimmed, body: bodyTrimmed })
@@ -79,35 +79,38 @@ export function NewThreadModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={title ?? (breederName ? `Contactar ${breederName}` : 'Nova conversa')}
+      title={
+        title ??
+        (breederName ? t('message.contactTitle', { name: breederName }) : t('message.newTitle'))
+      }
       size="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <Input
-          label="Assunto *"
+          label={t('message.subjectLabel')}
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
-          placeholder={subjectPlaceholder ?? 'Ex.: Disponibilidade de cachorros'}
+          placeholder={subjectPlaceholder ?? t('message.subjectPlaceholder')}
           maxLength={200}
           required
         />
 
         <div>
-          <label className="label">Mensagem *</label>
+          <label className="label">{t('message.bodyLabel')}</label>
           <textarea
             className="input min-h-[140px]"
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder={bodyPlaceholder ?? 'Escreva a sua mensagem…'}
+            placeholder={bodyPlaceholder ?? t('message.bodyPlaceholder')}
             maxLength={5000}
             required
           />
           <p className="mt-1 text-xs text-gray-400">
             {body.length === 0
-              ? `Mín. ${minBody} caracteres`
+              ? t('message.minChars', { n: minBody })
               : body.trim().length < minBody
-                ? `Faltam ${minBody - body.trim().length} caracteres`
-                : `${body.length}/5000 caracteres`}
+                ? t('message.charsRemaining', { n: minBody - body.trim().length })
+                : t('message.chars', { n: body.length })}
           </p>
         </div>
 
@@ -117,10 +120,10 @@ export function NewThreadModal({
 
         <div className="flex justify-end gap-3">
           <Button variant="secondary" type="button" onClick={onClose} disabled={isSubmitting}>
-            Cancelar
+            {t('common.cancel')}
           </Button>
           <Button type="submit" loading={isSubmitting}>
-            Enviar
+            {t('message.send')}
           </Button>
         </div>
       </form>

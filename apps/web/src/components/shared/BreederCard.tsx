@@ -1,4 +1,5 @@
 import { Link } from '../../i18n/LocalizedLink'
+import { useLocale } from '../../i18n/LocaleContext'
 import { Badge } from '../ui/Badge'
 import { ImageFallback } from '../ui/ImageFallback'
 
@@ -28,6 +29,7 @@ export function BreederCard({
   avgRating,
   reviewCount,
 }: BreederCardProps) {
+  const { t } = useLocale()
   const cover = photos?.[0]?.url ?? null
 
   return (
@@ -40,7 +42,7 @@ export function BreederCard({
           src={cover}
           alt={businessName}
           variant="breeder"
-          label="Sem fotografia"
+          label={t('breeders.noPhoto')}
           className="h-full w-full"
         />
         {status === 'VERIFIED' && (
@@ -53,13 +55,13 @@ export function BreederCard({
                   clipRule="evenodd"
                 />
               </svg>
-              Verificado
+              {t('breeders.cardVerified')}
             </Badge>
           </span>
         )}
         {status === 'PENDING_VERIFICATION' && (
           <span className="absolute left-2 top-2">
-            <Badge variant="yellow">Em verificação</Badge>
+            <Badge variant="yellow">{t('breeders.cardPending')}</Badge>
           </span>
         )}
       </div>

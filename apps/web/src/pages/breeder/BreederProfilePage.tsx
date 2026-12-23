@@ -1,7 +1,8 @@
 import { useState, lazy, Suspense } from 'react'
 import { useParams } from 'react-router-dom'
 import { Link } from '../../i18n/LocalizedLink'
-import { useLocalizedNavigate } from '../../i18n/LocaleContext'
+import { useLocale, useLocalizedNavigate } from '../../i18n/LocaleContext'
+import { HTML_LANG, localizePath } from '../../i18n/routes'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { extractApiError } from '../../lib/errors'
@@ -17,7 +18,7 @@ type ReviewItem = ReviewItemBase & {
   breeder: { id: number; businessName: string }
 }
 import { useAuth } from '../../hooks/useAuth'
-import { formatDate } from '../../lib/dates'
+import { formatDateForLocale } from '../../lib/dates'
 import { VerificationBadge } from '../../components/shared/VerificationBadge'
 import { StarRating } from '../../components/shared/StarRating'
 import { YouTubeEmbed } from '../../components/shared/YouTubeEmbed'
@@ -201,6 +202,7 @@ function BreederDetailSkeleton() {
 export function BreederProfilePage() {
   const { id } = useParams<{ id: string }>()
   const { user } = useAuth()
+  const { t, locale } = useLocale()
   const navigate = useLocalizedNavigate()
   const queryClient = useQueryClient()
 
@@ -243,16 +245,23 @@ export function BreederProfilePage() {
   // entre o que o utilizador ve e o que Google indexa.
   const breadcrumbs: BreadcrumbItem[] = breeder
     ? [
-        { name: 'Início', path: '/' },
-        { name: 'Criadores', path: '/pesquisar' },
+        { name: t('breadcrumb.home'), path: '/' },
+        { name: t('breadcrumb.breeders'), path: '/pesquisar' },
         { name: breeder.businessName, path: breederPath },
       ]
     : []
+  const localizedBreadcrumbs = breadcrumbs.map((item) => ({
+    ...item,
+    path: localizePath(item.path, locale),
+  }))
   usePageMeta({
     title: breeder
-      ? `${breeder.businessName} — Criador em ${breeder.municipality.namePt}`
-      : 'Criador',
-    description: breeder ? buildBreederMetaDescription(breeder) : undefined,
+      ? t('breeder.metaTitleWithPlace', {
+          name: breeder.businessName,
+          place: breeder.municipality.namePt,
+        })
+      : t('breeder.metaTitleGeneric'),
+    description: breeder ? buildBreederMetaDescription(breeder, locale) : undefined,
     canonicalPath: breederPath,
     imageUrl: breederPhotoUrl ?? undefined,
     type: 'profile',
@@ -276,8 +285,9 @@ export function BreederProfilePage() {
             avgRating: breeder.avgRating,
             reviewCount: breeder.reviewCount,
             sameAs: breeder.website ? [breeder.website] : null,
+            inLanguage: HTML_LANG[locale],
           }),
-          breadcrumbListJsonLd(breadcrumbs),
+          breadcrumbListJsonLd(localizedBreadcrumbs, HTML_LANG[locale]),
         ]
       : undefined,
   })
@@ -369,7 +379,7 @@ export function BreederProfilePage() {
       queryClient.invalidateQueries({ queryKey: ['my-reviews'] })
     },
     onError: (err) => {
-      setActionError(extractApiError(err, 'Erro ao publicar avaliação.'))
+      setActionError(extractApiError(err, t('breeder.errorPublishReview')))
     },
   })
 
@@ -388,7 +398,7 @@ export function BreederProfilePage() {
       queryClient.invalidateQueries({ queryKey: ['my-reviews'] })
     },
     onError: (err) => {
-      setActionError(extractApiError(err, 'Erro ao atualizar avaliação.'))
+      setActionError(extractApiError(err, t('breeder.errorUpdateReview')))
     },
   })
 
@@ -404,7 +414,7 @@ export function BreederProfilePage() {
       queryClient.invalidateQueries({ queryKey: ['my-reviews'] })
     },
     onError: (err) => {
-      setActionError(extractApiError(err, 'Erro ao eliminar avaliação.'))
+      setActionError(extractApiError(err, t('breeder.errorDeleteReview')))
     },
   })
 
@@ -417,7 +427,7 @@ export function BreederProfilePage() {
       queryClient.invalidateQueries({ queryKey: ['reviews', { breederId: breederNumericId }] })
     },
     onError: (err) => {
-      setActionError(extractApiError(err, 'Erro ao denunciar avaliação.'))
+      setActionError(extractApiError(err, t('breeder.errorFlagReview')))
     },
   })
 
@@ -430,7 +440,7 @@ export function BreederProfilePage() {
       navigate(`/area-pessoal?tab=mensagens&threadId=${res.threadId}`)
     },
     onError: (err) => {
-      setThreadError(extractApiError(err, 'Erro ao enviar mensagem.'))
+      setThreadError(extractApiError(err, t('breeder.errorSendMessage')))
     },
   })
 
@@ -464,9 +474,9 @@ export function BreederProfilePage() {
 
   async function handleDeleteReview(reviewId: number) {
     const ok = await confirm({
-      title: 'Eliminar avaliação',
-      message: 'Tem a certeza que deseja eliminar a sua avaliação? Esta acção é irreversível.',
-      confirmLabel: 'Eliminar',
+      title: t('breeder.deleteReviewTitle'),
+      message: t('breeder.deleteReviewMessage'),
+      confirmLabel: t('breeder.deleteReviewConfirm'),
       variant: 'danger',
     })
     if (ok) {
@@ -481,12 +491,10 @@ export function BreederProfilePage() {
   if (isError || !breeder) {
     return (
       <div className="page-container text-center">
-        <h1 className="text-2xl font-bold text-gray-900">Criador não encontrado</h1>
-        <p className="mt-2 text-gray-600">
-          O criador que procura não existe ou já não está disponível na PataCerta.
-        </p>
+        <h1 className="text-2xl font-bold text-gray-900">{t('breeder.notFoundTitle')}</h1>
+        <p className="mt-2 text-gray-600">{t('breeder.notFoundDesc')}</p>
         <Link to="/pesquisar" className="btn-primary mt-6 inline-block">
-          Voltar ao diretório
+          {t('breeder.backToDirectory')}
         </Link>
       </div>
     )
@@ -515,7 +523,11 @@ export function BreederProfilePage() {
                   <span>
                     {breeder.municipality.namePt}, {breeder.district.namePt}
                   </span>
-                  <span>Na PataCerta desde {formatDate(breeder.createdAt)}</span>
+                  <span>
+                    {t('breeder.memberSince', {
+                      date: formatDateForLocale(breeder.createdAt, locale),
+                    })}
+                  </span>
                   {breeder.avgRating != null && (
                     <span className="flex items-center gap-1">
                       <StarRating rating={Math.round(breeder.avgRating)} size="sm" />
@@ -536,15 +548,15 @@ export function BreederProfilePage() {
                 type="button"
                 onClick={() => setLightboxIndex(0)}
                 className="block w-full overflow-hidden rounded-lg"
-                aria-label="Abrir galeria"
+                aria-label={t('breeder.openGallery')}
               >
                 <div className="aspect-[16/9] w-full bg-gray-100">
                   <ImageFallback
                     src={breeder.photos[0].url}
-                    alt={`${breeder.businessName} — foto principal`}
+                    alt={t('breeder.heroAlt', { name: breeder.businessName })}
                     variant="breeder"
                     className="h-full w-full"
-                    label="Sem fotografia"
+                    label={t('breeders.noPhoto')}
                   />
                 </div>
               </button>
@@ -560,8 +572,13 @@ export function BreederProfilePage() {
                     const hasMore = isLast && breeder.photos!.length > 7
                     const extraCount = hasMore ? breeder.photos!.length - 7 : 0
                     const label = hasMore
-                      ? `Abrir galeria, mais ${extraCount} foto${extraCount === 1 ? '' : 's'}`
-                      : `Abrir foto ${idx + 2}`
+                      ? t(
+                          extraCount === 1
+                            ? 'breeder.openGalleryMoreOne'
+                            : 'breeder.openGalleryMoreMany',
+                          { count: extraCount },
+                        )
+                      : t('breeder.openPhoto', { n: idx + 2 })
                     return (
                       <button
                         key={photo.id}
@@ -597,7 +614,7 @@ export function BreederProfilePage() {
           {breeder.description && (
             <Card>
               <h2 className="text-lg font-semibold text-gray-900">
-                Conheça {breeder.businessName}
+                {t('breeder.aboutTitle', { name: breeder.businessName })}
               </h2>
               <div className="mt-3 whitespace-pre-line text-sm leading-relaxed text-gray-600">
                 {breeder.description}
@@ -608,7 +625,7 @@ export function BreederProfilePage() {
           {/* Racas */}
           {((breeder.breeds && breeder.breeds.length > 0) || breeder.otherBreedsNote) && (
             <Card>
-              <h2 className="text-lg font-semibold text-gray-900">Raças</h2>
+              <h2 className="text-lg font-semibold text-gray-900">{t('breeder.breedsTitle')}</h2>
               {breeder.breeds && breeder.breeds.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {breeder.breeds.map((b) => (
@@ -624,7 +641,7 @@ export function BreederProfilePage() {
               {breeder.otherBreedsNote && (
                 <div className="mt-4">
                   <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Outras raças
+                    {t('breeder.otherBreeds')}
                   </p>
                   <p className="mt-1 whitespace-pre-line text-sm text-gray-700">
                     {breeder.otherBreedsNote}
@@ -636,7 +653,7 @@ export function BreederProfilePage() {
 
           {breeder.youtubeVideoId && (
             <Card>
-              <h2 className="text-lg font-semibold text-gray-900">Vídeo de apresentação</h2>
+              <h2 className="text-lg font-semibold text-gray-900">{t('breeder.videoTitle')}</h2>
               <div className="mt-3">
                 <YouTubeEmbed videoId={breeder.youtubeVideoId} title={breeder.businessName} />
               </div>
@@ -646,24 +663,24 @@ export function BreederProfilePage() {
           {/* Reconhecimentos oficiais */}
           {(breeder.cpcMember || breeder.fciAffiliated) && (
             <Card>
-              <h2 className="text-lg font-semibold text-gray-900">Reconhecimentos oficiais</h2>
+              <h2 className="text-lg font-semibold text-gray-900">
+                {t('breeder.recognitionsTitle')}
+              </h2>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 {breeder.cpcMember && (
                   <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
                     <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
-                      Membro do CPC
+                      {t('breeder.cpcMember')}
                     </p>
-                    <p className="mt-1 text-sm text-blue-900">Clube Português de Canicultura</p>
+                    <p className="mt-1 text-sm text-blue-900">{t('breeder.cpcName')}</p>
                   </div>
                 )}
                 {breeder.fciAffiliated && (
                   <div className="rounded-lg border border-purple-200 bg-purple-50 p-4">
                     <p className="text-xs font-semibold uppercase tracking-wide text-purple-700">
-                      Filiado na FCI
+                      {t('breeder.fciAffiliated')}
                     </p>
-                    <p className="mt-1 text-sm text-purple-900">
-                      Fédération Cynologique Internationale
-                    </p>
+                    <p className="mt-1 text-sm text-purple-900">{t('breeder.fciName')}</p>
                   </div>
                 )}
               </div>
@@ -673,27 +690,57 @@ export function BreederProfilePage() {
           {/* O que está incluído */}
           {(() => {
             const items = [
-              { key: 'vetCheckup', label: 'Check-up veterinário', icon: '🩺', col: 'health' },
-              { key: 'microchip', label: 'Microchip implantado', icon: '🔬', col: 'health' },
-              { key: 'vaccinations', label: 'Vacinação em dia', icon: '💉', col: 'health' },
-              { key: 'lopRegistry', label: 'Registo no LOP', icon: '📜', col: 'docs' },
-              { key: 'kennelName', label: 'Nome de canil', icon: '🏷️', col: 'docs' },
-              { key: 'salesInvoice', label: 'Factura de venda', icon: '🧾', col: 'docs' },
-              { key: 'food', label: 'Alimentação inicial', icon: '🥣', col: 'extras' },
-              { key: 'initialTraining', label: 'Treino inicial', icon: '🐾', col: 'extras' },
+              {
+                key: 'vetCheckup',
+                label: t('breeder.itemVetCheckup'),
+                icon: '🩺',
+                col: 'health',
+              },
+              {
+                key: 'microchip',
+                label: t('breeder.itemMicrochip'),
+                icon: '🔬',
+                col: 'health',
+              },
+              {
+                key: 'vaccinations',
+                label: t('breeder.itemVaccinations'),
+                icon: '💉',
+                col: 'health',
+              },
+              {
+                key: 'lopRegistry',
+                label: t('breeder.itemLopRegistry'),
+                icon: '📜',
+                col: 'docs',
+              },
+              { key: 'kennelName', label: t('breeder.itemKennelName'), icon: '🏷️', col: 'docs' },
+              {
+                key: 'salesInvoice',
+                label: t('breeder.itemSalesInvoice'),
+                icon: '🧾',
+                col: 'docs',
+              },
+              { key: 'food', label: t('breeder.itemFood'), icon: '🥣', col: 'extras' },
+              {
+                key: 'initialTraining',
+                label: t('breeder.itemInitialTraining'),
+                icon: '🐾',
+                col: 'extras',
+              },
             ] as const
             const active = items.filter((it) => breeder[it.key])
             if (active.length === 0) return null
             const groups: Record<string, { title: string; rows: typeof active }> = {
-              health: { title: 'Saúde', rows: [] },
-              docs: { title: 'Documentação', rows: [] },
-              extras: { title: 'Extras', rows: [] },
+              health: { title: t('breeder.groupHealth'), rows: [] },
+              docs: { title: t('breeder.groupDocs'), rows: [] },
+              extras: { title: t('breeder.groupExtras'), rows: [] },
             }
             for (const it of active) groups[it.col].rows.push(it)
             return (
               <Card>
                 <h2 className="text-lg font-semibold text-gray-900">
-                  O que está incluído em cada cachorro
+                  {t('breeder.includedTitle')}
                 </h2>
                 <div className="mt-4 grid gap-4 sm:grid-cols-3">
                   {Object.entries(groups).map(([key, g]) =>
@@ -724,15 +771,17 @@ export function BreederProfilePage() {
           {/* Levar para casa */}
           {(() => {
             const opts = [
-              { key: 'pickupInPerson', label: 'Recolha presencial no canil', icon: '🏠' },
-              { key: 'deliveryByCar', label: 'Entrega ao domicílio', icon: '🚗' },
-              { key: 'deliveryByPlane', label: 'Envio aéreo (companhias autorizadas)', icon: '✈️' },
+              { key: 'pickupInPerson', label: t('breeder.pickupInPerson'), icon: '🏠' },
+              { key: 'deliveryByCar', label: t('breeder.deliveryByCar'), icon: '🚗' },
+              { key: 'deliveryByPlane', label: t('breeder.deliveryByPlane'), icon: '✈️' },
             ] as const
             const active = opts.filter((o) => breeder[o.key])
             if (active.length === 0 && !breeder.pickupNotes) return null
             return (
               <Card>
-                <h2 className="text-lg font-semibold text-gray-900">Levar para casa</h2>
+                <h2 className="text-lg font-semibold text-gray-900">
+                  {t('breeder.takeHomeTitle')}
+                </h2>
                 {active.length > 0 && (
                   <ul className="mt-3 space-y-1.5">
                     {active.map((o) => (
@@ -756,7 +805,7 @@ export function BreederProfilePage() {
           <Card>
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-lg font-semibold text-gray-900">
-                Avaliações
+                {t('breeder.reviewsTitle')}
                 {reviewSummary && (
                   <span className="ml-2 text-sm font-normal text-gray-500">
                     ({reviewSummary.totalReviews})
@@ -770,7 +819,7 @@ export function BreederProfilePage() {
                   if (myReview) {
                     return (
                       <Button size="sm" onClick={handleWriteReviewClick}>
-                        Editar avaliação
+                        {t('breeder.editReview')}
                       </Button>
                     )
                   }
@@ -783,7 +832,7 @@ export function BreederProfilePage() {
                       disabled={blocked || eligibilityQuery.isLoading}
                       title={blocked ? (elig?.reason ?? undefined) : undefined}
                     >
-                      Escrever avaliação
+                      {t('breeder.writeReview')}
                     </Button>
                   )
                 })()}
@@ -792,17 +841,17 @@ export function BreederProfilePage() {
               <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                 <p className="font-medium">
                   {myReview.status === 'HIDDEN'
-                    ? 'A sua avaliação foi ocultada pela moderação.'
+                    ? t('breeder.reviewHidden')
                     : myReview.status === 'FLAGGED'
-                      ? 'A sua avaliação está sob revisão.'
-                      : 'A sua avaliação está pendente de moderação.'}
+                      ? t('breeder.reviewFlagged')
+                      : t('breeder.reviewPending')}
                 </p>
                 {myReview.moderationReason && (
-                  <p className="mt-1 text-xs">Motivo: {myReview.moderationReason}</p>
+                  <p className="mt-1 text-xs">
+                    {t('breeder.moderationReason', { reason: myReview.moderationReason })}
+                  </p>
                 )}
-                <p className="mt-1 text-xs">
-                  Pode editar para corrigir e voltar a submeter para moderação.
-                </p>
+                <p className="mt-1 text-xs">{t('breeder.reviewEditHint')}</p>
               </div>
             )}
             {canWriteReview &&
@@ -826,13 +875,13 @@ export function BreederProfilePage() {
               <div className="mt-4 flex items-center justify-between">
                 <div className="w-48">
                   <Select
-                    aria-label="Ordenar avaliações"
+                    aria-label={t('breeder.sortReviewsAria')}
                     label=""
                     options={[
-                      { value: 'recent', label: 'Mais recentes' },
-                      { value: 'oldest', label: 'Mais antigas' },
-                      { value: 'highest', label: 'Melhor avaliadas' },
-                      { value: 'lowest', label: 'Pior avaliadas' },
+                      { value: 'recent', label: t('breeder.sortRecent') },
+                      { value: 'oldest', label: t('breeder.sortOldest') },
+                      { value: 'highest', label: t('breeder.sortHighest') },
+                      { value: 'lowest', label: t('breeder.sortLowest') },
                     ]}
                     value={sort}
                     onChange={(e) => {
@@ -847,11 +896,9 @@ export function BreederProfilePage() {
             {reviews.length === 0 ? (
               <div className="py-8">
                 <EmptyState
-                  title="Ainda sem avaliações"
+                  title={t('breeder.noReviewsTitle')}
                   description={
-                    canWriteReview
-                      ? 'Seja a primeira pessoa a avaliar este criador.'
-                      : 'Este criador ainda não tem avaliações.'
+                    canWriteReview ? t('breeder.noReviewsCanWrite') : t('breeder.noReviewsOther')
                   }
                 />
               </div>
@@ -864,8 +911,8 @@ export function BreederProfilePage() {
                       key={review.id}
                       variant="list-item"
                       review={review}
-                      ownLabel={isOwn ? 'A sua avaliação' : undefined}
-                      replyLabel="Resposta do criador"
+                      ownLabel={isOwn ? t('breeder.ownReview') : undefined}
+                      replyLabel={t('breeder.replyLabel')}
                       actions={
                         isOwn ? (
                           <>
@@ -874,7 +921,7 @@ export function BreederProfilePage() {
                               onClick={handleWriteReviewClick}
                               className="text-caramel-600 hover:underline"
                             >
-                              Editar
+                              {t('common.edit')}
                             </button>
                             <button
                               type="button"
@@ -882,7 +929,7 @@ export function BreederProfilePage() {
                               className="text-red-600 hover:underline"
                               disabled={deleteReviewMutation.isPending}
                             >
-                              Eliminar
+                              {t('common.delete')}
                             </button>
                           </>
                         ) : (
@@ -895,7 +942,7 @@ export function BreederProfilePage() {
                               }}
                               className="text-gray-500 hover:text-red-600 hover:underline"
                             >
-                              Denunciar
+                              {t('common.report')}
                             </button>
                           )
                         )
@@ -920,16 +967,16 @@ export function BreederProfilePage() {
         {/* Sidebar */}
         <div className="space-y-6">
           <Card>
-            <h3 className="text-base font-semibold text-gray-900">Contactar</h3>
+            <h3 className="text-base font-semibold text-gray-900">{t('breeder.contactTitle')}</h3>
             <div className="mt-4 space-y-3">
               <Button
                 variant="primary"
                 className="w-full"
                 onClick={handleSendMessageClick}
                 disabled={isSelf}
-                title={isSelf ? 'Não pode enviar uma mensagem a si próprio' : undefined}
+                title={isSelf ? t('breeder.selfMessage') : undefined}
               >
-                Enviar mensagem
+                {t('breeder.sendMessage')}
               </Button>
 
               {breeder.phone && (
@@ -948,7 +995,7 @@ export function BreederProfilePage() {
                   rel="noopener noreferrer nofollow ugc"
                   className="btn-secondary flex w-full items-center justify-center gap-2"
                 >
-                  Website do criador
+                  {t('breeder.website')}
                 </a>
               )}
             </div>
@@ -962,7 +1009,7 @@ export function BreederProfilePage() {
           />
 
           <Card>
-            <h3 className="text-base font-semibold text-gray-900">Localização</h3>
+            <h3 className="text-base font-semibold text-gray-900">{t('breeder.locationTitle')}</h3>
             {breeder.district.latitude !== null && breeder.district.longitude !== null ? (
               <div className="mt-3">
                 <Suspense
@@ -981,7 +1028,7 @@ export function BreederProfilePage() {
               </div>
             ) : (
               <div className="mt-3 flex h-48 items-center justify-center rounded-lg bg-gray-100 text-sm text-gray-400">
-                Localização não disponível
+                {t('breeder.locationUnavailable')}
               </div>
             )}
             <p className="mt-2 text-sm text-gray-500">
@@ -1035,7 +1082,7 @@ export function BreederProfilePage() {
         onClose={() => setThreadModalOpen(false)}
         onSubmit={(values) => createThreadMutation.mutate(values)}
         breederName={breeder.businessName}
-        defaultSubject={`Contacto sobre ${breeder.businessName}`}
+        defaultSubject={t('breeder.defaultSubject', { name: breeder.businessName })}
         isSubmitting={createThreadMutation.isPending}
         errorMessage={threadError}
       />

@@ -12,6 +12,7 @@ import { Input } from '../../components/ui/Input'
 import { Button } from '../../components/ui/Button'
 import { useBreeds, useDistricts } from '../../lib/useLookups'
 import { useItemListJsonLd } from '../../hooks/useItemListJsonLd'
+import { useLocale } from '../../i18n/LocaleContext'
 
 interface MapBreederResult {
   id: number
@@ -37,6 +38,7 @@ interface Props {
 }
 
 export function BreedersMapView({ searchParams, setSearchParams }: Props) {
+  const { t } = useLocale()
   const districtId = searchParams.get('districtId') || ''
   const breedId = searchParams.get('breedId') || ''
   const query = searchParams.get('query') || ''
@@ -82,7 +84,7 @@ export function BreedersMapView({ searchParams, setSearchParams }: Props) {
       path: `/criador/${b.slug ?? b.id}`,
       name: b.businessName,
     })),
-    'Criadores Verificados em Portugal',
+    t('breeders.jsonLdListName'),
   )
 
   function updateFilter(key: string, value: string) {
@@ -116,40 +118,50 @@ export function BreedersMapView({ searchParams, setSearchParams }: Props) {
           className="flex flex-col gap-3 md:flex-row md:items-end"
         >
           <div className="flex-1">
-            <label className="mb-1 block text-xs font-medium text-gray-700">Pesquisar</label>
-            <Input name="query" defaultValue={query} placeholder="Ex.: nome do criador" />
+            <label className="mb-1 block text-xs font-medium text-gray-700">
+              {t('services.searchLabel')}
+            </label>
+            <Input
+              name="query"
+              defaultValue={query}
+              placeholder={t('breedersMap.searchPlaceholder')}
+            />
           </div>
           <div className="md:w-56">
-            <label className="mb-1 block text-xs font-medium text-gray-700">Distrito</label>
+            <label className="mb-1 block text-xs font-medium text-gray-700">
+              {t('services.district')}
+            </label>
             <Select
-              aria-label="Distrito"
+              aria-label={t('services.district')}
               value={districtId}
               onChange={(e) => updateFilter('districtId', e.target.value)}
               options={[
-                { value: '', label: 'Todos' },
+                { value: '', label: t('common.allM') },
                 ...districtsList.map((d) => ({ value: String(d.id), label: d.namePt })),
               ]}
             />
           </div>
           <div className="md:w-56">
-            <label className="mb-1 block text-xs font-medium text-gray-700">Raça</label>
+            <label className="mb-1 block text-xs font-medium text-gray-700">
+              {t('search.breed')}
+            </label>
             <Select
-              aria-label="Raça"
+              aria-label={t('search.breed')}
               value={breedId}
               onChange={(e) => updateFilter('breedId', e.target.value)}
               options={[
-                { value: '', label: 'Todas' },
+                { value: '', label: t('common.allF') },
                 ...breedsList.map((b) => ({ value: String(b.id), label: b.namePt })),
               ]}
             />
           </div>
           <div className="flex gap-2">
             <Button type="submit" variant="primary">
-              Pesquisar
+              {t('services.searchLabel')}
             </Button>
             {hasFilters && (
               <Button type="button" variant="secondary" onClick={clearFilters}>
-                Limpar
+                {t('common.clear')}
               </Button>
             )}
           </div>
@@ -163,7 +175,7 @@ export function BreedersMapView({ searchParams, setSearchParams }: Props) {
           ) : (
             <p>
               <span className="font-semibold text-gray-900">{data?.total ?? 0}</span>{' '}
-              {(data?.total ?? 0) === 1 ? 'criador no mapa' : 'criadores no mapa'}
+              {t((data?.total ?? 0) === 1 ? 'breedersMap.countOne' : 'breedersMap.countMany')}
             </p>
           )}
         </div>
@@ -173,8 +185,8 @@ export function BreedersMapView({ searchParams, setSearchParams }: Props) {
         {isError ? (
           <div className="flex h-[500px] items-center justify-center">
             <EmptyState
-              title="Erro ao carregar mapa"
-              description="Não foi possível carregar os criadores. Verifique a sua ligação e tente novamente."
+              title={t('breedersMap.errorTitle')}
+              description={t('breedersMap.errorDesc')}
             />
           </div>
         ) : (

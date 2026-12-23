@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Button, Modal } from '../ui'
+import { useLocale } from '../../i18n/LocaleContext'
 
 interface ReplyReviewModalProps {
   isOpen: boolean
@@ -18,6 +19,7 @@ export function ReplyReviewModal({
   isSubmitting,
   errorMessage,
 }: ReplyReviewModalProps) {
+  const { t } = useLocale()
   const [reply, setReply] = useState(initialValue)
   const [localError, setLocalError] = useState<string | null>(null)
 
@@ -26,11 +28,11 @@ export function ReplyReviewModal({
     setLocalError(null)
     const trimmed = reply.trim()
     if (trimmed.length < 20) {
-      setLocalError('Resposta demasiado curta — escreva pelo menos 20 caracteres.')
+      setLocalError(t('review.replyTooShort'))
       return
     }
     if (trimmed.length > 2000) {
-      setLocalError('Resposta demasiado longa (máx. 2000 caracteres).')
+      setLocalError(t('review.replyTooLong'))
       return
     }
     onSubmit(trimmed)
@@ -40,17 +42,17 @@ export function ReplyReviewModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={initialValue ? 'Editar resposta' : 'Responder à avaliação'}
+      title={initialValue ? t('review.replyTitleEdit') : t('review.replyTitleCreate')}
       size="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="label">A sua resposta *</label>
+          <label className="label">{t('review.replyLabel')}</label>
           <textarea
             className="input min-h-[120px]"
             value={reply}
             onChange={(e) => setReply(e.target.value)}
-            placeholder="Responda de forma cordial e profissional (mínimo 20 caracteres)…"
+            placeholder={t('review.replyPlaceholder')}
             maxLength={2000}
             required
           />
@@ -63,7 +65,9 @@ export function ReplyReviewModal({
                   : 'text-gray-400'
             }`}
           >
-            {reply.trim().length < 20 ? `${reply.length}/2000 (mín. 20)` : `${reply.length}/2000`}
+            {reply.trim().length < 20
+              ? t('review.replyMin', { n: reply.length })
+              : t('review.replyChars', { n: reply.length })}
           </p>
         </div>
 
@@ -73,10 +77,10 @@ export function ReplyReviewModal({
 
         <div className="flex justify-end gap-3">
           <Button variant="secondary" type="button" onClick={onClose} disabled={isSubmitting}>
-            Cancelar
+            {t('common.cancel')}
           </Button>
           <Button type="submit" loading={isSubmitting}>
-            {initialValue ? 'Guardar' : 'Publicar resposta'}
+            {initialValue ? t('common.save') : t('review.publishReply')}
           </Button>
         </div>
       </form>

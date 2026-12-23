@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { itemListJsonLd, type ItemListEntry } from '../lib/jsonld'
+import { HTML_LANG, localizePath } from '../i18n/routes'
+import { useLocale } from '../i18n/LocaleContext'
 
 /**
  * Injecta um único `ItemList` JSON-LD em `document.head` com cleanup
@@ -23,9 +25,16 @@ import { itemListJsonLd, type ItemListEntry } from '../lib/jsonld'
  * - Só emitir quando há resultados (`items.length > 0`).
  */
 export function useItemListJsonLd(items: ItemListEntry[], listName?: string): void {
+  const { locale } = useLocale()
+  // Os callers passam sempre paths canónicos PT (`/criador/...`); o JSON-LD
+  // emitido tem de apontar para o URL da página actual (`/en/...` em EN).
+  const localizedItems = items.map((item) => ({
+    ...item,
+    path: localizePath(item.path, locale),
+  }))
   // Serializar dependência: `items` muda de referência a cada render mas
   // o conteúdo pode ser estável. Comparar por valor evita re-injecções.
-  const key = JSON.stringify({ items, listName })
+  const key = JSON.stringify({ items: localizedItems, listName, locale })
 
   const scriptRef = useRef<HTMLScriptElement | null>(null)
 
@@ -41,7 +50,9 @@ export function useItemListJsonLd(items: ItemListEntry[], listName?: string): vo
       scriptRef.current = script
     }
 
-    scriptRef.current.textContent = JSON.stringify(itemListJsonLd(items, { name: listName }))
+    scriptRef.current.textContent = JSON.stringify(
+      itemListJsonLd(localizedItems, { name: listName, inLanguage: HTML_LANG[locale] }),
+    )
 
     // Cleanup: limpar conteúdo (sem remover o elemento do DOM)
     return () => {

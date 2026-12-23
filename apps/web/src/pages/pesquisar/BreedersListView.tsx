@@ -8,6 +8,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { Button } from '../../components/ui/Button'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { useItemListJsonLd } from '../../hooks/useItemListJsonLd'
+import { useLocale } from '../../i18n/LocaleContext'
 
 interface BreederResult {
   id: number
@@ -34,6 +35,7 @@ interface Props {
 }
 
 export function BreedersListView({ searchParams, setSearchParams }: Props) {
+  const { t } = useLocale()
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
 
   const speciesId = searchParams.get('speciesId') || undefined
@@ -85,7 +87,7 @@ export function BreedersListView({ searchParams, setSearchParams }: Props) {
           name: b.businessName,
         }))
       : [],
-    'Criadores Verificados em Portugal',
+    t('breeders.jsonLdListName'),
   )
 
   function goToPage(p: number) {
@@ -105,7 +107,7 @@ export function BreedersListView({ searchParams, setSearchParams }: Props) {
           {meta ? (
             <p>
               <span className="font-semibold text-gray-900">{meta.total}</span>{' '}
-              {meta.total === 1 ? 'criador encontrado' : 'criadores encontrados'}
+              {t(meta.total === 1 ? 'breeders.countOne' : 'breeders.countMany')}
             </p>
           ) : (
             <Skeleton height="h-4" width="w-40" />
@@ -116,7 +118,7 @@ export function BreedersListView({ searchParams, setSearchParams }: Props) {
           <button
             onClick={() => setViewMode('grid')}
             className={`rounded-md p-1.5 ${viewMode === 'grid' ? 'bg-caramel-100 text-caramel-600' : 'text-gray-400 hover:text-gray-600'}`}
-            aria-label="Vista em grelha"
+            aria-label={t('breeders.gridAria')}
             aria-pressed={viewMode === 'grid'}
           >
             <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden>
@@ -130,7 +132,7 @@ export function BreedersListView({ searchParams, setSearchParams }: Props) {
           <button
             onClick={() => setViewMode('list')}
             className={`rounded-md p-1.5 ${viewMode === 'list' ? 'bg-caramel-100 text-caramel-600' : 'text-gray-400 hover:text-gray-600'}`}
-            aria-label="Vista em lista"
+            aria-label={t('breeders.listAria')}
             aria-pressed={viewMode === 'list'}
           >
             <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden>
@@ -152,19 +154,19 @@ export function BreedersListView({ searchParams, setSearchParams }: Props) {
         </div>
       ) : isError ? (
         <EmptyState
-          title="Erro ao carregar criadores"
-          description="Verifique a sua ligação e tente novamente."
+          title={t('breeders.errorTitle')}
+          description={t('breeders.errorDesc')}
           action={
             <Button variant="primary" onClick={() => refetch()}>
-              Tentar novamente
+              {t('common.retry')}
             </Button>
           }
         />
       ) : breeders.length === 0 ? (
         hasFilters ? (
           <EmptyState
-            title="Nenhum criador encontrado"
-            description="Tente alterar os filtros de pesquisa ou explorar todos os criadores."
+            title={t('breeders.emptyFilteredTitle')}
+            description={t('breeders.emptyFilteredDesc')}
             action={
               <Button
                 variant="secondary"
@@ -173,17 +175,17 @@ export function BreedersListView({ searchParams, setSearchParams }: Props) {
                   setSearchParams(next)
                 }}
               >
-                Limpar filtros
+                {t('breeders.clearFilters')}
               </Button>
             }
           />
         ) : (
           <EmptyState
-            title="Ainda não há criadores verificados"
-            description="Se é criador, crie a sua conta e candidate-se à verificação."
+            title={t('breeders.emptyTitle')}
+            description={t('breeders.emptyDesc')}
             action={
               <Link to="/registar" className="btn-primary">
-                Sou criador
+                {t('breeders.emptyCta')}
               </Link>
             }
           />
@@ -218,20 +220,21 @@ interface PaginationProps {
 }
 
 function Pagination({ page, totalPages, onGoToPage }: PaginationProps) {
+  const { t } = useLocale()
   return (
     <nav
       className="mt-6 flex items-center justify-center gap-2 sm:mt-8"
       role="navigation"
-      aria-label="Paginação dos resultados"
+      aria-label={t('breeders.paginationAria')}
     >
       <Button
         variant="secondary"
         size="sm"
         disabled={page <= 1}
         onClick={() => onGoToPage(page - 1)}
-        aria-label="Página anterior"
+        aria-label={t('breeders.prevPage')}
       >
-        Anterior
+        {t('breeders.prev')}
       </Button>
 
       <div className="flex items-center gap-1">
@@ -252,7 +255,7 @@ function Pagination({ page, totalPages, onGoToPage }: PaginationProps) {
               key={pageNum}
               type="button"
               onClick={() => onGoToPage(pageNum)}
-              aria-label={`Página ${pageNum}`}
+              aria-label={t('breeders.pageNumber', { page: pageNum })}
               aria-current={isCurrent ? 'page' : undefined}
               className={`h-8 w-8 rounded-md text-sm font-medium ${
                 isCurrent ? 'bg-caramel-600 text-white' : 'text-gray-600 hover:bg-gray-100'
@@ -269,9 +272,9 @@ function Pagination({ page, totalPages, onGoToPage }: PaginationProps) {
         size="sm"
         disabled={page >= totalPages}
         onClick={() => onGoToPage(page + 1)}
-        aria-label="Página seguinte"
+        aria-label={t('breeders.nextPage')}
       >
-        Seguinte
+        {t('breeders.next')}
       </Button>
     </nav>
   )

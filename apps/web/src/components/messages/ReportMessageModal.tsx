@@ -1,5 +1,6 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import { Button, Modal } from '../ui'
+import { useLocale } from '../../i18n/LocaleContext'
 
 interface ReportMessageModalProps {
   isOpen: boolean
@@ -25,6 +26,7 @@ export function ReportMessageModal({
   description,
   placeholder,
 }: ReportMessageModalProps) {
+  const { t } = useLocale()
   const [reason, setReason] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
 
@@ -40,34 +42,33 @@ export function ReportMessageModal({
     setLocalError(null)
     const trimmed = reason.trim()
     if (trimmed.length < 20) {
-      setLocalError('Descreva o motivo com pelo menos 20 caracteres.')
+      setLocalError(t('message.reportTooShort'))
       return
     }
     if (trimmed.length > 500) {
-      setLocalError('Motivo demasiado longo (máx. 500 caracteres).')
+      setLocalError(t('message.reportTooLong'))
       return
     }
     onSubmit(trimmed)
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={title ?? 'Denunciar mensagem'} size="md">
+    <Modal isOpen={isOpen} onClose={onClose} title={title ?? t('message.reportTitle')} size="md">
       <form onSubmit={handleSubmit} className="space-y-4">
-        <p className="text-sm text-gray-600">
-          {description ??
-            'A sua denúncia será revista por um administrador. Indique o motivo com o máximo de detalhe possível.'}
-        </p>
+        <p className="text-sm text-gray-600">{description ?? t('message.reportIntro')}</p>
         <div>
-          <label className="label">Motivo *</label>
+          <label className="label">{t('message.reportReasonLabel')}</label>
           <textarea
             className="input min-h-[120px]"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder={placeholder ?? 'Ex.: Conteúdo ofensivo, spam, fraude, etc.'}
+            placeholder={placeholder ?? t('message.reportPlaceholder')}
             maxLength={500}
             required
           />
-          <p className="mt-1 text-xs text-gray-400">{reason.length}/500 caracteres</p>
+          <p className="mt-1 text-xs text-gray-400">
+            {t('message.reportChars', { n: reason.length })}
+          </p>
         </div>
 
         {(localError || errorMessage) && (
@@ -76,10 +77,10 @@ export function ReportMessageModal({
 
         <div className="flex justify-end gap-3">
           <Button variant="secondary" type="button" onClick={onClose} disabled={isSubmitting}>
-            Cancelar
+            {t('common.cancel')}
           </Button>
           <Button type="submit" variant="danger" loading={isSubmitting}>
-            Enviar denúncia
+            {t('message.reportSubmit')}
           </Button>
         </div>
       </form>

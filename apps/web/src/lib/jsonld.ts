@@ -13,10 +13,11 @@ interface BreadcrumbItem {
   path: string
 }
 
-export function breadcrumbListJsonLd(items: BreadcrumbItem[]) {
+export function breadcrumbListJsonLd(items: BreadcrumbItem[], inLanguage?: string) {
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
+    ...(inLanguage ? { inLanguage } : {}),
     itemListElement: items.map((item, index) => ({
       '@type': 'ListItem',
       position: index + 1,
@@ -44,6 +45,8 @@ export interface LocalBusinessJsonLdInput {
   reviewCount?: number | null
   /** URL externo do criador (website próprio). */
   sameAs?: string[] | null
+  /** Idioma da página (ex.: 'pt-PT' ou 'en'). */
+  inLanguage?: string
 }
 
 /**
@@ -61,6 +64,7 @@ export function localBusinessJsonLd(input: LocalBusinessJsonLdInput) {
     name: input.name,
     url,
   }
+  if (input.inLanguage) node.inLanguage = input.inLanguage
   if (input.description) node.description = input.description
   if (input.image) node.image = absoluteUrl(input.image)
   if (input.telephone) node.telephone = input.telephone
@@ -109,6 +113,8 @@ export interface ServiceJsonLdInput {
   providerPath?: string | null
   avgRating?: number | null
   reviewCount?: number | null
+  /** Idioma da página (ex.: 'pt-PT' ou 'en'). */
+  inLanguage?: string
 }
 
 export function serviceJsonLd(input: ServiceJsonLdInput) {
@@ -121,6 +127,7 @@ export function serviceJsonLd(input: ServiceJsonLdInput) {
     description: input.description,
     url,
   }
+  if (input.inLanguage) node.inLanguage = input.inLanguage
   if (input.image) node.image = absoluteUrl(input.image)
   if (input.areaServed) node.areaServed = input.areaServed
   if (input.providerName) {
@@ -234,11 +241,15 @@ export interface ItemListEntry {
  * (ex: cada um como LocalBusiness), passar para itemListElement como
  * objectos ricos em vez de URL strings.
  */
-export function itemListJsonLd(items: ItemListEntry[], options?: { name?: string }) {
+export function itemListJsonLd(
+  items: ItemListEntry[],
+  options?: { name?: string; inLanguage?: string },
+) {
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     ...(options?.name ? { name: options.name } : {}),
+    ...(options?.inLanguage ? { inLanguage: options.inLanguage } : {}),
     numberOfItems: items.length,
     itemListElement: items.map((item, index) => ({
       '@type': 'ListItem',

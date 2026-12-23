@@ -17,10 +17,11 @@ import { useItemListJsonLd } from '../../hooks/useItemListJsonLd'
 import type { MunicipalityOption } from '../../lib/lookups'
 import { useDistricts, useServiceCategories } from '../../lib/useLookups'
 import {
-  SERVICE_AMENITY_OPTIONS,
-  SERVICE_LANGUAGE_OPTIONS,
-  SERVICE_OFFERED_OPTIONS,
+  serviceAmenityOptions,
+  serviceLanguageOptions,
+  serviceOfferedOptions,
 } from '../../lib/serviceProfile'
+import { useLocale } from '../../i18n/LocaleContext'
 
 interface ServicesPaginatedResponse {
   data: ServiceCardData[]
@@ -33,6 +34,7 @@ interface Props {
 }
 
 export function ServicesListView({ searchParams, setSearchParams }: Props) {
+  const { t, locale } = useLocale()
   const categoryId = searchParams.get('categoryId') || ''
   const districtId = searchParams.get('districtId') || ''
   const municipalityId = searchParams.get('municipalityId') || ''
@@ -192,7 +194,7 @@ export function ServicesListView({ searchParams, setSearchParams }: Props) {
       path: `/servicos/${s.slug ?? s.id}`,
       name: s.title,
     })),
-    'Serviços para Cães em Portugal',
+    t('services.jsonLdListName'),
   )
 
   function updateFilter(updates: Record<string, string>) {
@@ -266,36 +268,44 @@ export function ServicesListView({ searchParams, setSearchParams }: Props) {
         <form onSubmit={handleSearchSubmit} className="space-y-2 sm:space-y-3">
           <div className="flex flex-col gap-3 md:flex-row md:items-end">
             <div className="flex-1">
-              <label className="mb-1 block text-xs font-medium text-gray-700">Pesquisar</label>
+              <label className="mb-1 block text-xs font-medium text-gray-700">
+                {t('services.searchLabel')}
+              </label>
               <Input
                 name="query"
                 defaultValue={query}
-                placeholder="Ex.: passeios ao fim de semana"
+                placeholder={t('services.searchPlaceholder')}
               />
             </div>
             <div className="md:w-56">
-              <label className="mb-1 block text-xs font-medium text-gray-700">Categoria</label>
+              <label className="mb-1 block text-xs font-medium text-gray-700">
+                {t('services.category')}
+              </label>
               <Select
-                aria-label="Categoria"
+                aria-label={t('services.category')}
                 value={categoryId}
                 onChange={(e) => updateFilter({ categoryId: e.target.value })}
                 options={[
-                  { value: '', label: 'Todas' },
+                  { value: '', label: t('common.allF') },
                   ...categories.map((c) => ({ value: String(c.id), label: c.namePt })),
                 ]}
               />
             </div>
             <div className="md:w-48">
-              <label className="mb-1 block text-xs font-medium text-gray-700">Ordenar</label>
+              <label className="mb-1 block text-xs font-medium text-gray-700">
+                {t('services.sort')}
+              </label>
               <Select
-                aria-label="Ordenar"
+                aria-label={t('services.sort')}
                 value={sort}
                 onChange={(e) => updateFilter({ sort: e.target.value })}
                 options={[
-                  { value: 'recent', label: 'Mais recentes' },
-                  { value: 'price_asc', label: 'Preço: mais baixo' },
-                  { value: 'price_desc', label: 'Preço: mais alto' },
-                  ...(geo.coords && radiusKm ? [{ value: 'distance', label: 'Mais perto' }] : []),
+                  { value: 'recent', label: t('services.sortRecent') },
+                  { value: 'price_asc', label: t('services.sortPriceAsc') },
+                  { value: 'price_desc', label: t('services.sortPriceDesc') },
+                  ...(geo.coords && radiusKm
+                    ? [{ value: 'distance', label: t('services.sortDistance') }]
+                    : []),
                 ]}
               />
             </div>
@@ -303,33 +313,37 @@ export function ServicesListView({ searchParams, setSearchParams }: Props) {
 
           <div className="flex flex-col gap-3 md:flex-row md:items-end">
             <div className="md:w-56">
-              <label className="mb-1 block text-xs font-medium text-gray-700">Distrito</label>
+              <label className="mb-1 block text-xs font-medium text-gray-700">
+                {t('services.district')}
+              </label>
               <Select
-                aria-label="Distrito"
+                aria-label={t('services.district')}
                 value={districtId}
                 onChange={(e) => updateFilter({ districtId: e.target.value, municipalityId: '' })}
                 options={[
-                  { value: '', label: 'Todos' },
+                  { value: '', label: t('common.allM') },
                   ...districts.map((d) => ({ value: String(d.id), label: d.namePt })),
                 ]}
               />
             </div>
             <div className="md:w-56">
-              <label className="mb-1 block text-xs font-medium text-gray-700">Concelho</label>
+              <label className="mb-1 block text-xs font-medium text-gray-700">
+                {t('services.municipality')}
+              </label>
               <Select
-                aria-label="Concelho"
+                aria-label={t('services.municipality')}
                 value={municipalityId}
                 onChange={(e) => updateFilter({ municipalityId: e.target.value })}
                 disabled={!districtId}
                 options={[
-                  { value: '', label: 'Todos' },
+                  { value: '', label: t('common.allM') },
                   ...municipalities.map((m) => ({ value: String(m.id), label: m.namePt })),
                 ]}
               />
             </div>
             <div className="md:w-32">
               <label className="mb-1 block text-xs font-medium text-gray-700">
-                Preço mínimo (€)
+                {t('services.priceMin')}
               </label>
               <Input
                 name="priceMin"
@@ -343,7 +357,7 @@ export function ServicesListView({ searchParams, setSearchParams }: Props) {
             </div>
             <div className="md:w-32">
               <label className="mb-1 block text-xs font-medium text-gray-700">
-                Preço máximo (€)
+                {t('services.priceMax')}
               </label>
               <Input
                 name="priceMax"
@@ -357,11 +371,11 @@ export function ServicesListView({ searchParams, setSearchParams }: Props) {
             </div>
             <div className="flex gap-2">
               <Button type="submit" variant="primary">
-                Aplicar
+                {t('services.apply')}
               </Button>
               {hasFilters && (
                 <Button type="button" variant="secondary" onClick={clearFilters}>
-                  Limpar
+                  {t('common.clear')}
                 </Button>
               )}
             </div>
@@ -369,32 +383,39 @@ export function ServicesListView({ searchParams, setSearchParams }: Props) {
 
           <div className="flex flex-col gap-3 md:flex-row md:items-end">
             <div className="md:w-44">
-              <label className="mb-1 block text-xs font-medium text-gray-700">Idioma</label>
+              <label className="mb-1 block text-xs font-medium text-gray-700">
+                {t('services.language')}
+              </label>
               <Select
-                aria-label="Idioma"
+                aria-label={t('services.language')}
                 value={language}
                 onChange={(e) => updateFilter({ language: e.target.value })}
-                options={[{ value: '', label: 'Todos' }, ...SERVICE_LANGUAGE_OPTIONS]}
+                options={[
+                  { value: '', label: t('common.allM') },
+                  ...serviceLanguageOptions(locale),
+                ]}
               />
             </div>
             <div className="md:w-56">
-              <label className="mb-1 block text-xs font-medium text-gray-700">Comodidade</label>
+              <label className="mb-1 block text-xs font-medium text-gray-700">
+                {t('services.amenity')}
+              </label>
               <Select
-                aria-label="Comodidade"
+                aria-label={t('services.amenity')}
                 value={amenity}
                 onChange={(e) => updateFilter({ amenity: e.target.value })}
-                options={[{ value: '', label: 'Todas' }, ...SERVICE_AMENITY_OPTIONS]}
+                options={[{ value: '', label: t('common.allF') }, ...serviceAmenityOptions(locale)]}
               />
             </div>
             <div className="md:w-60">
               <label className="mb-1 block text-xs font-medium text-gray-700">
-                Serviço oferecido
+                {t('services.offered')}
               </label>
               <Select
-                aria-label="Serviço oferecido"
+                aria-label={t('services.offered')}
                 value={offered}
                 onChange={(e) => updateFilter({ offered: e.target.value })}
-                options={[{ value: '', label: 'Todos' }, ...SERVICE_OFFERED_OPTIONS]}
+                options={[{ value: '', label: t('common.allM') }, ...serviceOfferedOptions(locale)]}
               />
             </div>
           </div>
@@ -402,8 +423,8 @@ export function ServicesListView({ searchParams, setSearchParams }: Props) {
           {!filtersValid && (
             <p className="text-sm text-red-600">
               {!priceMinValid || !priceMaxValid
-                ? 'Indique um preço válido (apenas números, sem texto).'
-                : 'O preço mínimo não pode ser superior ao máximo.'}
+                ? t('services.invalidPrice')
+                : t('services.invalidRange')}
             </p>
           )}
 
@@ -415,20 +436,20 @@ export function ServicesListView({ searchParams, setSearchParams }: Props) {
                 onClick={handleUseLocation}
                 loading={geo.loading}
               >
-                {geo.coords ? '✓ A usar a sua localização' : 'Usar a minha localização'}
+                {geo.coords ? t('services.usingLocation') : t('services.useLocation')}
               </Button>
               {geo.error && <p className="mt-1 text-xs text-red-600">{geo.error}</p>}
               {!geo.coords && !geo.error && (
-                <p className="mt-1 text-xs text-gray-500">
-                  Mostra anúncios perto de si. A localização não é guardada.
-                </p>
+                <p className="mt-1 text-xs text-gray-500">{t('services.locationHint')}</p>
               )}
             </div>
             {geo.coords && (
               <div className="md:w-48">
-                <label className="mb-1 block text-xs font-medium text-gray-700">Raio</label>
+                <label className="mb-1 block text-xs font-medium text-gray-700">
+                  {t('services.radius')}
+                </label>
                 <Select
-                  aria-label="Raio de pesquisa"
+                  aria-label={t('services.radiusAria')}
                   value={radiusKm || '25'}
                   onChange={(e) => updateFilter({ radiusKm: e.target.value })}
                   options={[
@@ -450,7 +471,7 @@ export function ServicesListView({ searchParams, setSearchParams }: Props) {
           {meta ? (
             <p>
               <span className="font-semibold text-gray-900">{meta.total}</span>{' '}
-              {meta.total === 1 ? 'anúncio encontrado' : 'anúncios encontrados'}
+              {t(meta.total === 1 ? 'services.countOne' : 'services.countMany')}
             </p>
           ) : (
             <Skeleton height="h-4" width="w-40" />
@@ -466,32 +487,32 @@ export function ServicesListView({ searchParams, setSearchParams }: Props) {
         </div>
       ) : isError && accumulated.length === 0 ? (
         <EmptyState
-          title="Erro ao carregar anúncios"
-          description="Verifique a sua ligação e tente novamente."
+          title={t('services.errorTitle')}
+          description={t('services.errorDesc')}
           action={
             <Button variant="primary" onClick={() => refetch()}>
-              Tentar novamente
+              {t('common.retry')}
             </Button>
           }
         />
       ) : meta && meta.total === 0 ? (
         hasFilters ? (
           <EmptyState
-            title="Nenhum anúncio encontrado"
-            description="Alargue os filtros ou veja os resultados no mapa."
+            title={t('services.emptyFilteredTitle')}
+            description={t('services.emptyFilteredDesc')}
             action={
               <Button variant="secondary" onClick={clearFilters}>
-                Limpar filtros
+                {t('breeders.clearFilters')}
               </Button>
             }
           />
         ) : (
           <EmptyState
-            title="Ainda não há anúncios disponíveis"
-            description="Seja o primeiro a anunciar um serviço para patudos."
+            title={t('services.emptyTitle')}
+            description={t('services.emptyDesc')}
             action={
               <Link to="/area-pessoal?tab=servicos" className="btn-primary">
-                Criar o meu anúncio
+                {t('services.emptyCta')}
               </Link>
             }
           />
@@ -511,14 +532,13 @@ export function ServicesListView({ searchParams, setSearchParams }: Props) {
                 onClick={loadMore}
                 loading={isFetching && pageFromUrl > 1}
               >
-                Carregar mais
+                {t('services.loadMore')}
               </Button>
             </div>
           )}
           {!hasMore && meta && limit >= MAX_LIMIT && accumulated.length < meta.total && (
             <p className="mt-6 text-center text-sm text-gray-500">
-              Mostrando os primeiros {accumulated.length} anúncios. Use os filtros para reduzir os
-              resultados.
+              {t('services.showingFirst', { count: accumulated.length })}
             </p>
           )}
         </>

@@ -1,3 +1,5 @@
+import { useLocale } from '../../i18n/LocaleContext'
+
 interface StarRatingProps {
   rating: number
   size?: 'sm' | 'md' | 'lg'
@@ -19,6 +21,7 @@ export function StarRating({
   onChange,
   label,
 }: StarRatingProps) {
+  const { t } = useLocale()
   const cls = SIZE_CLASSES[size]
   const stars = [1, 2, 3, 4, 5]
 
@@ -27,7 +30,7 @@ export function StarRating({
       <div
         className="flex items-center gap-1"
         role="radiogroup"
-        aria-label={label ?? 'Classificação em estrelas'}
+        aria-label={label ?? t('review.starGroupAria')}
       >
         {stars.map((star) => (
           <button
@@ -35,7 +38,9 @@ export function StarRating({
             type="button"
             role="radio"
             aria-checked={star === rating}
-            aria-label={`${star} estrela${star > 1 ? 's' : ''}`}
+            aria-label={t(star > 1 ? 'review.starInteractiveMany' : 'review.starInteractiveOne', {
+              n: star,
+            })}
             onClick={() => onChange?.(star)}
             className="transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-caramel-500 rounded"
           >
@@ -56,7 +61,7 @@ export function StarRating({
     <div
       className="flex items-center gap-0.5"
       role="img"
-      aria-label={label ?? `${rating} de 5 estrelas`}
+      aria-label={label ?? t('review.starAria', { rating })}
     >
       {stars.map((star) => (
         <svg

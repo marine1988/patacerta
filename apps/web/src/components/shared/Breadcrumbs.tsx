@@ -1,4 +1,5 @@
 import { Link } from '../../i18n/LocalizedLink'
+import { useLocale } from '../../i18n/LocaleContext'
 
 /**
  * `<Breadcrumbs>` — componente partilhado que renderiza navegacao
@@ -26,10 +27,11 @@ interface Props {
 }
 
 export function Breadcrumbs({ items, className }: Props) {
+  const { t } = useLocale()
   if (items.length === 0) return null
 
   return (
-    <nav aria-label="Caminho de navegação" className={`text-xs text-muted ${className ?? ''}`}>
+    <nav aria-label={t('breadcrumb.nav')} className={`text-xs text-muted ${className ?? ''}`}>
       <ol className="flex flex-wrap items-center gap-1">
         {items.map((item, index) => {
           const isLast = index === items.length - 1

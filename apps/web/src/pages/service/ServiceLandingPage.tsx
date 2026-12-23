@@ -5,6 +5,9 @@ import { serviceLandingPath } from '@patacerta/shared'
 import { api } from '../../lib/api'
 import { queryKeys } from '../../lib/queryKeys'
 import { usePageMeta } from '../../hooks/usePageMeta'
+import { useLocale } from '../../i18n/LocaleContext'
+import { HTML_LANG, localizePath } from '../../i18n/routes'
+import { translate, type TranslationKey } from '../../i18n/dictionary'
 import { breadcrumbListJsonLd, itemListJsonLd } from '../../lib/jsonld'
 import { Breadcrumbs, type BreadcrumbItem } from '../../components/shared/Breadcrumbs'
 import {
@@ -43,29 +46,31 @@ interface ServiceLanding {
  * Braga partilham o mesmo texto-base (com o local interpolado na página),
  * sem parágrafos duplicados palavra a palavra entre categorias.
  */
-const CATEGORY_BLURBS: Record<string, string> = {
-  passeio:
-    'Encontre passeadores de cães que oferecem passeios diários, pontuais ou em grupo. Compare preços, avaliações e disponibilidade perto de ti.',
-  'pet-sitting':
-    'Prestadores de pet sitting que cuidam do teu cão em casa própria ou na tua casa. Compare preços, avaliações e disponibilidade na tua zona.',
-  treino:
-    'Treinadores e especialistas em comportamento canino com treino por reforço positivo. Encontre o apoio certo para o teu cão perto de ti.',
-  tosquia:
-    'Serviços de tosquia e grooming para cães, com banho, corte e cuidados de higiene. Compare preços e avaliações na tua zona.',
-  'pet-hotel':
-    'Pet hotels e hospedagem para cães, com estadia e cuidados diários. Compare preços, avaliações e condições na tua zona.',
-  'visitas-diarias':
-    'Serviços de visitas diárias ao teu cão, com alimentação, passeio e companhia. Compare preços e avaliações na tua zona.',
+const CATEGORY_BLURB_KEYS: Record<string, TranslationKey> = {
+  passeio: 'landing.blurb.passeio',
+  'pet-sitting': 'landing.blurb.pet-sitting',
+  treino: 'landing.blurb.treino',
+  tosquia: 'landing.blurb.tosquia',
+  'pet-hotel': 'landing.blurb.pet-hotel',
+  'visitas-diarias': 'landing.blurb.visitas-diarias',
 }
 
-export function buildCategoryBlurb(nameSlug: string, namePt: string, localName: string): string {
-  return (
-    CATEGORY_BLURBS[nameSlug] ??
-    `Encontre serviços de ${namePt.toLowerCase()} para cães em ${localName}. Compare preços, avaliações e disponibilidade perto de ti.`
-  )
+export function buildCategoryBlurb(
+  nameSlug: string,
+  namePt: string,
+  localName: string,
+  locale: 'pt' | 'en' = 'pt',
+): string {
+  const key = CATEGORY_BLURB_KEYS[nameSlug]
+  if (key) return translate(locale, key)
+  return translate(locale, 'landing.blurb.generic', {
+    category: namePt.toLowerCase(),
+    place: localName,
+  })
 }
 
 export function ServiceLandingPage() {
+  const { t, locale } = useLocale()
   const {
     categoria = '',
     distrito = '',
@@ -106,8 +111,8 @@ export function ServiceLandingPage() {
 
   const breadcrumbs: BreadcrumbItem[] = landing
     ? [
-        { name: 'Início', path: '/' },
-        { name: 'Serviços', path: '/pesquisar?tipo=servicos' },
+        { name: t('breadcrumb.home'), path: '/' },
+        { name: t('breadcrumb.services'), path: '/pesquisar?tipo=servicos' },
         {
           name: landing.category.namePt,
           path: `/pesquisar?tipo=servicos&categoryId=${landing.category.id}`,
@@ -115,20 +120,31 @@ export function ServiceLandingPage() {
         { name: localName, path: currentPath },
       ]
     : []
+  const localizedBreadcrumbs = breadcrumbs.map((item) => ({
+    ...item,
+    path: localizePath(item.path, locale),
+  }))
 
   const notFound = isError || (!isLoading && !landing)
   const isEmpty = !!landing && landing.total === 0
 
-  const heading = landing ? `${landing.category.namePt} em ${localName}` : 'Serviços para cães'
+  const heading = landing
+    ? t('landing.heading', { category: landing.category.namePt, place: localName })
+    : t('landing.defaultHeading')
   const blurb = landing
-    ? buildCategoryBlurb(landing.category.nameSlug, landing.category.namePt, localName)
+    ? buildCategoryBlurb(landing.category.nameSlug, landing.category.namePt, localName, locale)
     : ''
 
   const countSentence = landing
     ? landing.total === 0
-      ? `Ainda não há serviços registados em ${localName}.`
-      : `${landing.total} ${landing.total === 1 ? 'serviço activo' : 'serviços activos'} em ${localName}${
-          landing.municipality ? `, distrito de ${landing.district.namePt}` : ''
+      ? t('landing.countEmpty', { place: localName })
+      : `${t(landing.total === 1 ? 'landing.countOne' : 'landing.countMany', {
+          count: landing.total,
+          place: localName,
+        })}${
+          landing.municipality
+            ? t('landing.districtSuffix', { district: landing.district.namePt })
+            : ''
         }.`
     : ''
 
@@ -139,9 +155,9 @@ export function ServiceLandingPage() {
     : '/pesquisar?tipo=servicos'
 
   usePageMeta({
-    title: notFound ? 'Página não encontrada' : heading,
+    title: notFound ? t('landing.metaNotFoundTitle') : heading,
     description: notFound
-      ? 'A página que procura não existe ou foi removida.'
+      ? t('landing.metaNotFoundDesc')
       : heading
         ? `${blurb} ${countSentence}`.replace(/\s+/g, ' ').trim().slice(0, 200)
         : undefined,
@@ -150,15 +166,15 @@ export function ServiceLandingPage() {
     jsonLd:
       landing && !notFound
         ? [
-            breadcrumbListJsonLd(breadcrumbs),
+            breadcrumbListJsonLd(localizedBreadcrumbs, HTML_LANG[locale]),
             ...(landing.services.length > 0
               ? [
                   itemListJsonLd(
                     landing.services.map((s) => ({
-                      path: `/servicos/${s.slug ?? s.id}`,
+                      path: localizePath(`/servicos/${s.slug ?? s.id}`, locale),
                       name: s.title,
                     })),
-                    { name: heading },
+                    { name: heading, inLanguage: HTML_LANG[locale] },
                   ),
                 ]
               : []),
@@ -174,12 +190,10 @@ export function ServiceLandingPage() {
         data-testid="service-landing-not-found"
       >
         <p className="text-6xl font-bold text-caramel-600">404</p>
-        <h1 className="mt-4 text-2xl font-bold text-ink">Página não encontrada</h1>
-        <p className="mt-2 max-w-md text-muted">
-          Esta categoria ou localização não existe. Pode pesquisar todos os serviços disponíveis.
-        </p>
+        <h1 className="mt-4 text-2xl font-bold text-ink">{t('landing.metaNotFoundTitle')}</h1>
+        <p className="mt-2 max-w-md text-muted">{t('landing.notFoundDesc')}</p>
         <Link to="/pesquisar?tipo=servicos" className="btn-primary mt-6 inline-block">
-          Voltar a Pesquisar
+          {t('landing.backToSearch')}
         </Link>
       </div>
     )
@@ -217,14 +231,14 @@ export function ServiceLandingPage() {
         </div>
         <div className="flex flex-wrap gap-2 sm:shrink-0">
           <Link to={searchPath} className="btn-secondary btn-sm" data-testid="landing-search-link">
-            Ver na pesquisa
+            {t('landing.viewInSearch')}
           </Link>
           <Link
             to="/pesquisar?tipo=servicos"
             className="btn-secondary btn-sm"
             data-testid="back-to-search"
           >
-            Voltar a Pesquisar
+            {t('landing.backToSearch')}
           </Link>
         </div>
       </div>
@@ -233,15 +247,18 @@ export function ServiceLandingPage() {
         <div data-testid="landing-empty">
           <EmptyState
             titleAs="h2"
-            title={`Ainda não há ${landing.category.namePt.toLowerCase()} em ${localName}`}
-            description="Pode pesquisar noutro local ou ser o primeiro a oferecer este serviço nesta zona."
+            title={t('landing.emptyTitle', {
+              category: landing.category.namePt.toLowerCase(),
+              place: localName,
+            })}
+            description={t('landing.emptyDesc')}
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 <Link to={searchPath} className="btn-primary">
-                  Pesquisar noutro local
+                  {t('landing.searchElsewhere')}
                 </Link>
                 <Link to="/publicar/servico" className="btn-secondary">
-                  Oferecer serviços
+                  {t('landing.offerServices')}
                 </Link>
               </div>
             }
@@ -262,9 +279,12 @@ export function ServiceLandingPage() {
 
       {landing.total > landing.services.length && (
         <p className="mt-4 text-center text-sm text-muted">
-          A mostrar {landing.services.length} de {landing.total} serviços.{' '}
+          {t('landing.showingPartial', {
+            shown: landing.services.length,
+            total: landing.total,
+          })}{' '}
           <Link to={searchPath} className="text-caramel-600 hover:underline">
-            Ver todos na pesquisa
+            {t('landing.viewAllInSearch')}
           </Link>
         </p>
       )}
@@ -273,7 +293,7 @@ export function ServiceLandingPage() {
         {landing.otherLocations.length > 0 && (
           <section data-testid="other-locations" aria-labelledby="other-locations-title">
             <h2 id="other-locations-title" className="text-lg font-semibold text-ink">
-              {landing.category.namePt} noutras localizações
+              {t('landing.otherLocationsTitle', { category: landing.category.namePt })}
             </h2>
             <ul className="mt-3 flex flex-wrap gap-2">
               {landing.otherLocations.map((loc) => (
@@ -298,7 +318,7 @@ export function ServiceLandingPage() {
         {landing.otherCategories.length > 0 && (
           <section data-testid="other-categories" aria-labelledby="other-categories-title">
             <h2 id="other-categories-title" className="text-lg font-semibold text-ink">
-              Outras categorias em {localName}
+              {t('landing.otherCategoriesTitle', { place: localName })}
             </h2>
             <ul className="mt-3 flex flex-wrap gap-2">
               {landing.otherCategories.map((cat) => (

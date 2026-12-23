@@ -16,6 +16,7 @@ import { Button } from '../../components/ui/Button'
 import { useGeolocation } from '../../hooks/useGeolocation'
 import { useDistricts, useServiceCategories } from '../../lib/useLookups'
 import { useItemListJsonLd } from '../../hooks/useItemListJsonLd'
+import { useLocale } from '../../i18n/LocaleContext'
 
 interface MapServiceResult {
   id: number
@@ -68,6 +69,7 @@ function haversineKm(aLat: number, aLng: number, bLat: number, bLng: number): nu
 }
 
 export function ServicesMapView({ searchParams, setSearchParams }: Props) {
+  const { t } = useLocale()
   const categoryId = searchParams.get('categoryId') || ''
   const districtId = searchParams.get('districtId') || ''
   const municipalityId = searchParams.get('municipalityId') || ''
@@ -153,7 +155,7 @@ export function ServicesMapView({ searchParams, setSearchParams }: Props) {
       path: `/servicos/${s.slug ?? s.id}`,
       name: s.title,
     })),
-    'Serviços para Cães em Portugal',
+    t('services.jsonLdListName'),
   )
 
   function updateFilter(key: string, value: string) {
@@ -199,33 +201,39 @@ export function ServicesMapView({ searchParams, setSearchParams }: Props) {
         <form onSubmit={handleSearchSubmit} className="space-y-3">
           <div className="flex flex-col gap-3 md:flex-row md:items-end">
             <div className="flex-1">
-              <label className="mb-1 block text-xs font-medium text-gray-700">Pesquisar</label>
+              <label className="mb-1 block text-xs font-medium text-gray-700">
+                {t('services.searchLabel')}
+              </label>
               <Input
                 name="query"
                 defaultValue={query}
-                placeholder="Ex.: passeios ao fim de semana"
+                placeholder={t('services.searchPlaceholder')}
               />
             </div>
             <div className="md:w-56">
-              <label className="mb-1 block text-xs font-medium text-gray-700">Categoria</label>
+              <label className="mb-1 block text-xs font-medium text-gray-700">
+                {t('services.category')}
+              </label>
               <Select
-                aria-label="Categoria"
+                aria-label={t('services.category')}
                 value={categoryId}
                 onChange={(e) => updateFilter('categoryId', e.target.value)}
                 options={[
-                  { value: '', label: 'Todas' },
+                  { value: '', label: t('common.allF') },
                   ...categories.map((c) => ({ value: String(c.id), label: c.namePt })),
                 ]}
               />
             </div>
             <div className="md:w-56">
-              <label className="mb-1 block text-xs font-medium text-gray-700">Distrito</label>
+              <label className="mb-1 block text-xs font-medium text-gray-700">
+                {t('services.district')}
+              </label>
               <Select
-                aria-label="Distrito"
+                aria-label={t('services.district')}
                 value={districtId}
                 onChange={(e) => updateFilter('districtId', e.target.value)}
                 options={[
-                  { value: '', label: 'Todos' },
+                  { value: '', label: t('common.allM') },
                   ...districtsList.map((d) => ({ value: String(d.id), label: d.namePt })),
                 ]}
               />
@@ -235,7 +243,7 @@ export function ServicesMapView({ searchParams, setSearchParams }: Props) {
           <div className="flex flex-col gap-3 md:flex-row md:items-end">
             <div className="md:w-32">
               <label className="mb-1 block text-xs font-medium text-gray-700">
-                Preço mínimo (€)
+                {t('services.priceMin')}
               </label>
               <Input
                 name="priceMin"
@@ -249,7 +257,7 @@ export function ServicesMapView({ searchParams, setSearchParams }: Props) {
             </div>
             <div className="md:w-32">
               <label className="mb-1 block text-xs font-medium text-gray-700">
-                Preço máximo (€)
+                {t('services.priceMax')}
               </label>
               <Input
                 name="priceMax"
@@ -263,11 +271,11 @@ export function ServicesMapView({ searchParams, setSearchParams }: Props) {
             </div>
             <div className="flex flex-wrap gap-2">
               <Button type="submit" variant="primary">
-                Aplicar
+                {t('services.apply')}
               </Button>
               {geo.coords ? (
                 <Button type="button" variant="secondary" onClick={() => geo.clear()}>
-                  Remover localização
+                  {t('servicesMap.removeLocation')}
                 </Button>
               ) : (
                 <Button
@@ -277,17 +285,17 @@ export function ServicesMapView({ searchParams, setSearchParams }: Props) {
                   disabled={geo.loading}
                 >
                   {geo.loading ? (
-                    'A localizar...'
+                    t('servicesMap.locating')
                   ) : (
                     <>
-                      <span aria-hidden>📍</span> Usar a minha localização
+                      <span aria-hidden>📍</span> {t('services.useLocation')}
                     </>
                   )}
                 </Button>
               )}
               {hasFilters && (
                 <Button type="button" variant="secondary" onClick={clearFilters}>
-                  Limpar
+                  {t('common.clear')}
                 </Button>
               )}
             </div>
@@ -296,8 +304,8 @@ export function ServicesMapView({ searchParams, setSearchParams }: Props) {
           {!filtersValid && (
             <p className="text-sm text-red-600">
               {!priceMinValid || !priceMaxValid
-                ? 'Indique um preço válido (apenas números, sem texto).'
-                : 'O preço mínimo não pode ser superior ao máximo.'}
+                ? t('services.invalidPrice')
+                : t('services.invalidRange')}
             </p>
           )}
           {geo.error && <p className="text-xs text-red-600">{geo.error}</p>}
@@ -311,13 +319,18 @@ export function ServicesMapView({ searchParams, setSearchParams }: Props) {
           ) : geo.coords ? (
             <p>
               <span className="font-semibold text-gray-900">{markers.length}</span>{' '}
-              {markers.length === 1 ? 'anúncio' : 'anúncios'} num raio de {radiusKm} km{' '}
-              <span className="text-gray-400">(total nacional: {data?.total ?? 0})</span>
+              {t(
+                markers.length === 1 ? 'servicesMap.countRadiusOne' : 'servicesMap.countRadiusMany',
+                { km: radiusKm },
+              )}{' '}
+              <span className="text-gray-400">
+                {t('servicesMap.totalNational', { total: data?.total ?? 0 })}
+              </span>
             </p>
           ) : (
             <p>
               <span className="font-semibold text-gray-900">{data?.total ?? 0}</span>{' '}
-              {(data?.total ?? 0) === 1 ? 'anúncio no mapa' : 'anúncios no mapa'}
+              {t((data?.total ?? 0) === 1 ? 'servicesMap.countOne' : 'servicesMap.countMany')}
             </p>
           )}
         </div>
@@ -327,11 +340,11 @@ export function ServicesMapView({ searchParams, setSearchParams }: Props) {
         {isError ? (
           <div className="flex h-[500px] items-center justify-center">
             <EmptyState
-              title="Erro ao carregar mapa"
-              description="Não foi possível carregar os anúncios. Verifique a sua ligação e tente novamente."
+              title={t('servicesMap.errorTitle')}
+              description={t('servicesMap.errorDesc')}
               action={
                 <Button onClick={() => refetch()} variant="primary">
-                  Tentar novamente
+                  {t('common.retry')}
                 </Button>
               }
             />
@@ -350,7 +363,7 @@ export function ServicesMapView({ searchParams, setSearchParams }: Props) {
                   className="inline-block h-3 w-3 rounded-full"
                   style={{ background: '#5b8a72' }}
                 />
-                <span className="text-gray-700">Serviço</span>
+                <span className="text-gray-700">{t('servicesMap.legendService')}</span>
               </div>
               {geo.coords && (
                 <div className="mt-1 flex items-center gap-2">
@@ -359,7 +372,7 @@ export function ServicesMapView({ searchParams, setSearchParams }: Props) {
                     className="inline-block h-3 w-3 rounded-full ring-2 ring-white"
                     style={{ background: '#2563eb' }}
                   />
-                  <span className="text-gray-700">A sua localização</span>
+                  <span className="text-gray-700">{t('servicesMap.legendYou')}</span>
                 </div>
               )}
             </div>

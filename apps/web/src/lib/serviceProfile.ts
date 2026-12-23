@@ -41,17 +41,58 @@ export const SERVICE_OFFERED_LABELS: Record<ServiceOfferedCode, string> = {
   estadia_noite: 'Estadia durante a noite',
 }
 
+export const SERVICE_LANGUAGE_LABELS_EN: Record<ServiceLanguageCode, string> = {
+  pt: 'Portuguese',
+  en: 'English',
+  es: 'Spanish',
+  fr: 'French',
+}
+
+export const SERVICE_AMENITY_LABELS_EN: Record<ServiceAmenityCode, string> = {
+  casa: 'At the provider’s home',
+  jardim: 'Garden or yard',
+  sem_outros_animais: 'No other animals at home',
+  transporte: 'Transport included',
+  supervisao_24h: '24 h supervision',
+}
+
+export const SERVICE_OFFERED_LABELS_EN: Record<ServiceOfferedCode, string> = {
+  passeio_individual: 'Individual walk',
+  passeio_grupo: 'Group walk',
+  treino_basico: 'Basic training',
+  treino_comportamento: 'Behavioural training',
+  estadia_dia: 'Day stay',
+  estadia_noite: 'Overnight stay',
+}
+
+export type ServiceProfileLocale = 'pt' | 'en'
+
 /** Código desconhecido (ex.: valor de uma versão futura) cai no próprio código. */
-export function languageLabel(code: string): string {
-  return SERVICE_LANGUAGE_LABELS[code as ServiceLanguageCode] ?? code
+export function languageLabel(code: string, locale: ServiceProfileLocale = 'pt'): string {
+  const map = locale === 'en' ? SERVICE_LANGUAGE_LABELS_EN : SERVICE_LANGUAGE_LABELS
+  return map[code as ServiceLanguageCode] ?? code
 }
 
-export function amenityLabel(code: string): string {
-  return SERVICE_AMENITY_LABELS[code as ServiceAmenityCode] ?? code
+export function amenityLabel(code: string, locale: ServiceProfileLocale = 'pt'): string {
+  const map = locale === 'en' ? SERVICE_AMENITY_LABELS_EN : SERVICE_AMENITY_LABELS
+  return map[code as ServiceAmenityCode] ?? code
 }
 
-export function offeredLabel(code: string): string {
-  return SERVICE_OFFERED_LABELS[code as ServiceOfferedCode] ?? code
+export function offeredLabel(code: string, locale: ServiceProfileLocale = 'pt'): string {
+  const map = locale === 'en' ? SERVICE_OFFERED_LABELS_EN : SERVICE_OFFERED_LABELS
+  return map[code as ServiceOfferedCode] ?? code
+}
+
+export function serviceLanguageOptions(locale: ServiceProfileLocale = 'pt') {
+  return SERVICE_LANGUAGE_CODES.map((code) => ({ value: code, label: languageLabel(code, locale) }))
+}
+
+export function serviceAmenityOptions(locale: ServiceProfileLocale = 'pt') {
+  return SERVICE_AMENITY_CODES.map((code) => ({ value: code, label: amenityLabel(code, locale) }))
+}
+
+export function serviceOfferedOptions(locale: ServiceProfileLocale = 'pt') {
+  return SERVICE_OFFERED_CODES.map((code) => ({ value: code, label: offeredLabel(code, locale) }))
 }
 
 export const SERVICE_LANGUAGE_OPTIONS = SERVICE_LANGUAGE_CODES.map((code) => ({

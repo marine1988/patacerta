@@ -155,3 +155,48 @@ describe('formatação por locale', () => {
     expect(formatDateIntl(date, 'en')).toMatch(/15 June 2026/)
   })
 })
+
+describe('descoberta PT/EN — plurais e erros de API', () => {
+  it('plurais de contagem em PT e EN', () => {
+    expect(translate('pt', 'breeders.countOne')).toBe('criador encontrado')
+    expect(translate('pt', 'breeders.countMany')).toBe('criadores encontrados')
+    expect(translate('en', 'breeders.countOne')).toBe('breeder found')
+    expect(translate('en', 'breeders.countMany')).toBe('breeders found')
+    expect(translate('en', 'services.countOne')).toBe('listing found')
+    expect(translate('en', 'services.countMany')).toBe('listings found')
+    expect(translate('en', 'breedersMap.popupRatingOne', { rating: '4.5', count: 1 })).toBe(
+      '4.5 (1 review)',
+    )
+    expect(translate('en', 'breedersMap.popupRatingMany', { rating: '4.5', count: 3 })).toBe(
+      '4.5 (3 reviews)',
+    )
+  })
+
+  it('copy dos perfis de criador/serviço e landings em EN', () => {
+    expect(translate('en', 'breeder.reviewsTitle')).toBe('Reviews')
+    expect(translate('en', 'breeder.contactTitle')).toBe('Contact')
+    expect(translate('en', 'breeder.memberSince', { date: '23 December 2026' })).toContain(
+      '23 December 2026',
+    )
+    expect(translate('en', 'service.descriptionTitle')).toBe('Description')
+    expect(translate('en', 'service.maxDogsSimultaneous', { count: 3 })).toBe(
+      'Up to 3 dogs at a time',
+    )
+    expect(translate('en', 'landing.countMany', { count: 4, place: 'Lisbon' })).toBe(
+      '4 active services in Lisbon',
+    )
+    expect(translate('en', 'landing.otherLocationsTitle', { category: 'Walking' })).toBe(
+      'Walking in other locations',
+    )
+  })
+
+  it('códigos de erro usados na descoberta são traduzidos por locale', () => {
+    expect(translateApiError('SELF_REVIEW', 'pt')).toBe('Não pode avaliar o seu próprio perfil.')
+    expect(translateApiError('SELF_REVIEW', 'en')).toBe('You cannot review your own profile.')
+    expect(translateApiError('REVIEW_EXISTS', 'en')).toBe(
+      'You already have a review for this profile.',
+    )
+    expect(translateApiError('SERVICE_NOT_ACTIVE', 'en')).toBe('This listing is not active.')
+    expect(translateApiError('LANDING_NOT_FOUND', 'en')).toBe('Category or location not found.')
+  })
+})

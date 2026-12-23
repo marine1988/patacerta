@@ -35,7 +35,7 @@ interface MarkerClusterProps {
 export function MarkerClusterLayer({ markers, onMarkerClick }: MarkerClusterProps) {
   const map = useMap()
   const navigate = useLocalizedNavigate()
-  const { locale } = useLocale()
+  const { locale, t } = useLocale()
 
   useEffect(() => {
     // markerClusterGroup is augmented onto L by the leaflet.markercluster plugin
@@ -50,15 +50,24 @@ export function MarkerClusterLayer({ markers, onMarkerClick }: MarkerClusterProp
       const marker = L.marker([m.lat, m.lng])
       const rating =
         m.avgRating !== null
-          ? `<div style="margin-top:4px;font-size:12px;color:#6b7280">★ ${m.avgRating.toFixed(1)} (${m.reviewCount} avaliações)</div>`
-          : `<div style="margin-top:4px;font-size:12px;color:#9ca3af">Sem avaliações</div>`
+          ? `<div style="margin-top:4px;font-size:12px;color:#6b7280">★ ${escapeHtml(
+              t(
+                m.reviewCount === 1 ? 'breedersMap.popupRatingOne' : 'breedersMap.popupRatingMany',
+                { rating: m.avgRating.toFixed(1), count: m.reviewCount },
+              ),
+            )}</div>`
+          : `<div style="margin-top:4px;font-size:12px;color:#9ca3af">${escapeHtml(
+              t('breedersMap.popupNoReviews'),
+            )}</div>`
       const path = localizePath(`/criador/${m.slug ?? m.id}`, locale)
       marker.bindPopup(
         `<div style="min-width:200px">
           <div style="font-weight:600;font-size:14px;color:#111827">${escapeHtml(m.businessName)}</div>
           <div style="margin-top:2px;font-size:12px;color:#6b7280">${escapeHtml(m.municipalityName)}, ${escapeHtml(m.districtName)}</div>
           ${rating}
-          <a href="${path}" data-spa-link="${path}" style="display:inline-block;margin-top:10px;font-size:13px;font-weight:500;color:#A07548;text-decoration:none;cursor:pointer">Ver perfil →</a>
+          <a href="${path}" data-spa-link="${path}" style="display:inline-block;margin-top:10px;font-size:13px;font-weight:500;color:#A07548;text-decoration:none;cursor:pointer">${escapeHtml(
+            t('breedersMap.popupProfile'),
+          )}</a>
         </div>`,
         { closeButton: true, autoPan: true },
       )
@@ -89,7 +98,7 @@ export function MarkerClusterLayer({ markers, onMarkerClick }: MarkerClusterProp
       map.off('popupopen', onPopupOpen)
       map.removeLayer(cluster)
     }
-  }, [map, markers, onMarkerClick, navigate, locale])
+  }, [map, markers, onMarkerClick, navigate, locale, t])
 
   return null
 }

@@ -6,6 +6,8 @@ import { usePageMeta } from '../../hooks/usePageMeta'
 import { breadcrumbListJsonLd } from '../../lib/jsonld'
 import { useServiceCategories } from '../../lib/useLookups'
 import { Breadcrumbs, type BreadcrumbItem } from '../../components/shared/Breadcrumbs'
+import { useLocale } from '../../i18n/LocaleContext'
+import { HTML_LANG, localizePath } from '../../i18n/routes'
 
 // As views são lazy-loaded para que quem entra em /pesquisar só
 // descarregue o código das vistas que efectivamente abre. Em
@@ -26,8 +28,9 @@ const ServicesMapView = lazy(() =>
 )
 
 function ViewFallback() {
+  const { t } = useLocale()
   return (
-    <div className="py-4 sm:py-6" aria-busy="true" aria-label="A carregar resultados">
+    <div className="py-4 sm:py-6" aria-busy="true" aria-label={t('common.loadingResults')}>
       {/* Filtros stripe */}
       <div className="mb-4 flex flex-wrap gap-2 sm:mb-6">
         <Skeleton height="h-10" width="w-40" rounded="rounded-md" />
@@ -58,6 +61,7 @@ type PesquisarTipo = 'criadores' | 'servicos'
 type PesquisarVista = 'lista' | 'mapa'
 
 export function PesquisarPage() {
+  const { t, locale } = useLocale()
   const [searchParams, setSearchParams] = useSearchParams()
 
   // react-router-dom v6 nao memoriza a referencia de `setSearchParams`
@@ -98,24 +102,26 @@ export function PesquisarPage() {
   const breadcrumbs: BreadcrumbItem[] =
     tipo === 'servicos'
       ? [
-          { name: 'Início', path: '/' },
-          { name: 'Serviços', path: '/pesquisar?tipo=servicos' },
+          { name: t('breadcrumb.home'), path: '/' },
+          { name: t('breadcrumb.services'), path: '/pesquisar?tipo=servicos' },
         ]
       : [
-          { name: 'Início', path: '/' },
-          { name: 'Criadores', path: '/pesquisar' },
+          { name: t('breadcrumb.home'), path: '/' },
+          { name: t('breadcrumb.breeders'), path: '/pesquisar' },
         ]
+  // Schema aponta para os URLs do idioma activo; o visual usa `Link`
+  // (LocalizedLink) com os paths canónicos PT.
+  const localizedBreadcrumbs = breadcrumbs.map((item) => ({
+    ...item,
+    path: localizePath(item.path, locale),
+  }))
   usePageMeta({
     title:
-      tipo === 'servicos'
-        ? 'Pesquisar Serviços para Cães em Portugal'
-        : 'Pesquisar Criadores Verificados em Portugal',
+      tipo === 'servicos' ? t('searchPage.metaTitleServices') : t('searchPage.metaTitleBreeders'),
     description:
-      tipo === 'servicos'
-        ? 'Pesquise serviços para cães em Portugal: passeios, pet-sitting, treino, tosquia, pet hotel e visitas diárias. Filtre por distrito, concelho e preço.'
-        : 'Pesquise criadores de cães verificados em Portugal. Filtre por raça, distrito e concelho. Perfis com NIF, número DGAV e avaliações reais.',
+      tipo === 'servicos' ? t('searchPage.metaDescServices') : t('searchPage.metaDescBreeders'),
     canonicalPath: '/pesquisar',
-    jsonLd: breadcrumbListJsonLd(breadcrumbs),
+    jsonLd: breadcrumbListJsonLd(localizedBreadcrumbs, HTML_LANG[locale]),
   })
 
   function setTipo(next: PesquisarTipo) {
@@ -151,15 +157,13 @@ export function PesquisarPage() {
     <div className="page-container">
       <Breadcrumbs items={breadcrumbs} className="mb-4" />
       <div className="page-header">
-        <h1 className="page-title">Pesquisar</h1>
-        <p className="page-subtitle">
-          Encontre criadores verificados e prestadores de serviços em Portugal.
-        </p>
+        <h1 className="page-title">{t('searchPage.title')}</h1>
+        <p className="page-subtitle">{t('searchPage.subtitle')}</p>
       </div>
 
       {/* Barra de controlos: tipo (esquerda) + vista (direita) */}
       <div className="mt-4 flex flex-col gap-3 border-b border-line sm:flex-row sm:items-end sm:justify-between">
-        <nav className="-mb-px flex gap-6" aria-label="Tipo de pesquisa">
+        <nav className="-mb-px flex gap-6" aria-label={t('search.typeLabel')}>
           <button
             type="button"
             onClick={() => setTipo('criadores')}
@@ -170,7 +174,7 @@ export function PesquisarPage() {
             }`}
             aria-current={tipo === 'criadores' ? 'page' : undefined}
           >
-            Criadores
+            {t('search.typeBreeders')}
           </button>
           <button
             type="button"
@@ -182,14 +186,14 @@ export function PesquisarPage() {
             }`}
             aria-current={tipo === 'servicos' ? 'page' : undefined}
           >
-            Serviços
+            {t('search.typeServices')}
           </button>
         </nav>
 
         <div
           className="mb-2 inline-flex rounded-lg border border-line bg-surface p-0.5"
           role="tablist"
-          aria-label="Vista"
+          aria-label={t('searchPage.viewLabel')}
         >
           <button
             type="button"
@@ -209,7 +213,7 @@ export function PesquisarPage() {
                 clipRule="evenodd"
               />
             </svg>
-            Lista
+            {t('searchPage.viewList')}
           </button>
           <button
             type="button"
@@ -236,7 +240,7 @@ export function PesquisarPage() {
                 d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"
               />
             </svg>
-            Mapa
+            {t('searchPage.viewMap')}
           </button>
         </div>
       </div>
@@ -266,16 +270,21 @@ export function PesquisarPage() {
 // ─────────────────────────────────────────────────────────────────────
 
 function CrossPromoBanner({ currentTipo }: { currentTipo: PesquisarTipo }) {
+  const { t } = useLocale()
   const isCriadores = currentTipo === 'criadores'
-  const eyebrow = isCriadores ? '◆ Também temos serviços' : '◆ Também temos criadores'
+  const eyebrow = isCriadores
+    ? t('searchPage.promoToServicesEyebrow')
+    : t('searchPage.promoToBreedersEyebrow')
   const title = isCriadores
-    ? 'Precisa de quem cuide do seu patudo?'
-    : 'À procura de um patudo para a sua família?'
+    ? t('searchPage.promoToServicesTitle')
+    : t('searchPage.promoToBreedersTitle')
   const description = isCriadores
-    ? 'Passeadores, pet-sitters e outros profissionais verificados em Portugal.'
-    : 'Criadores éticos verificados, com linhagem rastreável e documentação confirmada.'
+    ? t('searchPage.promoToServicesDesc')
+    : t('searchPage.promoToBreedersDesc')
   const linkTo = isCriadores ? '/pesquisar?tipo=servicos' : '/pesquisar'
-  const linkLabel = isCriadores ? 'Ver serviços' : 'Ver criadores'
+  const linkLabel = isCriadores
+    ? t('searchPage.promoToServicesCta')
+    : t('searchPage.promoToBreedersCta')
 
   return (
     <section className="mt-10 border-t border-line pt-8 sm:mt-12 sm:pt-10">

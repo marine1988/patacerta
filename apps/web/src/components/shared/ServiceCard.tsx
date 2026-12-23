@@ -1,4 +1,5 @@
 import { Link } from '../../i18n/LocalizedLink'
+import { useLocale } from '../../i18n/LocaleContext'
 import { Badge } from '../ui/Badge'
 import { ImageFallback } from '../ui/ImageFallback'
 import { formatPrice, type ServicePriceUnit } from '../../lib/format'
@@ -21,10 +22,13 @@ export interface ServiceCardData {
   distanceKm?: number | null
 }
 
-/** Formata distancia em km com pt-PT (1 casa decimal abaixo de 10 km). */
-export function formatDistance(km: number): string {
+/** Formata distancia em km no locale activo (1 casa decimal abaixo de 10 km). */
+export function formatDistance(km: number, locale: 'pt' | 'en' = 'pt'): string {
   if (km < 1) return `${Math.round(km * 1000)} m`
-  if (km < 10) return `${km.toFixed(1).replace('.', ',')} km`
+  if (km < 10) {
+    const value = locale === 'en' ? km.toFixed(1) : km.toFixed(1).replace('.', ',')
+    return `${value} km`
+  }
   return `${Math.round(km)} km`
 }
 
@@ -43,6 +47,7 @@ export function ServiceCard({
   reviewCount,
   distanceKm,
 }: ServiceCardData) {
+  const { t, locale } = useLocale()
   const cover = photos[0]?.url ?? null
 
   return (
@@ -55,12 +60,12 @@ export function ServiceCard({
           src={cover}
           alt={title}
           variant="service"
-          label="Sem fotografia"
+          label={t('services.noPhoto')}
           className="h-full w-full"
         />
         {distanceKm != null && (
           <span className="absolute right-2 top-2 rounded-full bg-surface px-2 py-1 text-xs font-medium text-ink shadow-sm">
-            {formatDistance(distanceKm)}
+            {formatDistance(distanceKm, locale)}
           </span>
         )}
       </div>
@@ -68,7 +73,7 @@ export function ServiceCard({
         <div className="flex items-start justify-between gap-2">
           <Badge variant="blue">{category.namePt}</Badge>
           <span className="whitespace-nowrap text-base font-semibold text-ink">
-            {formatPrice(priceCents, priceUnit)}
+            {formatPrice(priceCents, priceUnit, locale)}
           </span>
         </div>
 

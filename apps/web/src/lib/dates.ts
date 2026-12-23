@@ -18,6 +18,36 @@ const PT_DATETIME_FORMAT = new Intl.DateTimeFormat('pt-PT', {
   minute: '2-digit',
 })
 
+const EN_DATE_FORMAT = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+})
+
+const EN_DATE_SHORT_FORMAT = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+})
+
+export type UiLocale = 'pt' | 'en'
+
+/** Data longa no locale activo: PT "15 de junho de 2026" · EN "15 Jun 2026". */
+export function formatDateForLocale(value: string | Date, locale: UiLocale): string {
+  if (locale === 'en') return EN_DATE_FORMAT.format(new Date(value))
+  return formatDate(value)
+}
+
+/** Data curta no locale activo: PT "15/06/2026" · EN "15/06/2026". */
+export function formatDateShortForLocale(value: string | Date, locale: UiLocale): string {
+  try {
+    if (locale === 'en') return EN_DATE_SHORT_FORMAT.format(new Date(value))
+    return PT_DATE_SHORT_FORMAT.format(new Date(value))
+  } catch {
+    return String(value)
+  }
+}
+
 const PT_TIME_FORMAT = new Intl.DateTimeFormat('pt-PT', {
   hour: '2-digit',
   minute: '2-digit',

@@ -1,7 +1,8 @@
 import { useState, lazy, Suspense } from 'react'
 import { useParams } from 'react-router-dom'
 import { Link } from '../../i18n/LocalizedLink'
-import { useLocalizedNavigate } from '../../i18n/LocaleContext'
+import { useLocale, useLocalizedNavigate } from '../../i18n/LocaleContext'
+import { HTML_LANG, localizePath } from '../../i18n/routes'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { queryKeys } from '../../lib/queryKeys'
@@ -13,7 +14,7 @@ import { usePageMeta } from '../../hooks/usePageMeta'
 import { serviceLandingPath, slugify } from '@patacerta/shared'
 import { serviceJsonLd, breadcrumbListJsonLd } from '../../lib/jsonld'
 import { buildServiceMetaDescription } from '../../lib/seo'
-import { formatDate } from '../../lib/dates'
+import { formatDateForLocale } from '../../lib/dates'
 import { formatPrice } from '../../lib/format'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -125,6 +126,7 @@ function ServiceDetailSkeleton() {
 // ─── Bloco "Partilhar" ───────────────────────────────────────────────
 
 function ShareLinks({ title, url }: { title: string; url: string }) {
+  const { t } = useLocale()
   const [copied, setCopied] = useState(false)
   const encodedUrl = encodeURIComponent(url)
   const encodedTitle = encodeURIComponent(title)
@@ -145,16 +147,16 @@ function ShareLinks({ title, url }: { title: string; url: string }) {
         type="button"
         onClick={handleCopy}
         className="btn-secondary flex-1 text-xs"
-        aria-label="Copiar ligação"
+        aria-label={t('service.copyLinkAria')}
       >
-        {copied ? 'Ligação copiada' : 'Copiar ligação'}
+        {copied ? t('service.linkCopied') : t('service.copyLink')}
       </button>
       <a
         href={`https://wa.me/?text=${encodedTitle}%20${encodedUrl}`}
         target="_blank"
         rel="noopener noreferrer"
         className="btn-secondary flex-1 text-xs"
-        aria-label="Partilhar no WhatsApp"
+        aria-label={t('service.shareWhatsAppAria')}
       >
         WhatsApp
       </a>
@@ -163,7 +165,7 @@ function ShareLinks({ title, url }: { title: string; url: string }) {
         target="_blank"
         rel="noopener noreferrer"
         className="btn-secondary flex-1 text-xs"
-        aria-label="Partilhar no Facebook"
+        aria-label={t('service.shareFacebookAria')}
       >
         Facebook
       </a>
@@ -176,6 +178,7 @@ function ShareLinks({ title, url }: { title: string; url: string }) {
 export function ServiceDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { user } = useAuth()
+  const { t, locale } = useLocale()
   const navigate = useLocalizedNavigate()
   const queryClient = useQueryClient()
 
@@ -220,8 +223,8 @@ export function ServiceDetailPage() {
   // entre o que o utilizador ve e o que Google indexa.
   const breadcrumbs: BreadcrumbItem[] = service
     ? [
-        { name: 'Início', path: '/' },
-        { name: 'Serviços', path: '/pesquisar?tipo=servicos' },
+        { name: t('breadcrumb.home'), path: '/' },
+        { name: t('breadcrumb.services'), path: '/pesquisar?tipo=servicos' },
         {
           name: service.category.namePt,
           path: `/pesquisar?tipo=servicos&categoria=${service.category.id}`,
@@ -229,9 +232,18 @@ export function ServiceDetailPage() {
         { name: service.title, path: servicePath },
       ]
     : []
+  const localizedBreadcrumbs = breadcrumbs.map((item) => ({
+    ...item,
+    path: localizePath(item.path, locale),
+  }))
   usePageMeta({
-    title: service ? `${service.title} — ${service.category.namePt}` : 'Anúncio',
-    description: service ? buildServiceMetaDescription(service) : undefined,
+    title: service
+      ? t('service.metaTitleWithCategory', {
+          title: service.title,
+          category: service.category.namePt,
+        })
+      : t('service.metaTitleGeneric'),
+    description: service ? buildServiceMetaDescription(service, locale) : undefined,
     canonicalPath: servicePath,
     imageUrl: service?.photos[0]?.url,
     type: 'article',
@@ -252,8 +264,9 @@ export function ServiceDetailPage() {
               `${service.provider.firstName} ${service.provider.lastName}`.trim() || null,
             avgRating: service.avgRating != null ? Number(service.avgRating) : null,
             reviewCount: service.reviewCount,
+            inLanguage: HTML_LANG[locale],
           }),
-          breadcrumbListJsonLd(breadcrumbs),
+          breadcrumbListJsonLd(localizedBreadcrumbs, HTML_LANG[locale]),
         ]
       : undefined,
   })
@@ -297,7 +310,7 @@ export function ServiceDetailPage() {
       navigate(`/area-pessoal?tab=mensagens&threadId=${res.threadId}`)
     },
     onError: (err) => {
-      setThreadError(extractApiError(err, 'Erro ao enviar mensagem.'))
+      setThreadError(extractApiError(err, t('service.errorSendMessage')))
     },
   })
 
@@ -310,7 +323,7 @@ export function ServiceDetailPage() {
       setReportSuccess(true)
     },
     onError: (err) => {
-      setReportError(extractApiError(err, 'Erro ao enviar denúncia.'))
+      setReportError(extractApiError(err, t('service.errorReport')))
     },
   })
 
@@ -372,7 +385,7 @@ export function ServiceDetailPage() {
       invalidateReviews()
     },
     onError: (err) => {
-      setReviewActionError(extractApiError(err, 'Erro ao publicar avaliação.'))
+      setReviewActionError(extractApiError(err, t('service.errorPublishReview')))
     },
   })
 
@@ -386,7 +399,7 @@ export function ServiceDetailPage() {
       invalidateReviews()
     },
     onError: (err) => {
-      setReviewActionError(extractApiError(err, 'Erro ao atualizar avaliação.'))
+      setReviewActionError(extractApiError(err, t('service.errorUpdateReview')))
     },
   })
 
@@ -397,7 +410,7 @@ export function ServiceDetailPage() {
       invalidateReviews()
     },
     onError: (err) => {
-      setReviewActionError(extractApiError(err, 'Erro ao eliminar avaliação.'))
+      setReviewActionError(extractApiError(err, t('service.errorDeleteReview')))
     },
   })
 
@@ -410,7 +423,7 @@ export function ServiceDetailPage() {
       invalidateReviews()
     },
     onError: (err) => {
-      setReviewActionError(extractApiError(err, 'Erro ao denunciar avaliação.'))
+      setReviewActionError(extractApiError(err, t('service.errorFlagReview')))
     },
   })
 
@@ -423,7 +436,7 @@ export function ServiceDetailPage() {
       invalidateReviews()
     },
     onError: (err) => {
-      setReviewActionError(extractApiError(err, 'Erro ao publicar resposta.'))
+      setReviewActionError(extractApiError(err, t('service.errorReply')))
     },
   })
 
@@ -467,9 +480,9 @@ export function ServiceDetailPage() {
 
   async function handleDeleteReview(reviewId: number) {
     const ok = await confirm({
-      title: 'Eliminar avaliação',
-      message: 'Tem a certeza que deseja eliminar a sua avaliação? Esta acção é irreversível.',
-      confirmLabel: 'Eliminar',
+      title: t('breeder.deleteReviewTitle'),
+      message: t('breeder.deleteReviewMessage'),
+      confirmLabel: t('breeder.deleteReviewConfirm'),
       variant: 'danger',
     })
     if (ok) {
@@ -505,16 +518,14 @@ export function ServiceDetailPage() {
               />
             </svg>
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">Anúncio não encontrado</h1>
-          <p className="mt-2 text-gray-600">
-            O anúncio que procura não existe, foi removido ou já não está activo.
-          </p>
+          <h1 className="text-2xl font-bold text-gray-900">{t('service.notFoundTitle')}</h1>
+          <p className="mt-2 text-gray-600">{t('service.notFoundDesc')}</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link to="/pesquisar?tipo=servicos" className="btn-primary">
-              Ver outros serviços
+              {t('service.otherServices')}
             </Link>
             <Link to="/" className="btn-secondary">
-              Ir para a página inicial
+              {t('service.goHome')}
             </Link>
           </div>
         </div>
@@ -558,7 +569,7 @@ export function ServiceDetailPage() {
                   type="button"
                   onClick={() => openLightbox(activePhoto)}
                   className="group relative block h-full w-full"
-                  aria-label="Ampliar foto"
+                  aria-label={t('service.enlargePhoto')}
                 >
                   <ImageFallback
                     src={activeUrl}
@@ -587,7 +598,7 @@ export function ServiceDetailPage() {
                   src={null}
                   alt={service.title}
                   variant="service"
-                  label="Sem fotos disponíveis"
+                  label={t('service.noPhotos')}
                 />
               )}
             </div>
@@ -611,8 +622,8 @@ export function ServiceDetailPage() {
                     }`}
                     aria-label={
                       idx === activePhoto
-                        ? `Foto ${idx + 1} (activa, premir para ampliar)`
-                        : `Foto ${idx + 1}`
+                        ? t('service.photoActive', { n: idx + 1 })
+                        : t('service.photo', { n: idx + 1 })
                     }
                   >
                     <ImageFallback src={p.url} alt="" variant="service" size="compact" decorative />
@@ -631,11 +642,13 @@ export function ServiceDetailPage() {
                 </Badge>
                 <div className="shrink-0 text-left sm:text-right">
                   <p className="whitespace-nowrap text-xl font-bold text-gray-900 sm:text-2xl">
-                    {formatPrice(service.priceCents, service.priceUnit)}
+                    {formatPrice(service.priceCents, service.priceUnit, locale)}
                   </p>
                   {service.publishedAt && (
                     <p className="mt-1 text-xs text-gray-500">
-                      Publicado em {formatDate(service.publishedAt)}
+                      {t('service.publishedOn', {
+                        date: formatDateForLocale(service.publishedAt, locale),
+                      })}
                     </p>
                   )}
                 </div>
@@ -646,12 +659,12 @@ export function ServiceDetailPage() {
                 <p className="mt-1 text-sm text-gray-500">
                   {service.municipality.namePt}, {service.district.namePt}
                   {service.serviceRadiusKm !== null && (
-                    <> · Desloca-se até {service.serviceRadiusKm} km</>
+                    <> · {t('service.travelsUntil', { km: service.serviceRadiusKm })}</>
                   )}
                   {service.maxDogs != null && (
                     <span data-testid="service-max-dogs">
                       {' '}
-                      · Até {service.maxDogs} cães em simultâneo
+                      · {t('service.maxDogsSimultaneous', { count: service.maxDogs })}
                     </span>
                   )}
                 </p>
@@ -664,11 +677,14 @@ export function ServiceDetailPage() {
                   data-testid="service-landing-link"
                   className="mt-1 inline-block text-sm font-medium text-caramel-700 hover:underline"
                 >
-                  Ver mais {service.category.namePt} em {service.municipality.namePt}
+                  {t('service.moreIn', {
+                    category: service.category.namePt,
+                    place: service.municipality.namePt,
+                  })}
                 </Link>
                 {service.coverageAreas && service.coverageAreas.length > 0 && (
                   <p className="mt-1 text-sm text-gray-500">
-                    Também presta serviço em:{' '}
+                    {t('service.alsoServes')}{' '}
                     <span className="text-gray-700">
                       {service.coverageAreas.map((c) => c.municipality.namePt).join(', ')}
                     </span>
@@ -689,7 +705,7 @@ export function ServiceDetailPage() {
 
           {/* Description */}
           <Card hover={false}>
-            <h2 className="text-lg font-semibold text-gray-900">Descrição</h2>
+            <h2 className="text-lg font-semibold text-gray-900">{t('service.descriptionTitle')}</h2>
             <div className="mt-3 whitespace-pre-line text-sm leading-relaxed text-gray-600">
               {service.description}
             </div>
@@ -698,15 +714,17 @@ export function ServiceDetailPage() {
           {/* Perfil do serviço — só aparece quando o anunciante preencheu */}
           {hasProfile && (
             <Card hover={false}>
-              <h2 className="text-lg font-semibold text-gray-900">Perfil do serviço</h2>
+              <h2 className="text-lg font-semibold text-gray-900">{t('service.profileTitle')}</h2>
               <div className="mt-4 space-y-5" data-testid="service-profile">
                 {languages.length > 0 && (
                   <div data-testid="service-languages">
-                    <h3 className="text-sm font-semibold text-gray-800">Idiomas falados</h3>
+                    <h3 className="text-sm font-semibold text-gray-800">
+                      {t('service.languagesSpoken')}
+                    </h3>
                     <div className="mt-2 flex flex-wrap gap-2">
                       {languages.map((code) => (
                         <Badge key={code} variant="gray">
-                          {languageLabel(code)}
+                          {languageLabel(code, locale)}
                         </Badge>
                       ))}
                     </div>
@@ -714,11 +732,13 @@ export function ServiceDetailPage() {
                 )}
                 {amenities.length > 0 && (
                   <div data-testid="service-amenities">
-                    <h3 className="text-sm font-semibold text-gray-800">Ambiente e comodidades</h3>
+                    <h3 className="text-sm font-semibold text-gray-800">
+                      {t('service.amenitiesTitle')}
+                    </h3>
                     <div className="mt-2 flex flex-wrap gap-2">
                       {amenities.map((code) => (
                         <Badge key={code} variant="green">
-                          {amenityLabel(code)}
+                          {amenityLabel(code, locale)}
                         </Badge>
                       ))}
                     </div>
@@ -726,11 +746,13 @@ export function ServiceDetailPage() {
                 )}
                 {servicesOffered.length > 0 && (
                   <div data-testid="service-offered">
-                    <h3 className="text-sm font-semibold text-gray-800">Serviços oferecidos</h3>
+                    <h3 className="text-sm font-semibold text-gray-800">
+                      {t('service.offeredTitle')}
+                    </h3>
                     <div className="mt-2 flex flex-wrap gap-2">
                       {servicesOffered.map((code) => (
                         <Badge key={code} variant="blue">
-                          {offeredLabel(code)}
+                          {offeredLabel(code, locale)}
                         </Badge>
                       ))}
                     </div>
@@ -744,7 +766,7 @@ export function ServiceDetailPage() {
           <Card hover={false}>
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-lg font-semibold text-gray-900">
-                Avaliações
+                {t('service.reviewsTitle')}
                 {reviewSummary && (
                   <span className="ml-2 text-sm font-normal text-gray-500">
                     ({reviewSummary.totalReviews})
@@ -756,7 +778,7 @@ export function ServiceDetailPage() {
                   if (myReview) {
                     return (
                       <Button size="sm" onClick={handleWriteReviewClick}>
-                        Editar avaliação
+                        {t('breeder.editReview')}
                       </Button>
                     )
                   }
@@ -769,7 +791,7 @@ export function ServiceDetailPage() {
                       disabled={blocked || eligibilityQuery.isLoading}
                       title={blocked ? (elig?.reason ?? undefined) : undefined}
                     >
-                      Escrever avaliação
+                      {t('breeder.writeReview')}
                     </Button>
                   )
                 })()}
@@ -778,17 +800,17 @@ export function ServiceDetailPage() {
               <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                 <p className="font-medium">
                   {myReview.status === 'HIDDEN'
-                    ? 'A sua avaliação foi ocultada pela moderação.'
+                    ? t('breeder.reviewHidden')
                     : myReview.status === 'FLAGGED'
-                      ? 'A sua avaliação está sob revisão.'
-                      : 'A sua avaliação está pendente de moderação.'}
+                      ? t('breeder.reviewFlagged')
+                      : t('breeder.reviewPending')}
                 </p>
                 {myReview.moderationReason && (
-                  <p className="mt-1 text-xs">Motivo: {myReview.moderationReason}</p>
+                  <p className="mt-1 text-xs">
+                    {t('breeder.moderationReason', { reason: myReview.moderationReason })}
+                  </p>
                 )}
-                <p className="mt-1 text-xs">
-                  Pode editar para corrigir e voltar a submeter para moderação.
-                </p>
+                <p className="mt-1 text-xs">{t('breeder.reviewEditHint')}</p>
               </div>
             )}
             {canWriteReview &&
@@ -813,12 +835,12 @@ export function ServiceDetailPage() {
                 <div className="w-48">
                   <Select
                     label=""
-                    aria-label="Ordenar avaliações"
+                    aria-label={t('breeder.sortReviewsAria')}
                     options={[
-                      { value: 'recent', label: 'Mais recentes' },
-                      { value: 'oldest', label: 'Mais antigas' },
-                      { value: 'highest', label: 'Melhor avaliadas' },
-                      { value: 'lowest', label: 'Pior avaliadas' },
+                      { value: 'recent', label: t('breeder.sortRecent') },
+                      { value: 'oldest', label: t('breeder.sortOldest') },
+                      { value: 'highest', label: t('breeder.sortHighest') },
+                      { value: 'lowest', label: t('breeder.sortLowest') },
                     ]}
                     value={reviewSort}
                     onChange={(e) => {
@@ -833,15 +855,15 @@ export function ServiceDetailPage() {
             {reviews.length === 0 ? (
               <div className="py-8">
                 <EmptyState
-                  title="Ainda sem avaliações"
+                  title={t('breeder.noReviewsTitle')}
                   description={
                     canWriteReview
-                      ? 'Seja a primeira pessoa a avaliar este serviço.'
+                      ? t('service.noReviewsCanWrite')
                       : isSelf
-                        ? 'O seu serviço ainda não tem avaliações.'
+                        ? t('service.noReviewsSelf')
                         : !user
-                          ? 'Inicie sessão para avaliar este serviço.'
-                          : 'Este serviço ainda não tem avaliações.'
+                          ? t('service.noReviewsAnonymous')
+                          : t('service.noReviewsOther')
                   }
                 />
               </div>
@@ -854,8 +876,8 @@ export function ServiceDetailPage() {
                       key={review.id}
                       variant="list-item"
                       review={review}
-                      ownLabel={isOwn ? 'A sua avaliação' : undefined}
-                      replyLabel="Resposta do anunciante"
+                      ownLabel={isOwn ? t('breeder.ownReview') : undefined}
+                      replyLabel={t('service.replyLabel')}
                       actions={
                         isOwn ? (
                           <>
@@ -864,7 +886,7 @@ export function ServiceDetailPage() {
                               onClick={handleWriteReviewClick}
                               className="text-caramel-600 hover:underline"
                             >
-                              Editar
+                              {t('common.edit')}
                             </button>
                             <button
                               type="button"
@@ -872,7 +894,7 @@ export function ServiceDetailPage() {
                               className="text-red-600 hover:underline"
                               disabled={deleteReviewMutation.isPending}
                             >
-                              Eliminar
+                              {t('common.delete')}
                             </button>
                           </>
                         ) : isSelf ? (
@@ -884,7 +906,7 @@ export function ServiceDetailPage() {
                             }}
                             className="text-caramel-600 hover:underline"
                           >
-                            {review.reply ? 'Editar resposta' : 'Responder'}
+                            {review.reply ? t('service.editReply') : t('service.reply')}
                           </button>
                         ) : (
                           user && (
@@ -896,7 +918,7 @@ export function ServiceDetailPage() {
                               }}
                               className="text-gray-500 hover:text-red-600 hover:underline"
                             >
-                              Denunciar
+                              {t('common.report')}
                             </button>
                           )
                         )
@@ -922,34 +944,36 @@ export function ServiceDetailPage() {
         <div className="space-y-6">
           {/* Provider */}
           <Card hover={false}>
-            <h3 className="text-base font-semibold text-gray-900">Anunciante</h3>
+            <h3 className="text-base font-semibold text-gray-900">
+              {t('service.advertiserTitle')}
+            </h3>
             <div className="mt-3 flex items-center gap-3">
               <Avatar
-                name={providerName || 'Anunciante'}
+                name={providerName || t('service.advertiserTitle')}
                 imageUrl={service.provider.avatarUrl ?? undefined}
                 size="md"
               />
               <div>
-                <p className="text-sm font-medium text-gray-900">{providerName || 'Anunciante'}</p>
-                <p className="text-xs text-gray-500">Contacto pelas mensagens da PataCerta</p>
+                <p className="text-sm font-medium text-gray-900">
+                  {providerName || t('service.advertiserTitle')}
+                </p>
+                <p className="text-xs text-gray-500">{t('service.advertiserContactHint')}</p>
               </div>
             </div>
           </Card>
 
           {/* Contact */}
           <Card hover={false}>
-            <h3 className="text-base font-semibold text-gray-900">Contactar</h3>
+            <h3 className="text-base font-semibold text-gray-900">{t('service.contactTitle')}</h3>
             <div className="mt-4 space-y-3">
               <Button
                 variant="primary"
                 className="w-full"
                 onClick={handleSendMessageClick}
                 disabled={isSelf}
-                title={
-                  isSelf ? 'Não pode enviar uma mensagem sobre o seu próprio anúncio' : undefined
-                }
+                title={isSelf ? t('service.selfMessageTitle') : undefined}
               >
-                {isSelf ? 'O seu anúncio' : 'Enviar mensagem'}
+                {isSelf ? t('service.yourListing') : t('service.sendMessage')}
               </Button>
 
               {service.phone && (
@@ -968,15 +992,12 @@ export function ServiceDetailPage() {
                   rel="noopener noreferrer nofollow ugc"
                   className="btn-secondary flex w-full items-center justify-center gap-2"
                 >
-                  Website do anunciante
+                  {t('service.advertiserWebsite')}
                 </a>
               )}
 
               {!hasContactDetails && !isSelf && (
-                <p className="text-center text-xs text-gray-500">
-                  O anunciante não indicou um contacto directo. Envie uma mensagem para esclarecer
-                  dúvidas.
-                </p>
+                <p className="text-center text-xs text-gray-500">{t('service.noDirectContact')}</p>
               )}
 
               {!isSelf && (
@@ -985,20 +1006,20 @@ export function ServiceDetailPage() {
                   onClick={handleReportClick}
                   className="block w-full text-center text-xs text-gray-500 hover:text-red-600 hover:underline"
                 >
-                  Denunciar anúncio
+                  {t('service.reportListing')}
                 </button>
               )}
 
               {reportSuccess && (
-                <p className="text-center text-xs text-green-600">Denúncia registada. Obrigado.</p>
+                <p className="text-center text-xs text-green-600">{t('service.reportSuccess')}</p>
               )}
             </div>
           </Card>
 
           {/* Share */}
           <Card hover={false}>
-            <h3 className="text-base font-semibold text-gray-900">Partilhar</h3>
-            <p className="mt-1 text-xs text-gray-500">Conhece alguém que precise deste serviço?</p>
+            <h3 className="text-base font-semibold text-gray-900">{t('service.shareTitle')}</h3>
+            <p className="mt-1 text-xs text-gray-500">{t('service.shareDesc')}</p>
             <div className="mt-3">
               <ShareLinks title={service.title} url={shareUrl} />
             </div>
@@ -1013,7 +1034,7 @@ export function ServiceDetailPage() {
 
           {/* Location */}
           <Card hover={false}>
-            <h3 className="text-base font-semibold text-gray-900">Localização</h3>
+            <h3 className="text-base font-semibold text-gray-900">{t('service.locationTitle')}</h3>
             {service.latitude !== null && service.longitude !== null ? (
               <div className="mt-3">
                 <Suspense
@@ -1032,7 +1053,7 @@ export function ServiceDetailPage() {
               </div>
             ) : (
               <div className="mt-3 flex h-48 items-center justify-center rounded-lg bg-gray-100 text-sm text-gray-400">
-                Localização não disponível
+                {t('service.locationUnavailable')}
               </div>
             )}
             <p className="mt-2 text-sm text-gray-500">
@@ -1054,10 +1075,10 @@ export function ServiceDetailPage() {
         isOpen={threadModalOpen}
         onClose={() => setThreadModalOpen(false)}
         onSubmit={(values) => contactMutation.mutate(values)}
-        title={`Contactar sobre: ${service.title}`}
-        defaultSubject={`Interesse em: ${service.title}`}
-        subjectPlaceholder="Ex.: disponibilidade e preço"
-        bodyPlaceholder="Olá, gostava de saber mais sobre este serviço…"
+        title={t('service.contactModalTitle', { title: service.title })}
+        defaultSubject={t('service.defaultSubject', { title: service.title })}
+        subjectPlaceholder={t('service.subjectPlaceholder')}
+        bodyPlaceholder={t('service.bodyPlaceholder')}
         isSubmitting={contactMutation.isPending}
         errorMessage={threadError}
       />
@@ -1066,9 +1087,9 @@ export function ServiceDetailPage() {
         isOpen={reportModalOpen}
         onClose={() => setReportModalOpen(false)}
         onSubmit={(reason) => reportMutation.mutate(reason)}
-        title="Denunciar anúncio"
-        description="Indique o motivo da denúncia. A nossa equipa analisa o anúncio com a maior brevidade possível."
-        placeholder="Ex.: anúncio enganador, conteúdo impróprio, suspeita de fraude…"
+        title={t('service.reportModalTitle')}
+        description={t('service.reportModalDesc')}
+        placeholder={t('service.reportPlaceholder')}
         isSubmitting={reportMutation.isPending}
         errorMessage={reportError}
       />

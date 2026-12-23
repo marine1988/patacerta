@@ -59,15 +59,31 @@ export interface BreederMetaInput {
   reviewCount?: number | null
 }
 
-export function buildBreederMetaDescription(breeder: BreederMetaInput): string {
-  const verified = breeder.verifiedAt ? 'verificado ' : ''
+export function buildBreederMetaDescription(
+  breeder: BreederMetaInput,
+  locale: 'pt' | 'en' = 'pt',
+): string {
   const location = `${breeder.municipality.namePt}, ${breeder.district.namePt}`
-  const head = `${breeder.businessName} — criador ${verified}em ${location}.`
+  const hasRating =
+    breeder.avgRating != null && breeder.reviewCount != null && breeder.reviewCount > 0
 
-  const ratingPart =
-    breeder.avgRating != null && breeder.reviewCount && breeder.reviewCount > 0
+  let head: string
+  let ratingPart: string
+  if (locale === 'en') {
+    const verified = breeder.verifiedAt ? 'verified ' : ''
+    head = `${breeder.businessName} — ${verified}breeder in ${location}.`
+    ratingPart = hasRating
+      ? ` ${Number(breeder.avgRating).toFixed(1)}/5 from ${breeder.reviewCount} ${
+          breeder.reviewCount === 1 ? 'review' : 'reviews'
+        }.`
+      : ''
+  } else {
+    const verified = breeder.verifiedAt ? 'verificado ' : ''
+    head = `${breeder.businessName} — criador ${verified}em ${location}.`
+    ratingPart = hasRating
       ? ` ${Number(breeder.avgRating).toFixed(1)}/5 com base em ${breeder.reviewCount} avaliações.`
       : ''
+  }
 
   const descPart = breeder.description
     ? ` ${breeder.description.replace(/\s+/g, ' ').trim().slice(0, 120)}`
@@ -93,9 +109,15 @@ export interface ServiceMetaInput {
   district: { namePt: string }
 }
 
-export function buildServiceMetaDescription(service: ServiceMetaInput): string {
-  const price = formatPrice(service.priceCents, service.priceUnit)
+export function buildServiceMetaDescription(
+  service: ServiceMetaInput,
+  locale: 'pt' | 'en' = 'pt',
+): string {
+  const price = formatPrice(service.priceCents, service.priceUnit, locale)
   const location = `${service.municipality.namePt}, ${service.district.namePt}`
   const summary = service.description.replace(/\s+/g, ' ').trim().slice(0, 140)
+  if (locale === 'en') {
+    return `${service.category.namePt} in ${location} — ${price}. ${summary}`.slice(0, 200)
+  }
   return `${service.category.namePt} em ${location} — ${price}. ${summary}`.slice(0, 200)
 }

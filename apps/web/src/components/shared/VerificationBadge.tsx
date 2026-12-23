@@ -1,5 +1,7 @@
 import { Badge } from '../ui/Badge'
-import { formatDateShort } from '../../lib/dates'
+import { formatDateShortForLocale } from '../../lib/dates'
+import { useLocale } from '../../i18n/LocaleContext'
+import type { TranslationKey } from '../../i18n/dictionary'
 
 interface VerificationBadgeProps {
   status: string
@@ -8,25 +10,43 @@ interface VerificationBadgeProps {
   verifiedAt?: string | null
 }
 
-const statusConfig: Record<
-  string,
-  { variant: 'green' | 'yellow' | 'red' | 'gray'; label: string }
-> = {
-  VERIFIED: { variant: 'green', label: 'Verificado DGAV' },
-  PENDING_VERIFICATION: { variant: 'yellow', label: 'Em verificação' },
-  DRAFT: { variant: 'gray', label: 'Rascunho' },
-  SUSPENDED: { variant: 'red', label: 'Suspenso' },
-  APPROVED: { variant: 'green', label: 'Aprovado' },
-  PENDING: { variant: 'yellow', label: 'Pendente' },
-  REJECTED: { variant: 'red', label: 'Rejeitado' },
+const STATUS_VARIANTS: Record<string, 'green' | 'yellow' | 'red' | 'gray'> = {
+  VERIFIED: 'green',
+  PENDING_VERIFICATION: 'yellow',
+  DRAFT: 'gray',
+  SUSPENDED: 'red',
+  APPROVED: 'green',
+  PENDING: 'yellow',
+  REJECTED: 'red',
+}
+
+const STATUS_LABEL_KEYS: Record<string, TranslationKey> = {
+  VERIFIED: 'verification.VERIFIED',
+  PENDING_VERIFICATION: 'verification.PENDING_VERIFICATION',
+  DRAFT: 'verification.DRAFT',
+  SUSPENDED: 'verification.SUSPENDED',
+  APPROVED: 'verification.APPROVED',
+  PENDING: 'verification.PENDING',
+  REJECTED: 'verification.REJECTED',
 }
 
 export function VerificationBadge({ status, dgavNumber, verifiedAt }: VerificationBadgeProps) {
-  const config = statusConfig[status] || { variant: 'gray' as const, label: status }
+  const { t, locale } = useLocale()
+  const variant = STATUS_VARIANTS[status] ?? 'gray'
+  const statusKey = STATUS_LABEL_KEYS[status]
+  const config = {
+    variant,
+    label: statusKey ? t(statusKey) : status,
+  }
 
   const tooltip =
     status === 'VERIFIED' && dgavNumber
-      ? `DGAV: ${dgavNumber}${verifiedAt ? ` · verificado em ${formatDateShort(verifiedAt)}` : ''}`
+      ? verifiedAt
+        ? t('verification.tooltipVerified', {
+            number: dgavNumber,
+            date: formatDateShortForLocale(verifiedAt, locale),
+          })
+        : `DGAV: ${dgavNumber}`
       : undefined
 
   return (

@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { useLocale } from '../../i18n/LocaleContext'
 
 /**
  * Variantes do placeholder. Cada uma desenha um SVG editorial coerente
@@ -50,12 +51,12 @@ interface ImageFallbackProps {
  * nem `label` — caso contrario o aria-label compoe-se com o que o caller
  * deu, para nunca ficar vazio (um `role="img"` sem nome e' ruido para AT).
  */
-const DEFAULT_LABELS: Record<ImageFallbackVariant, string> = {
-  breeder: 'Imagem ilustrativa de um criador',
-  breed: 'Imagem ilustrativa de uma raça',
-  service: 'Imagem ilustrativa de um serviço',
-  generic: 'Imagem ilustrativa',
-}
+const DEFAULT_LABEL_KEYS = {
+  breeder: 'imageFallback.breeder',
+  breed: 'imageFallback.breed',
+  service: 'imageFallback.service',
+  generic: 'imageFallback.generic',
+} as const
 
 /**
  * Wrapper unico para imagens com fallback gracioso. Substitui a string
@@ -86,10 +87,11 @@ export function ImageFallback({
   onLoad,
   decorative = false,
 }: ImageFallbackProps) {
+  const { t } = useLocale()
   const [errored, setErrored] = useState(false)
   const showPlaceholder = !src || errored
   const accessibleLabel =
-    [alt?.trim(), label?.trim()].filter(Boolean).join(' — ') || DEFAULT_LABELS[variant]
+    [alt?.trim(), label?.trim()].filter(Boolean).join(' — ') || t(DEFAULT_LABEL_KEYS[variant])
 
   if (showPlaceholder) {
     const compact = size === 'compact'

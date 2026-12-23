@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { useLocale } from '../i18n/LocaleContext'
 
 export interface Coords {
   lat: number
@@ -28,13 +29,14 @@ export interface UseGeolocationResult {
  * - Timeout de 10s para evitar UIs presas em "A localizar...".
  */
 export function useGeolocation(): UseGeolocationResult {
+  const { t } = useLocale()
   const [coords, setCoords] = useState<Coords | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const request = useCallback(() => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setError('O seu browser não suporta geolocalização.')
+      setError(t('services.geoUnsupported'))
       return
     }
     setLoading(true)
@@ -51,18 +53,18 @@ export function useGeolocation(): UseGeolocationResult {
       (err) => {
         setLoading(false)
         if (err.code === err.PERMISSION_DENIED) {
-          setError('Permissão de localização recusada.')
+          setError(t('services.geoDenied'))
         } else if (err.code === err.POSITION_UNAVAILABLE) {
-          setError('Não foi possível determinar a sua localização.')
+          setError(t('services.geoUnavailable'))
         } else if (err.code === err.TIMEOUT) {
-          setError('Demorou demasiado a obter a localização.')
+          setError(t('services.geoTimeout'))
         } else {
-          setError('Erro ao obter localização.')
+          setError(t('services.geoError'))
         }
       },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
     )
-  }, [])
+  }, [t])
 
   const clear = useCallback(() => {
     setCoords(null)

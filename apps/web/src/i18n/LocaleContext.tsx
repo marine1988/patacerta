@@ -58,23 +58,23 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 }
 
 /**
+ * Valor de fallback quando não há `LocaleProvider` (ex.: testes isolados de
+ * componentes que não montam um Router). Deriva o locale de `window.location`
+ * sem chamar `useLocation()` — esse hook rebentaria fora de um `<Router>`.
+ */
+function fallbackLocaleValue(): LocaleContextValue {
+  if (typeof window === 'undefined') return buildValue('pt', '/', '', '')
+  const { pathname, search, hash } = window.location
+  return buildValue(localeFromPath(pathname), pathname, search, hash)
+}
+
+/**
  * Hook de locale. Se não houver `LocaleProvider` (ex.: testes isolados),
  * deriva o locale do URL actual — nunca rebenta.
  */
 export function useLocale(): LocaleContextValue {
   const ctx = useContext(LocaleContext)
-  const location = useLocation()
-  const fallback = useMemo(
-    () =>
-      buildValue(
-        localeFromPath(location.pathname),
-        location.pathname,
-        location.search,
-        location.hash,
-      ),
-    [location.pathname, location.search, location.hash],
-  )
-  return ctx ?? fallback
+  return ctx ?? fallbackLocaleValue()
 }
 
 /** `useNavigate` que localiza automaticamente paths internos. */

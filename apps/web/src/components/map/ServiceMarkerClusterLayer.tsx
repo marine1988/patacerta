@@ -48,7 +48,7 @@ const serviceIcon = L.divIcon({
 export function ServiceMarkerClusterLayer({ markers }: Props) {
   const map = useMap()
   const navigate = useLocalizedNavigate()
-  const { locale } = useLocale()
+  const { locale, t } = useLocale()
 
   useEffect(() => {
     const cluster = L.markerClusterGroup({
@@ -66,7 +66,9 @@ export function ServiceMarkerClusterLayer({ markers }: Props) {
           <div style="font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em">${escapeHtml(m.categoryName)}</div>
           <div style="margin-top:2px;font-weight:600;font-size:14px;color:#111827">${escapeHtml(m.title)}</div>
           <div style="margin-top:6px;font-size:13px;font-weight:600;color:#111827">${formatPrice(m.priceCents, m.priceUnit, locale)}</div>
-          <a href="${path}" data-spa-link="${path}" style="display:inline-block;margin-top:10px;font-size:13px;font-weight:500;color:#A07548;text-decoration:none;cursor:pointer">Ver anúncio →</a>
+          <a href="${path}" data-spa-link="${path}" style="display:inline-block;margin-top:10px;font-size:13px;font-weight:500;color:#A07548;text-decoration:none;cursor:pointer">${escapeHtml(
+            t('servicesMap.popupListing'),
+          )}</a>
         </div>`,
         { closeButton: true, autoPan: true },
       )
@@ -94,7 +96,7 @@ export function ServiceMarkerClusterLayer({ markers }: Props) {
       map.off('popupopen', onPopupOpen)
       map.removeLayer(cluster)
     }
-  }, [map, markers, navigate, locale])
+  }, [map, markers, navigate, locale, t])
 
   return null
 }

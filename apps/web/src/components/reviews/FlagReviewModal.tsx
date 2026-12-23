@@ -1,15 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Button, Modal, Select } from '../ui'
-
-const FLAG_REASONS = [
-  { value: '', label: 'Selecionar motivo...' },
-  { value: 'SPAM', label: 'Spam ou publicidade' },
-  { value: 'OFFENSIVE', label: 'Linguagem ofensiva ou discurso de ódio' },
-  { value: 'FAKE', label: 'Informação falsa ou enganosa' },
-  { value: 'PRIVACY', label: 'Viola privacidade de terceiros' },
-  { value: 'OFF_TOPIC', label: 'Não relacionada com o criador' },
-  { value: 'OTHER', label: 'Outro' },
-]
+import { useLocale } from '../../i18n/LocaleContext'
 
 interface FlagReviewModalProps {
   isOpen: boolean
@@ -26,20 +17,31 @@ export function FlagReviewModal({
   isSubmitting,
   errorMessage,
 }: FlagReviewModalProps) {
+  const { t } = useLocale()
   const [category, setCategory] = useState('')
   const [details, setDetails] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
+
+  const flagReasons = [
+    { value: '', label: t('review.flagReasonPlaceholder') },
+    { value: 'SPAM', label: t('review.flagReasonSpam') },
+    { value: 'OFFENSIVE', label: t('review.flagReasonOffensive') },
+    { value: 'FAKE', label: t('review.flagReasonFake') },
+    { value: 'PRIVACY', label: t('review.flagReasonPrivacy') },
+    { value: 'OFF_TOPIC', label: t('review.flagReasonOffTopic') },
+    { value: 'OTHER', label: t('review.flagReasonOther') },
+  ]
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setLocalError(null)
     if (!category) {
-      setLocalError('Seleccione um motivo.')
+      setLocalError(t('review.flagReasonRequired'))
       return
     }
     const trimmedDetails = details.trim()
     if (trimmedDetails.length < 20) {
-      setLocalError('Descreva o motivo com mais detalhe (mínimo 20 caracteres).')
+      setLocalError(t('review.flagDetailsTooShort'))
       return
     }
     const combined = `[${category}] ${trimmedDetails}`
@@ -47,30 +49,29 @@ export function FlagReviewModal({
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Denunciar avaliação" size="md">
+    <Modal isOpen={isOpen} onClose={onClose} title={t('review.flagTitle')} size="md">
       <form onSubmit={handleSubmit} className="space-y-4">
-        <p className="text-sm text-gray-600">
-          Ajude-nos a manter a qualidade da plataforma. A sua denúncia será revista por um
-          administrador. Denúncias falsas ou abusivas podem levar a suspensão.
-        </p>
+        <p className="text-sm text-gray-600">{t('review.flagIntro')}</p>
 
         <Select
-          label="Motivo *"
-          options={FLAG_REASONS}
+          label={t('review.flagReasonLabel')}
+          options={flagReasons}
           value={category}
           onChange={(e) => setCategory(e.target.value)}
         />
 
         <div>
-          <label className="label">Detalhes adicionais</label>
+          <label className="label">{t('review.flagDetailsLabel')}</label>
           <textarea
             className="input min-h-[100px]"
             value={details}
             onChange={(e) => setDetails(e.target.value)}
-            placeholder="Explique brevemente o motivo da denúncia…"
+            placeholder={t('review.flagDetailsPlaceholder')}
             maxLength={400}
           />
-          <p className="mt-1 text-xs text-gray-400">{details.length}/400 caracteres</p>
+          <p className="mt-1 text-xs text-gray-400">
+            {t('review.flagDetailsChars', { n: details.length })}
+          </p>
         </div>
 
         {(localError || errorMessage) && (
@@ -79,10 +80,10 @@ export function FlagReviewModal({
 
         <div className="flex justify-end gap-3">
           <Button variant="secondary" type="button" onClick={onClose} disabled={isSubmitting}>
-            Cancelar
+            {t('common.cancel')}
           </Button>
           <Button variant="danger" type="submit" loading={isSubmitting}>
-            Denunciar
+            {t('common.report')}
           </Button>
         </div>
       </form>

@@ -1,4 +1,5 @@
 import { StarRating } from '../shared/StarRating'
+import { useLocale } from '../../i18n/LocaleContext'
 
 interface RatingHistogramProps {
   distribution: Record<1 | 2 | 3 | 4 | 5, number>
@@ -7,6 +8,7 @@ interface RatingHistogramProps {
 }
 
 export function RatingHistogram({ distribution, total, avgRating }: RatingHistogramProps) {
+  const { t } = useLocale()
   const stars: Array<1 | 2 | 3 | 4 | 5> = [5, 4, 3, 2, 1]
 
   return (
@@ -15,7 +17,7 @@ export function RatingHistogram({ distribution, total, avgRating }: RatingHistog
         <div className="text-4xl font-bold text-gray-900">{avgRating?.toFixed(1) ?? '—'}</div>
         <StarRating rating={Math.round(avgRating ?? 0)} size="md" />
         <p className="mt-1 text-sm text-gray-500">
-          {total} {total === 1 ? 'avaliação' : 'avaliações'}
+          {t(total === 1 ? 'review.histogramOne' : 'review.histogramMany', { count: total })}
         </p>
       </div>
 

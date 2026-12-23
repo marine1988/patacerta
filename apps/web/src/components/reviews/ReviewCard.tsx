@@ -2,7 +2,9 @@ import type { ReactNode } from 'react'
 import { Link } from '../../i18n/LocalizedLink'
 import { Card, Avatar, Badge } from '../ui'
 import { StarRating } from '../shared/StarRating'
-import { formatDate } from '../../lib/dates'
+import { formatDateForLocale } from '../../lib/dates'
+import { useLocale } from '../../i18n/LocaleContext'
+import type { TranslationKey } from '../../i18n/dictionary'
 
 /**
  * Modelo unificado de review para o ReviewCard.
@@ -59,10 +61,10 @@ const STATUS_VARIANT: Record<string, 'green' | 'yellow' | 'red' | 'gray'> = {
   HIDDEN: 'red',
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  PUBLISHED: 'Publicada',
-  FLAGGED: 'Em revisão',
-  HIDDEN: 'Oculta',
+const STATUS_LABEL: Record<string, TranslationKey> = {
+  PUBLISHED: 'review.statusPublished',
+  FLAGGED: 'review.statusFlagged',
+  HIDDEN: 'review.statusHidden',
 }
 
 /**
@@ -80,11 +82,13 @@ export function ReviewCard({
   ownLabel,
   showStatusBadge = false,
   showModerationReason = false,
-  replyLabel = 'Resposta',
+  replyLabel,
   onReplyEdit,
   actions,
   variant = 'card',
 }: ReviewCardProps) {
+  const { t, locale } = useLocale()
+  const effectiveReplyLabel = replyLabel ?? t('review.cardReplyDefault')
   const renderAuthor = showAuthor ?? !!review.author
   const author = review.author
 
@@ -108,7 +112,9 @@ export function ReviewCard({
           {ownLabel && <Badge variant="blue">{ownLabel}</Badge>}
           {showStatusBadge && (
             <Badge variant={STATUS_VARIANT[review.status] ?? 'gray'}>
-              {STATUS_LABEL[review.status] ?? review.status}
+              {STATUS_LABEL[review.status]
+                ? t(STATUS_LABEL[review.status] as TranslationKey)
+                : review.status}
             </Badge>
           )}
         </div>
@@ -117,7 +123,7 @@ export function ReviewCard({
 
         {context && (
           <p className="mt-0.5 text-xs text-gray-500">
-            Sobre:{' '}
+            {t('review.cardAbout')}{' '}
             {context.to ? (
               <Link to={context.to} className="text-caramel-600 hover:underline">
                 {context.label}
@@ -134,18 +140,20 @@ export function ReviewCard({
 
         {showModerationReason && review.status === 'HIDDEN' && review.moderationReason && (
           <p className="mt-2 rounded bg-red-50 p-2 text-xs text-red-700">
-            <strong>Motivo da moderação:</strong> {review.moderationReason}
+            <strong>{t('review.cardModerationReason')}</strong> {review.moderationReason}
           </p>
         )}
 
-        <p className="mt-1 text-xs text-gray-400">{formatDate(review.createdAt)}</p>
+        <p className="mt-1 text-xs text-gray-400">
+          {formatDateForLocale(review.createdAt, locale)}
+        </p>
 
         {review.reply && (
           <div className="mt-3 rounded-lg bg-gray-50 p-3">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-medium text-gray-500">
-                {replyLabel}
-                {review.repliedAt && ` · ${formatDate(review.repliedAt)}`}
+                {effectiveReplyLabel}
+                {review.repliedAt && ` · ${formatDateForLocale(review.repliedAt, locale)}`}
               </p>
               {onReplyEdit && review.status === 'PUBLISHED' && (
                 <button
@@ -153,7 +161,7 @@ export function ReviewCard({
                   className="text-xs text-caramel-600 hover:underline"
                   onClick={onReplyEdit}
                 >
-                  Editar
+                  {t('common.edit')}
                 </button>
               )}
             </div>

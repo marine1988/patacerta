@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button, Input, Modal } from '../ui'
 import { StarRating } from '../shared/StarRating'
+import { useLocale } from '../../i18n/LocaleContext'
 
 export interface ReviewFormValues {
   rating: number
@@ -27,6 +28,7 @@ export function ReviewForm({
   errorMessage,
   mode = 'create',
 }: ReviewFormProps) {
+  const { t } = useLocale()
   const [rating, setRating] = useState<number>(initialValues?.rating ?? 0)
   const [title, setTitle] = useState<string>(initialValues?.title ?? '')
   const [body, setBody] = useState<string>(initialValues?.body ?? '')
@@ -36,22 +38,20 @@ export function ReviewForm({
     e.preventDefault()
     setLocalError(null)
     if (rating < 1 || rating > 5) {
-      setLocalError('Seleccione uma classificação de 1 a 5 estrelas.')
+      setLocalError(t('review.ratingRequired'))
       return
     }
     if (title.trim().length < 3) {
-      setLocalError('O título deve ter pelo menos 3 caracteres.')
+      setLocalError(t('review.titleTooShort'))
       return
     }
     const trimmedBody = body.trim()
     if (trimmedBody.length > 0 && trimmedBody.length < 30) {
-      setLocalError(
-        'Comentário demasiado curto — escreva pelo menos 30 caracteres ou deixe em branco.',
-      )
+      setLocalError(t('review.bodyTooShort'))
       return
     }
     if (body.length > 2000) {
-      setLocalError('O texto da avaliação é demasiado longo (máx. 2000 caracteres).')
+      setLocalError(t('review.bodyTooLong'))
       return
     }
     onSubmit({ rating, title: title.trim(), body: trimmedBody })
@@ -61,39 +61,39 @@ export function ReviewForm({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={mode === 'edit' ? 'Editar avaliação' : 'Escrever avaliação'}
+      title={mode === 'edit' ? t('review.formTitleEdit') : t('review.formTitleCreate')}
       size="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="label">Classificação *</label>
+          <label className="label">{t('review.ratingLabel')}</label>
           <div className="mt-1">
             <StarRating
               rating={rating}
               size="lg"
               interactive
               onChange={setRating}
-              label="Classificação"
+              label={t('review.ratingAria')}
             />
           </div>
         </div>
 
         <Input
-          label="Título *"
+          label={t('review.titleLabel')}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Resuma a sua experiência"
+          placeholder={t('review.titlePlaceholder')}
           maxLength={200}
           required
         />
 
         <div>
-          <label className="label">Comentário</label>
+          <label className="label">{t('review.bodyLabel')}</label>
           <textarea
             className="input min-h-[120px]"
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder="Descreva a sua experiência (mínimo 30 caracteres se preencher, ou deixe em branco)…"
+            placeholder={t('review.bodyPlaceholder')}
             maxLength={2000}
           />
           <p
@@ -106,10 +106,10 @@ export function ReviewForm({
             }`}
           >
             {body.trim().length === 0
-              ? `${body.length}/2000 (opcional)`
+              ? t('review.bodyOptional', { n: body.length })
               : body.trim().length < 30
-                ? `${body.length}/2000 (mín. 30 ou deixe em branco)`
-                : `${body.length}/2000 caracteres`}
+                ? t('review.bodyMinOrBlank', { n: body.length })
+                : t('review.bodyChars', { n: body.length })}
           </p>
         </div>
 
@@ -119,10 +119,10 @@ export function ReviewForm({
 
         <div className="flex justify-end gap-3">
           <Button variant="secondary" type="button" onClick={onClose} disabled={isSubmitting}>
-            Cancelar
+            {t('common.cancel')}
           </Button>
           <Button type="submit" loading={isSubmitting}>
-            {mode === 'edit' ? 'Guardar alterações' : 'Publicar avaliação'}
+            {mode === 'edit' ? t('review.saveChanges') : t('review.publish')}
           </Button>
         </div>
       </form>

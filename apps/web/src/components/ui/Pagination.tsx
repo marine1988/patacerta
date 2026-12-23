@@ -18,6 +18,7 @@
 
 import { Button } from './Button'
 import type { PaginatedMeta } from '../../lib/pagination'
+import { useLocale } from '../../i18n/LocaleContext'
 
 interface BaseProps {
   page: number
@@ -62,13 +63,17 @@ function PaginationCompact({
   format = 'short',
   withBorder = false,
 }: CompactProps) {
+  const { t } = useLocale()
   if (totalPages <= 1) return null
 
   const wrapperClass = withBorder
     ? 'mt-4 flex items-center justify-between border-t border-gray-100 pt-4'
     : 'flex items-center justify-between pt-4'
 
-  const label = format === 'full' ? `Página ${page} de ${totalPages}` : `${page} / ${totalPages}`
+  const label =
+    format === 'full'
+      ? t('pagination.pageOf', { page, total: totalPages })
+      : `${page} / ${totalPages}`
 
   return (
     <div className={wrapperClass}>
@@ -78,7 +83,7 @@ function PaginationCompact({
         disabled={disabled || page <= 1}
         onClick={() => onChange(Math.max(1, page - 1))}
       >
-        Anterior
+        {t('pagination.prev')}
       </Button>
       <span className="text-xs text-gray-500">{label}</span>
       <Button
@@ -87,20 +92,21 @@ function PaginationCompact({
         disabled={disabled || page >= totalPages}
         onClick={() => onChange(page + 1)}
       >
-        Seguinte
+        {t('pagination.next')}
       </Button>
     </div>
   )
 }
 
 function PaginationSummary({ page, meta, onChange, disabled = false }: SummaryProps) {
+  const { t } = useLocale()
   const from = meta.total === 0 ? 0 : (meta.page - 1) * meta.limit + 1
   const to = Math.min(meta.page * meta.limit, meta.total)
 
   return (
     <div className="flex items-center justify-between pt-4">
       <p className="text-sm text-gray-500">
-        A mostrar {from}–{to} de {meta.total} resultados
+        {t('pagination.showing', { from, to, total: meta.total })}
       </p>
       <div className="flex gap-2">
         <Button
@@ -109,7 +115,7 @@ function PaginationSummary({ page, meta, onChange, disabled = false }: SummaryPr
           disabled={disabled || page <= 1}
           onClick={() => onChange(page - 1)}
         >
-          Anterior
+          {t('pagination.prev')}
         </Button>
         <Button
           variant="secondary"
@@ -117,7 +123,7 @@ function PaginationSummary({ page, meta, onChange, disabled = false }: SummaryPr
           disabled={disabled || page >= meta.totalPages}
           onClick={() => onChange(page + 1)}
         >
-          Seguinte
+          {t('pagination.next')}
         </Button>
       </div>
     </div>
