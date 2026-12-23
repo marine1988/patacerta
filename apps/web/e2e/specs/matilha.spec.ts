@@ -163,7 +163,7 @@ test.describe('"A minha matilha" — CRUD no dashboard', () => {
   // paralelo dentro do ficheiro veriam cães uns dos outros.
   test.describe.configure({ mode: 'serial' })
 
-  test('adicionar cão pela UI com fotografia fica público por omissão', async ({ page, caps }) => {
+  test('adicionar cão pela UI fica público por omissão', async ({ page, caps }) => {
     test.skip(!caps.hasDemoClient, seedSkipReason(caps, 'utilizadores demo (cliente)'))
     await dismissConsentBanner(page)
     const token = await openMatilha(page)
@@ -196,17 +196,10 @@ test.describe('"A minha matilha" — CRUD no dashboard', () => {
       // "Mostrar publicamente" ligado por omissão.
       await expect(dialog.getByRole('checkbox', { name: /Mostrar publicamente/ })).toBeChecked()
 
-      // Fotografia (PNG 1x1 válido; a API redimensiona para JPEG).
-      await dialog.getByLabel('Fotografia do cão').setInputFiles({
-        name: 'bolinha.png',
-        mimeType: 'image/png',
-        buffer: PNG_1X1,
-      })
-
       await dialog.getByRole('button', { name: 'Adicionar cão' }).click()
       await expect(dialog).toBeHidden({ timeout: 20_000 })
 
-      // Card novo visível com nome, raça e badge Público.
+      // Card novo visível com nome, raça, idade e badge Público.
       const card = page.getByTestId('pet-card').first()
       await expect(card).toBeVisible({ timeout: 20_000 })
       await expect(card).toContainText('Bolinha')
@@ -214,18 +207,93 @@ test.describe('"A minha matilha" — CRUD no dashboard', () => {
       await expect(card).toContainText('Público')
       await expect(card).toContainText('Fêmea')
       await expect(card).toContainText('Castrado')
+      await expect(card).toContainText(/\d+ anos/)
+      // Sem fotografia → empty state editorial (nunca um <img> partido).
+      await expect(card.getByTestId('image-fallback')).toBeVisible()
 
-      // A fotografia foi carregada e é servida pelo storage.
-      const img = card.locator('img')
-      await expect(img).toBeVisible()
-      await expect(img).toHaveAttribute('src', /\/pets\//)
-
-      // Confirmar via API: isPublic true por omissão + photoUrl preenchida.
+      // Confirmar via API: isPublic true por omissão.
       const { data } = await getPets(page, token)
       expect(data).toHaveLength(1)
       expect(data[0]).toMatchObject({ name: 'Bolinha', isPublic: true, sex: 'FEMALE' })
-      expect(data[0].photoUrl).toBeTruthy()
       expect(data[0].breed.namePt).toBe(breed.namePt)
+      expect(data[0].photoUrl).toBeNull()
+    } finally {
+      await clearPets(page, token)
+    }
+  })
+
+  test('fotografia do cão: carregar e remover pela UI', async ({ page, caps }) => {
+    test.skip(!caps.hasDemoClient, seedSkipReason(caps, 'utilizadores demo (cliente)'))
+    await dismissConsentBanner(page)
+    const token = await openMatilha(page)
+    await clearPets(page, token)
+
+    try {
+      const created = await createPetViaApi(page, token, { name: 'Fotogénico' })
+
+      // O stack local do CI só tem Postgres (sem MinIO): sem storage o upload
+      // de fotos devolve 5xx. Sondar primeiro e fazer skip explícito em vez de
+      // deixar o teste falhar por infraestrutura (em stage/prod há MinIO).
+      const uploadProbe = await page
+        .context()
+        .request.post(`${API_BASE_URL}/pets/${created.id}/photo`, {
+          headers: authHeaders(token),
+          multipart: { file: { name: 'probe.png', mimeType: 'image/png', buffer: PNG_1X1 } },
+        })
+      if (uploadProbe.status() !== 201) {
+        test.skip(
+          true,
+          `Storage de ficheiros indisponível (POST /pets/:id/photo → ${uploadProbe.status()}) — sem MinIO não há upload de fotos`,
+        )
+      }
+      // Limpar a sonda antes de exercitar a UI.
+      await page.context().request.delete(`${API_BASE_URL}/pets/${created.id}/photo`, {
+        headers: authHeaders(token),
+      })
+
+      await page.reload()
+      const card = page.getByTestId('pet-card').first()
+      await expect(card).toContainText('Fotogénico', { timeout: 20_000 })
+
+      // Carregar a foto pela UI (modal em edição).
+      await card.getByRole('button', { name: /Editar/ }).click()
+      const dialog = page.getByRole('dialog')
+      await expect(dialog).toBeVisible()
+      await dialog.getByLabel('Fotografia do cão').setInputFiles({
+        name: 'fotogenico.png',
+        mimeType: 'image/png',
+        buffer: PNG_1X1,
+      })
+      await dialog.getByRole('button', { name: 'Guardar alterações' }).click()
+      await expect(dialog).toBeHidden({ timeout: 20_000 })
+
+      // O card passa a mostrar a imagem servida pelo storage.
+      const img = page.getByTestId('pet-card').first().locator('img')
+      await expect(img).toBeVisible({ timeout: 20_000 })
+      await expect(img).toHaveAttribute('src', /\/pets\//)
+
+      let pets = await getPets(page, token)
+      expect(pets.data[0].photoUrl).toBeTruthy()
+      const uploadedUrl = pets.data[0].photoUrl
+
+      // Remover a foto pela UI ("Sem fotografia" no modal).
+      await page
+        .getByTestId('pet-card')
+        .first()
+        .getByRole('button', { name: /Editar/ })
+        .click()
+      const dialog2 = page.getByRole('dialog')
+      await expect(dialog2).toBeVisible()
+      await dialog2.getByRole('button', { name: 'Sem fotografia', exact: true }).click()
+      await dialog2.getByRole('button', { name: 'Guardar alterações' }).click()
+      await expect(dialog2).toBeHidden({ timeout: 20_000 })
+
+      await expect(page.getByTestId('pet-card').first().getByTestId('image-fallback')).toBeVisible({
+        timeout: 20_000,
+      })
+      pets = await getPets(page, token)
+      expect(pets.data[0].photoUrl).toBeNull()
+      expect(pets.data[0].photoUrl).not.toBe(uploadedUrl)
     } finally {
       await clearPets(page, token)
     }
