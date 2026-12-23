@@ -733,6 +733,14 @@ model Service {
   removedReason String?   @map("removed_reason") @db.VarChar(500)
   featuredUntil DateTime? @map("featured_until")
 
+  // Perfil do serviço (paridade Dogggo) — allowlists em
+  // `@patacerta/shared` (SERVICE_*_CODES). Arrays de códigos; `max_dogs`
+  // é o máximo de cães em simultâneo (null = não indicado).
+  languages       String[] @default([])
+  amenities       String[] @default([])
+  servicesOffered String[] @default([]) @map("services_offered")
+  maxDogs         Int?     @map("max_dogs")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 

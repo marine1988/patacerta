@@ -19,3 +19,38 @@ export const CONSENT_TYPE = {
 } as const
 
 export type ConsentType = (typeof CONSENT_TYPE)[keyof typeof CONSENT_TYPE]
+
+/**
+ * Perfil do serviço (paridade Dogggo) — allowlists partilhadas entre API
+ * (validação Zod) e Web (checkboxes do formulário, filtros e badges).
+ *
+ * Guardadas em `Service.languages` / `amenities` / `servicesOffered` como
+ * `String[]`, para evitar texto livre e permitir filtro `has` no Postgres.
+ * Os códigos são estáveis; as etiquetas pt-PT vivem na Web
+ * (`apps/web/src/lib/serviceProfile.ts`).
+ */
+export const SERVICE_LANGUAGE_CODES = ['pt', 'en', 'es', 'fr'] as const
+export type ServiceLanguageCode = (typeof SERVICE_LANGUAGE_CODES)[number]
+
+export const SERVICE_AMENITY_CODES = [
+  'casa',
+  'jardim',
+  'sem_outros_animais',
+  'transporte',
+  'supervisao_24h',
+] as const
+export type ServiceAmenityCode = (typeof SERVICE_AMENITY_CODES)[number]
+
+export const SERVICE_OFFERED_CODES = [
+  'passeio_individual',
+  'passeio_grupo',
+  'treino_basico',
+  'treino_comportamento',
+  'estadia_dia',
+  'estadia_noite',
+] as const
+export type ServiceOfferedCode = (typeof SERVICE_OFFERED_CODES)[number]
+
+/** Limites do `Service.maxDogs` (máximo de cães em simultâneo). */
+export const SERVICE_MAX_DOGS_MIN = 1
+export const SERVICE_MAX_DOGS_MAX = 20

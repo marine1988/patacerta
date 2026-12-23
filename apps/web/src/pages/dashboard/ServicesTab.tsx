@@ -16,8 +16,13 @@
 import { useState, useEffect, useRef, useMemo, type FormEvent, type ChangeEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { createServiceSchema } from '@patacerta/shared'
+import { createServiceSchema, SERVICE_MAX_DOGS_MAX, SERVICE_MAX_DOGS_MIN } from '@patacerta/shared'
 import { extractApiError } from '../../lib/errors'
+import {
+  SERVICE_AMENITY_OPTIONS,
+  SERVICE_LANGUAGE_OPTIONS,
+  SERVICE_OFFERED_OPTIONS,
+} from '../../lib/serviceProfile'
 import { formatPrice, parsePriceToCents, type ServicePriceUnit } from '../../lib/format'
 import {
   type ServiceBase,
@@ -105,6 +110,12 @@ interface ServiceFormState {
    * Máx 10 (validado também no schema partilhado).
    */
   coverageMunicipalityIds: number[]
+  /** Perfil do serviço (allowlists partilhadas). */
+  languages: string[]
+  amenities: string[]
+  servicesOffered: string[]
+  /** Máximo de cães em simultâneo; string vazia = não indicado. */
+  maxDogs: string
 }
 
 const COVERAGE_MAX = 10
@@ -122,6 +133,19 @@ const emptyServiceForm: ServiceFormState = {
   website: '',
   phone: '',
   coverageMunicipalityIds: [],
+  languages: [],
+  amenities: [],
+  servicesOffered: [],
+  maxDogs: '',
+}
+
+type FormSectionKey = 'basics' | 'location' | 'profile' | 'contact'
+
+const DEFAULT_OPEN_SECTIONS: Record<FormSectionKey, boolean> = {
+  basics: true,
+  location: true,
+  profile: true,
+  contact: false,
 }
 
 // ── Componente ────────────────────────────────────────────────────────
@@ -140,12 +164,9 @@ export function ServicesTab() {
   const [statusFilter, setStatusFilter] = useState<'ALL' | ServiceStatusValue>('ALL')
 
   // Secções colapsáveis (form). Por defeito todas abertas para 1º anúncio.
-  const [openSections, setOpenSections] = useState({
-    basics: true,
-    location: true,
-    contact: false,
-  })
-  function toggleSection(key: keyof typeof openSections) {
+  const [openSections, setOpenSections] =
+    useState<Record<FormSectionKey, boolean>>(DEFAULT_OPEN_SECTIONS)
+  function toggleSection(key: FormSectionKey) {
     setOpenSections((p) => ({ ...p, [key]: !p[key] }))
   }
 
@@ -317,6 +338,10 @@ export function ServicesTab() {
       website: editingService.website ?? '',
       phone: editingService.phone ?? '',
       coverageMunicipalityIds: editingService.coverageAreas.map((c) => c.municipalityId),
+      languages: editingService.languages ?? [],
+      amenities: editingService.amenities ?? [],
+      servicesOffered: editingService.servicesOffered ?? [],
+      maxDogs: editingService.maxDogs != null ? String(editingService.maxDogs) : '',
     })
   }, [mode, editingService])
 
@@ -327,7 +352,7 @@ export function ServicesTab() {
       setForm(emptyServiceForm)
       setMsg(null)
       setPhotoMsg(null)
-      setOpenSections({ basics: true, location: true, contact: false })
+      setOpenSections(DEFAULT_OPEN_SECTIONS)
       setMode('edit')
       // Limpa o param para nao reabrir se o user voltar a lista
       const next = new URLSearchParams(searchParams)
@@ -342,7 +367,7 @@ export function ServicesTab() {
     setForm(emptyServiceForm)
     setMsg(null)
     setPhotoMsg(null)
-    setOpenSections({ basics: true, location: true, contact: false })
+    setOpenSections(DEFAULT_OPEN_SECTIONS)
     setMode('edit')
   }
 
@@ -350,7 +375,7 @@ export function ServicesTab() {
     setEditingId(id)
     setMsg(null)
     setPhotoMsg(null)
-    setOpenSections({ basics: true, location: true, contact: false })
+    setOpenSections(DEFAULT_OPEN_SECTIONS)
     setMode('edit')
   }
 
@@ -385,6 +410,26 @@ export function ServicesTab() {
       return
     }
 
+    // Máximo de cães: vazio → null (limpa); texto inválido → erro amigável.
+    const maxDogsRaw = form.maxDogs.trim()
+    let maxDogs: number | null = null
+    if (maxDogsRaw !== '') {
+      const parsedMaxDogs = Number(maxDogsRaw)
+      if (
+        !Number.isInteger(parsedMaxDogs) ||
+        parsedMaxDogs < SERVICE_MAX_DOGS_MIN ||
+        parsedMaxDogs > SERVICE_MAX_DOGS_MAX
+      ) {
+        setMsg({
+          type: 'error',
+          text: `Máximo de cães deve ser um número inteiro entre ${SERVICE_MAX_DOGS_MIN} e ${SERVICE_MAX_DOGS_MAX}.`,
+        })
+        setOpenSections((p) => ({ ...p, profile: true }))
+        return
+      }
+      maxDogs = parsedMaxDogs
+    }
+
     const payload: Record<string, unknown> = {
       categoryId: Number(form.categoryId),
       title: form.title.trim(),
@@ -399,6 +444,11 @@ export function ServicesTab() {
       phone: form.phone.trim() || undefined,
       coverageMunicipalityIds:
         form.coverageMunicipalityIds.length > 0 ? form.coverageMunicipalityIds : undefined,
+      languages: form.languages,
+      amenities: form.amenities,
+      servicesOffered: form.servicesOffered,
+      // null limpa na edição (PATCH); o schema partilhado aceita nullable.
+      maxDogs,
     }
 
     // Validação completa via schema partilhado (consistente com backend).
@@ -407,7 +457,7 @@ export function ServicesTab() {
       const first = parsed.error.issues[0]
       const path = String(first.path[0] ?? '')
       // Abre a secção certa para o utilizador ver o campo com erro.
-      const sectionByField: Record<string, 'basics' | 'location' | 'contact'> = {
+      const sectionByField: Record<string, FormSectionKey> = {
         categoryId: 'basics',
         title: 'basics',
         description: 'basics',
@@ -418,6 +468,10 @@ export function ServicesTab() {
         addressLine: 'location',
         serviceRadiusKm: 'location',
         coverageMunicipalityIds: 'location',
+        languages: 'profile',
+        amenities: 'profile',
+        servicesOffered: 'profile',
+        maxDogs: 'profile',
         phone: 'contact',
         website: 'contact',
       }
@@ -751,8 +805,8 @@ interface ServiceEditViewProps {
   setForm: React.Dispatch<React.SetStateAction<ServiceFormState>>
   msg: { type: 'success' | 'error'; text: string } | null
   photoMsg: { type: 'success' | 'error'; text: string } | null
-  openSections: { basics: boolean; location: boolean; contact: boolean }
-  toggleSection: (key: 'basics' | 'location' | 'contact') => void
+  openSections: Record<FormSectionKey, boolean>
+  toggleSection: (key: FormSectionKey) => void
   categories: ServiceCategory[]
   districts: DistrictOpt[]
   municipalities: MunicipalityOpt[]
@@ -1046,7 +1100,65 @@ function ServiceEditView(props: ServiceEditViewProps) {
               </div>
             </AccordionSection>
 
-            {/* Secção 3: Contactos */}
+            {/* Secção 3: Perfil do serviço */}
+            <AccordionSection
+              title="Perfil do serviço"
+              eyebrow="Idiomas e comodidades"
+              open={openSections.profile}
+              onToggle={() => toggleSection('profile')}
+            >
+              <div className="space-y-5">
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  Opcional. Estes dados aparecem no seu anúncio e ajudam os tutores a filtrar a
+                  pesquisa.
+                </p>
+
+                <CheckboxGroup
+                  legend="Idiomas falados"
+                  hint="Seleccione os idiomas em que consegue comunicar com os tutores."
+                  name="languages"
+                  options={SERVICE_LANGUAGE_OPTIONS}
+                  value={form.languages}
+                  onChange={(next) => setForm((p) => ({ ...p, languages: next }))}
+                />
+
+                <CheckboxGroup
+                  legend="Ambiente e comodidades"
+                  hint="Onde e em que condições presta o serviço."
+                  name="amenities"
+                  options={SERVICE_AMENITY_OPTIONS}
+                  value={form.amenities}
+                  onChange={(next) => setForm((p) => ({ ...p, amenities: next }))}
+                />
+
+                <CheckboxGroup
+                  legend="Serviços oferecidos"
+                  hint="O que está incluído neste anúncio."
+                  name="servicesOffered"
+                  options={SERVICE_OFFERED_OPTIONS}
+                  value={form.servicesOffered}
+                  onChange={(next) => setForm((p) => ({ ...p, servicesOffered: next }))}
+                />
+
+                <div className="w-full sm:w-56">
+                  <Input
+                    name="maxDogs"
+                    label="Máximo de cães por serviço (opcional)"
+                    value={form.maxDogs}
+                    onChange={(e) => setForm((p) => ({ ...p, maxDogs: e.target.value }))}
+                    type="number"
+                    min={SERVICE_MAX_DOGS_MIN}
+                    max={SERVICE_MAX_DOGS_MAX}
+                    placeholder={`Ex.: 3 (${SERVICE_MAX_DOGS_MIN}–${SERVICE_MAX_DOGS_MAX})`}
+                  />
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    Máximo de cães em simultâneo. Deixe em branco se não se aplica.
+                  </p>
+                </div>
+              </div>
+            </AccordionSection>
+
+            {/* Secção 4: Contactos */}
             <AccordionSection
               title="Contactos (opcional)"
               eyebrow="Telefone e website"
@@ -1164,6 +1276,61 @@ function ServiceEditView(props: ServiceEditViewProps) {
         </Card>
       )}
     </div>
+  )
+}
+
+// ── Sub-componente: grupo de checkboxes (perfil do serviço) ──────────
+
+interface CheckboxGroupProps {
+  legend: string
+  hint: string
+  name: string
+  options: Array<{ value: string; label: string }>
+  value: string[]
+  onChange: (next: string[]) => void
+}
+
+/**
+ * Grupo de pills com checkbox (perfil do serviço). O estado é uma lista de
+ * códigos da allowlist; o `value`/`checked` garante que reeditar preserva a
+ * selecção. Nunca adiciona duplicados (o onChange remove antes de adicionar
+ * ou filtra ao desmarcar).
+ */
+function CheckboxGroup({ legend, hint, name, options, value, onChange }: CheckboxGroupProps) {
+  return (
+    <fieldset>
+      <legend className="text-sm font-medium text-gray-700 dark:text-gray-300">{legend}</legend>
+      <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{hint}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {options.map((o) => {
+          const checked = value.includes(o.value)
+          return (
+            <label
+              key={o.value}
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors ${
+                checked
+                  ? 'border-caramel-600 bg-caramel-50 font-medium text-caramel-800 dark:bg-caramel-900/30 dark:text-caramel-200'
+                  : 'border-gray-300 bg-white text-gray-700 hover:border-caramel-400 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-300'
+              }`}
+            >
+              <input
+                type="checkbox"
+                name={name}
+                value={o.value}
+                checked={checked}
+                onChange={(e) =>
+                  onChange(
+                    e.target.checked ? [...value, o.value] : value.filter((v) => v !== o.value),
+                  )
+                }
+                className="h-4 w-4 rounded border-gray-300 accent-caramel-600 focus:ring-caramel-500"
+              />
+              <span>{o.label}</span>
+            </label>
+          )
+        })}
+      </div>
+    </fieldset>
   )
 }
 

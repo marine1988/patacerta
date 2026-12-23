@@ -56,6 +56,15 @@ export interface ServiceBase {
   reviewCount: number
   publishedAt: string | null
   createdAt: string
+  /**
+   * Perfil enriquecido do serviço (allowlists em @patacerta/shared).
+   * Opcionais no tipo para tolerar respostas de um deploy anterior; a API
+   * actual devolve sempre os arrays (vazios por defeito) e `maxDogs`.
+   */
+  languages?: string[] | null
+  amenities?: string[] | null
+  servicesOffered?: string[] | null
+  maxDogs?: number | null
   district: ServiceLocation
   municipality: ServiceLocation
 }

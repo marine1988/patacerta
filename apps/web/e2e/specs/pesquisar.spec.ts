@@ -69,6 +69,76 @@ test.describe('Pesquisa — criadores e serviços @prod-safe', () => {
     expect(await serviceLinks.count()).toBeGreaterThan(0)
   })
 
+  test('filtros de perfil do serviço (idioma/comodidade/serviço) actualizam a URL e a lista', async ({
+    page,
+    caps,
+  }) => {
+    test.skip(!caps.hasServices, seedSkipReason(caps, 'serviços publicados'))
+    await page.goto('/pesquisar?tipo=servicos')
+
+    const languageSelect = page.locator('select[aria-label="Idioma"]')
+    const amenitySelect = page.locator('select[aria-label="Comodidade"]')
+    const offeredSelect = page.locator('select[aria-label="Serviço oferecido"]')
+    await expect(languageSelect).toBeVisible({ timeout: 15_000 })
+    await expect(amenitySelect).toBeVisible()
+    await expect(offeredSelect).toBeVisible()
+
+    // Listagem inicial carregada (pelo menos um cartão).
+    const serviceLinks = page.locator('a[href^="/servicos/"]')
+    await expect(serviceLinks.first()).toBeVisible({ timeout: 15_000 })
+
+    // Idioma: query param próprio, `tipo=servicos` preservado e pedido com o filtro.
+    const langReq = page.waitForResponse(
+      (r) => r.url().includes('/api/services') && r.url().includes('language=pt'),
+      { timeout: 15_000 },
+    )
+    await languageSelect.selectOption('pt')
+    await langReq
+    await expect(page).toHaveURL(/language=pt/)
+    await expect(page).toHaveURL(/tipo=servicos/)
+    await expect(languageSelect).toHaveValue('pt')
+
+    // Comodidade e serviço oferecido acumulam aos filtros anteriores.
+    const amenityReq = page.waitForResponse(
+      (r) => r.url().includes('/api/services') && r.url().includes('amenity=jardim'),
+      { timeout: 15_000 },
+    )
+    await amenitySelect.selectOption('jardim')
+    await amenityReq
+    await expect(page).toHaveURL(/amenity=jardim/)
+    await expect(page).toHaveURL(/language=pt/)
+    await expect(amenitySelect).toHaveValue('jardim')
+
+    const offeredReq = page.waitForResponse(
+      (r) => r.url().includes('/api/services') && r.url().includes('offered=passeio_grupo'),
+      { timeout: 15_000 },
+    )
+    await offeredSelect.selectOption('passeio_grupo')
+    await offeredReq
+    await expect(page).toHaveURL(/offered=passeio_grupo/)
+    await expect(offeredSelect).toHaveValue('passeio_grupo')
+
+    // Contagem coerente: ou há cartões (local com seeds enriquecidas), ou o
+    // estado vazio diz quantos anúncios correspondem (0) e oferece limpar.
+    const emptyHeading = page.getByRole('heading', { name: 'Nenhum anúncio encontrado' })
+    await expect(emptyHeading.or(serviceLinks.first())).toBeVisible({ timeout: 15_000 })
+    const cards = await serviceLinks.count()
+
+    // Limpar filtros repõe a listagem — os três params saem da URL e voltam cartões.
+    if (cards === 0) {
+      await expect(emptyHeading).toBeVisible()
+      await page.getByRole('button', { name: 'Limpar filtros' }).click()
+    } else {
+      expect(cards).toBeGreaterThan(0)
+      await page.getByRole('button', { name: 'Limpar', exact: true }).click()
+    }
+    await expect(page).not.toHaveURL(/language=pt/)
+    await expect(page).not.toHaveURL(/amenity=jardim/)
+    await expect(page).not.toHaveURL(/offered=passeio_grupo/)
+    await expect(page).toHaveURL(/tipo=servicos/)
+    await expect(serviceLinks.first()).toBeVisible({ timeout: 15_000 })
+  })
+
   test('vista mapa carrega tiles e marcadores', async ({ page }) => {
     await page.goto('/pesquisar?vista=mapa')
 

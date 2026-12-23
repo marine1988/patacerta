@@ -34,6 +34,7 @@ import { ReviewCard } from '../../components/reviews/ReviewCard'
 import { Pagination } from '../../components/ui/Pagination'
 import { useConfirm } from '../../components/ui/ConfirmDialog'
 import { type ServiceBase, type ServiceCategory, type ServicePhoto } from '../../lib/services'
+import { amenityLabel, languageLabel, offeredLabel } from '../../lib/serviceProfile'
 import { AdContainer, AD_SLOTS } from '../../components/ads'
 
 const MiniMap = lazy(() =>
@@ -533,6 +534,13 @@ export function ServiceDetailPage() {
 
   const hasContactDetails = !!service.phone || !!service.website
 
+  // Perfil do serviço (allowlists). Ausente/[] = secção não aparece — os
+  // anúncios anteriores a esta feature ficam iguais.
+  const languages = service.languages ?? []
+  const amenities = service.amenities ?? []
+  const servicesOffered = service.servicesOffered ?? []
+  const hasProfile = languages.length > 0 || amenities.length > 0 || servicesOffered.length > 0
+
   return (
     <div className="page-container">
       <Breadcrumbs items={breadcrumbs} className="mb-6" />
@@ -638,6 +646,12 @@ export function ServiceDetailPage() {
                   {service.serviceRadiusKm !== null && (
                     <> · Desloca-se até {service.serviceRadiusKm} km</>
                   )}
+                  {service.maxDogs != null && (
+                    <span data-testid="service-max-dogs">
+                      {' '}
+                      · Até {service.maxDogs} cães em simultâneo
+                    </span>
+                  )}
                 </p>
                 <Link
                   to={serviceLandingPath(
@@ -678,6 +692,51 @@ export function ServiceDetailPage() {
               {service.description}
             </div>
           </Card>
+
+          {/* Perfil do serviço — só aparece quando o anunciante preencheu */}
+          {hasProfile && (
+            <Card hover={false}>
+              <h2 className="text-lg font-semibold text-gray-900">Perfil do serviço</h2>
+              <div className="mt-4 space-y-5" data-testid="service-profile">
+                {languages.length > 0 && (
+                  <div data-testid="service-languages">
+                    <h3 className="text-sm font-semibold text-gray-800">Idiomas falados</h3>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {languages.map((code) => (
+                        <Badge key={code} variant="gray">
+                          {languageLabel(code)}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {amenities.length > 0 && (
+                  <div data-testid="service-amenities">
+                    <h3 className="text-sm font-semibold text-gray-800">Ambiente e comodidades</h3>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {amenities.map((code) => (
+                        <Badge key={code} variant="green">
+                          {amenityLabel(code)}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {servicesOffered.length > 0 && (
+                  <div data-testid="service-offered">
+                    <h3 className="text-sm font-semibold text-gray-800">Serviços oferecidos</h3>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {servicesOffered.map((code) => (
+                        <Badge key={code} variant="blue">
+                          {offeredLabel(code)}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </Card>
+          )}
 
           {/* Reviews */}
           <Card hover={false}>

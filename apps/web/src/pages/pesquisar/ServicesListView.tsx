@@ -16,6 +16,11 @@ import { useGeolocation } from '../../hooks/useGeolocation'
 import { useItemListJsonLd } from '../../hooks/useItemListJsonLd'
 import type { MunicipalityOption } from '../../lib/lookups'
 import { useDistricts, useServiceCategories } from '../../lib/useLookups'
+import {
+  SERVICE_AMENITY_OPTIONS,
+  SERVICE_LANGUAGE_OPTIONS,
+  SERVICE_OFFERED_OPTIONS,
+} from '../../lib/serviceProfile'
 
 interface ServicesPaginatedResponse {
   data: ServiceCardData[]
@@ -37,6 +42,10 @@ export function ServicesListView({ searchParams, setSearchParams }: Props) {
   const sort =
     (searchParams.get('sort') as 'recent' | 'price_asc' | 'price_desc' | 'distance') || 'recent'
   const radiusKm = searchParams.get('radiusKm') || ''
+  // Perfil do serviço (allowlists partilhadas) — filtros por código.
+  const language = searchParams.get('language') || ''
+  const amenity = searchParams.get('amenity') || ''
+  const offered = searchParams.get('offered') || ''
 
   const geo = useGeolocation()
 
@@ -65,10 +74,26 @@ export function ServicesListView({ searchParams, setSearchParams }: Props) {
         priceMax,
         sort,
         radiusKm,
+        language,
+        amenity,
+        offered,
         lat: geo.coords ? Math.round(geo.coords.lat * 1000) / 1000 : null,
         lng: geo.coords ? Math.round(geo.coords.lng * 1000) / 1000 : null,
       }),
-    [categoryId, districtId, municipalityId, query, priceMin, priceMax, sort, radiusKm, geo.coords],
+    [
+      categoryId,
+      districtId,
+      municipalityId,
+      query,
+      priceMin,
+      priceMax,
+      sort,
+      radiusKm,
+      language,
+      amenity,
+      offered,
+      geo.coords,
+    ],
   )
 
   // Ao mudar de filtros, voltamos sempre à página 1 (limpa `?page=` se existir).
@@ -134,6 +159,9 @@ export function ServicesListView({ searchParams, setSearchParams }: Props) {
             q: query || undefined,
             priceMin: priceParamToCents(priceMin),
             priceMax: priceParamToCents(priceMax),
+            language: language || undefined,
+            amenity: amenity || undefined,
+            offered: offered || undefined,
             lat: radiusActive ? geo.coords!.lat : undefined,
             lng: radiusActive ? geo.coords!.lng : undefined,
             radiusKm: radiusActive ? Number(radiusKm) : undefined,
@@ -224,6 +252,9 @@ export function ServicesListView({ searchParams, setSearchParams }: Props) {
     priceMin ||
     priceMax ||
     radiusKm ||
+    language ||
+    amenity ||
+    offered ||
     geo.coords,
   )
 
@@ -333,6 +364,38 @@ export function ServicesListView({ searchParams, setSearchParams }: Props) {
                   Limpar
                 </Button>
               )}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3 md:flex-row md:items-end">
+            <div className="md:w-44">
+              <label className="mb-1 block text-xs font-medium text-gray-700">Idioma</label>
+              <Select
+                aria-label="Idioma"
+                value={language}
+                onChange={(e) => updateFilter({ language: e.target.value })}
+                options={[{ value: '', label: 'Todos' }, ...SERVICE_LANGUAGE_OPTIONS]}
+              />
+            </div>
+            <div className="md:w-56">
+              <label className="mb-1 block text-xs font-medium text-gray-700">Comodidade</label>
+              <Select
+                aria-label="Comodidade"
+                value={amenity}
+                onChange={(e) => updateFilter({ amenity: e.target.value })}
+                options={[{ value: '', label: 'Todas' }, ...SERVICE_AMENITY_OPTIONS]}
+              />
+            </div>
+            <div className="md:w-60">
+              <label className="mb-1 block text-xs font-medium text-gray-700">
+                Serviço oferecido
+              </label>
+              <Select
+                aria-label="Serviço oferecido"
+                value={offered}
+                onChange={(e) => updateFilter({ offered: e.target.value })}
+                options={[{ value: '', label: 'Todos' }, ...SERVICE_OFFERED_OPTIONS]}
+              />
             </div>
           </div>
 

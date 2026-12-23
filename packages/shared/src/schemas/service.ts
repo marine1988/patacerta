@@ -4,6 +4,13 @@
 
 import { z } from 'zod'
 import { PriceUnit, ServiceStatus } from '../enums.js'
+import {
+  SERVICE_AMENITY_CODES,
+  SERVICE_LANGUAGE_CODES,
+  SERVICE_MAX_DOGS_MAX,
+  SERVICE_MAX_DOGS_MIN,
+  SERVICE_OFFERED_CODES,
+} from '../constants.js'
 import { optionalUrlSchema, portuguesePhoneSchema } from './common.js'
 
 /**
@@ -15,6 +22,45 @@ export const priceCentsSchema = z
   .int('Preço deve ser um número inteiro de cêntimos')
   .positive('Preço deve ser positivo')
   .max(999999, 'Preço máximo é 9999,99€')
+
+// ── Perfil do serviço (allowlists partilhadas) ────────────────────────
+// Os valores são validados contra as allowlists de `constants.ts`; nada de
+// texto livre. Listas nunca repetem códigos (o formulário já não os duplica,
+// mas a API é a fronteira de confiança).
+
+const uniqueLanguageList = z
+  .array(z.enum(SERVICE_LANGUAGE_CODES, { message: 'Idioma inválido' }))
+  .max(SERVICE_LANGUAGE_CODES.length, `Máximo ${SERVICE_LANGUAGE_CODES.length} idiomas`)
+  .refine((arr) => new Set(arr).size === arr.length, 'Não repita o mesmo idioma')
+
+const uniqueAmenityList = z
+  .array(z.enum(SERVICE_AMENITY_CODES, { message: 'Comodidade inválida' }))
+  .max(SERVICE_AMENITY_CODES.length, `Máximo ${SERVICE_AMENITY_CODES.length} comodidades`)
+  .refine((arr) => new Set(arr).size === arr.length, 'Não repita a mesma comodidade')
+
+const uniqueOfferedList = z
+  .array(z.enum(SERVICE_OFFERED_CODES, { message: 'Serviço oferecido inválido' }))
+  .max(SERVICE_OFFERED_CODES.length, `Máximo ${SERVICE_OFFERED_CODES.length} serviços oferecidos`)
+  .refine((arr) => new Set(arr).size === arr.length, 'Não repita o mesmo serviço oferecido')
+
+export const serviceLanguagesSchema = uniqueLanguageList
+export const serviceAmenitiesSchema = uniqueAmenityList
+export const serviceOfferedSchema = uniqueOfferedList
+
+/** Máximo de cães em simultâneo (opcional; `null` limpa na edição). */
+export const serviceMaxDogsSchema = z
+  .number()
+  .int('Máximo de cães deve ser um número inteiro')
+  .min(
+    SERVICE_MAX_DOGS_MIN,
+    `Máximo de cães entre ${SERVICE_MAX_DOGS_MIN} e ${SERVICE_MAX_DOGS_MAX}`,
+  )
+  .max(
+    SERVICE_MAX_DOGS_MAX,
+    `Máximo de cães entre ${SERVICE_MAX_DOGS_MIN} e ${SERVICE_MAX_DOGS_MAX}`,
+  )
+  .nullable()
+  .optional()
 
 export const createServiceSchema = z.object({
   categoryId: z.number().int().positive(),
@@ -33,6 +79,11 @@ export const createServiceSchema = z.object({
   website: optionalUrlSchema.optional(),
   phone: portuguesePhoneSchema.optional(),
   coverageMunicipalityIds: z.array(z.number().int().positive()).max(10).optional(),
+  // Perfil do serviço (opcional; em falta a API grava [] / null).
+  languages: serviceLanguagesSchema.optional(),
+  amenities: serviceAmenitiesSchema.optional(),
+  servicesOffered: serviceOfferedSchema.optional(),
+  maxDogs: serviceMaxDogsSchema,
 })
 
 export const updateServiceSchema = createServiceSchema.partial()
@@ -51,6 +102,11 @@ export const listServicesQuerySchema = z.object({
   q: z.string().trim().max(200).optional(),
   priceMin: z.coerce.number().int().nonnegative().optional(),
   priceMax: z.coerce.number().int().nonnegative().optional(),
+  // Perfil do serviço: filtros por código da allowlist (um valor de cada vez,
+  // como categoryId/districtId). Valores fora da allowlist → 400 VALIDATION_ERROR.
+  language: z.enum(SERVICE_LANGUAGE_CODES, { message: 'Idioma inválido' }).optional(),
+  amenity: z.enum(SERVICE_AMENITY_CODES, { message: 'Comodidade inválida' }).optional(),
+  offered: z.enum(SERVICE_OFFERED_CODES, { message: 'Serviço oferecido inválido' }).optional(),
   // Raio geográfico opcional. Os três campos têm de ser fornecidos em conjunto.
   lat: z.coerce.number().min(-90).max(90).optional(),
   lng: z.coerce.number().min(-180).max(180).optional(),

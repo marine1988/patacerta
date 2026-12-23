@@ -174,6 +174,10 @@ function publicServiceSelect() {
     publishedAt: true,
     createdAt: true,
     updatedAt: true,
+    languages: true,
+    amenities: true,
+    servicesOffered: true,
+    maxDogs: true,
     photos: {
       select: { id: true, url: true, sortOrder: true },
       orderBy: { sortOrder: 'asc' as const },
@@ -257,6 +261,10 @@ export const createService = asyncHandler(async (req, res) => {
       serviceRadiusKm: input.serviceRadiusKm ?? null,
       website: input.website || null,
       phone: input.phone || null,
+      languages: input.languages ?? [],
+      amenities: input.amenities ?? [],
+      servicesOffered: input.servicesOffered ?? [],
+      maxDogs: input.maxDogs ?? null,
     },
   })
 
@@ -345,6 +353,11 @@ export const updateService = asyncHandler(async (req, res) => {
   if (input.serviceRadiusKm !== undefined) data.serviceRadiusKm = input.serviceRadiusKm
   if (input.website !== undefined) data.website = input.website || null
   if (input.phone !== undefined) data.phone = input.phone || null
+  if (input.languages !== undefined) data.languages = input.languages
+  if (input.amenities !== undefined) data.amenities = input.amenities
+  if (input.servicesOffered !== undefined) data.servicesOffered = input.servicesOffered
+  // `null` limpa o valor (PATCH parcial); `undefined` não toca.
+  if (input.maxDogs !== undefined) data.maxDogs = input.maxDogs
 
   if (locationChanged) {
     // Disambiguar: `input.addressLine === undefined` significa "nao
@@ -394,6 +407,10 @@ export const updateService = asyncHandler(async (req, res) => {
     input.priceCents !== undefined ||
     input.priceUnit !== undefined ||
     input.categoryId !== undefined ||
+    input.languages !== undefined ||
+    input.amenities !== undefined ||
+    input.servicesOffered !== undefined ||
+    input.maxDogs !== undefined ||
     locationChanged
   if (existing.status === 'ACTIVE' && visibleFieldChanged) {
     await invalidateFeaturedCache().catch(() => undefined)
@@ -851,6 +868,10 @@ export function publicServicePublicSelect() {
     reviewCount: true,
     publishedAt: true,
     createdAt: true,
+    languages: true,
+    amenities: true,
+    servicesOffered: true,
+    maxDogs: true,
     photos: {
       select: { id: true, url: true, sortOrder: true },
       orderBy: { sortOrder: 'asc' as const },
@@ -905,6 +926,10 @@ export const listServices = asyncHandler(async (req, res) => {
   if (q.categoryId) where.categoryId = q.categoryId
   if (q.districtId) where.districtId = q.districtId
   if (q.municipalityId) where.municipalityId = q.municipalityId
+  // Perfil do serviço: `has` sobre o array (códigos das allowlists).
+  if (q.language) where.languages = { has: q.language }
+  if (q.amenity) where.amenities = { has: q.amenity }
+  if (q.offered) where.servicesOffered = { has: q.offered }
   if (q.priceMin !== undefined || q.priceMax !== undefined) {
     where.priceCents = {}
     if (q.priceMin !== undefined) (where.priceCents as Prisma.IntFilter).gte = q.priceMin

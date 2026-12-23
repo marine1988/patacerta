@@ -116,6 +116,30 @@ Content-Type: application/json
 | POST   | `/services/:id/contact`                              | Sim  | Iniciar conversa                  |
 | POST   | `/services/:id/report`                               | Sim  | Denunciar servico                 |
 
+#### Perfil do servico (idiomas, comodidades, servicos oferecidos)
+
+`Service` tem tres listas de codigos (allowlists partilhadas em
+`packages/shared/src/constants.ts`) e um limite opcional de caes:
+
+| Campo             | Tipo       | Valores permitidos                                                                                             |
+| ----------------- | ---------- | -------------------------------------------------------------------------------------------------------------- |
+| `languages`       | `String[]` | `pt`, `en`, `es`, `fr`                                                                                         |
+| `amenities`       | `String[]` | `casa`, `jardim`, `sem_outros_animais`, `transporte`, `supervisao_24h`                                         |
+| `servicesOffered` | `String[]` | `passeio_individual`, `passeio_grupo`, `treino_basico`, `treino_comportamento`, `estadia_dia`, `estadia_noite` |
+| `maxDogs`         | `Int?`     | `1`..`20` (`null` = nao indicado)                                                                              |
+
+- Valores fora da allowlist, duplicados ou listas maiores que a allowlist ->
+  `400 VALIDATION_ERROR` (Zod em `packages/shared/src/schemas/service.ts`).
+- `POST /api/services` e `PATCH /api/services/:id` aceitam estes campos; no
+  `PATCH`, omitir nao toca e `maxDogs: null` / listas `[]` limpam.
+- Devolvidos no detalhe publico, na listagem e em `/services/mine` (arrays
+  vazios / `null` por defeito para anuncios anteriores a migracao 00007).
+- `GET /api/services` aceita os filtros `language`, `amenity` e `offered`
+  (um codigo valido da allowlist respectiva; valor invalido -> `400
+VALIDATION_ERROR`), combinaveis com `categoryId`, `districtId`,
+  `municipalityId`, `q`, `priceMin`, `priceMax`, `sort` e paginacao. Cada
+  filtro usa `has` sobre o array (correspondencia exacta do codigo).
+
 #### Landings SEO servico × localizacao
 
 `GET /api/services/landings/:categoria/:distrito` e `GET /api/services/landings/:categoria/:distrito/:municipio`
@@ -142,7 +166,7 @@ otherLocations, otherCategories }`. `otherLocations` sao outras
 #### Exemplo: Listar com Filtros
 
 ```bash
-GET /api/services?categoryId=1&districtId=11&page=1&limit=20&sort=price_asc
+GET /api/services?categoryId=1&districtId=11&language=pt&amenity=jardim&page=1&limit=20&sort=price_asc
 ```
 
 Response:

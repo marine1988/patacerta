@@ -256,6 +256,14 @@ type ServiceSeed = {
   photoSeeds: number[]
   /** Cobertura adicional em municipios alem do principal. */
   extraCoverageCodes?: string[]
+  /**
+   * Perfil enriquecido (allowlists em @patacerta/shared). Opcional: serviços
+   * sem estes campos ficam com listas vazias e testam o caso "secções ausentes".
+   */
+  languages?: string[]
+  amenities?: string[]
+  servicesOffered?: string[]
+  maxDogs?: number | null
 }
 
 const SERVICES: ServiceSeed[] = [
@@ -276,6 +284,10 @@ const SERVICES: ServiceSeed[] = [
     status: ServiceStatus.ACTIVE,
     photoSeeds: [101, 102, 103],
     extraCoverageCodes: ['1110'],
+    languages: ['pt', 'en'],
+    amenities: ['casa', 'jardim', 'transporte'],
+    servicesOffered: ['passeio_individual', 'passeio_grupo'],
+    maxDogs: 3,
   },
   {
     providerEmail: 'canil.alvalade@example.pt',
@@ -292,6 +304,10 @@ const SERVICES: ServiceSeed[] = [
     serviceRadiusKm: 8,
     status: ServiceStatus.ACTIVE,
     photoSeeds: [104, 105],
+    languages: ['pt', 'en', 'es'],
+    amenities: ['casa'],
+    servicesOffered: ['estadia_dia', 'estadia_noite'],
+    maxDogs: 2,
   },
   {
     providerEmail: 'canil.alvalade@example.pt',
@@ -308,6 +324,10 @@ const SERVICES: ServiceSeed[] = [
     serviceRadiusKm: 10,
     status: ServiceStatus.ACTIVE,
     photoSeeds: [106],
+    languages: ['pt'],
+    amenities: ['jardim', 'transporte'],
+    servicesOffered: ['passeio_grupo'],
+    maxDogs: 2,
   },
 
   // ── Sintra/Cascais (mesma Ana, cobertura adicional) ──
@@ -327,6 +347,10 @@ const SERVICES: ServiceSeed[] = [
     status: ServiceStatus.ACTIVE,
     photoSeeds: [107, 108],
     extraCoverageCodes: ['1104'],
+    languages: ['pt', 'en'],
+    amenities: ['casa', 'sem_outros_animais'],
+    servicesOffered: ['estadia_dia', 'estadia_noite'],
+    maxDogs: 1,
   },
 
   // ── Porto metro (João — canil.douro) ──
@@ -734,6 +758,10 @@ const SERVICES: ServiceSeed[] = [
     status: ServiceStatus.ACTIVE,
     photoSeeds: [1082, 1083],
     extraCoverageCodes: ['1302', '1303'],
+    languages: ['pt', 'en'],
+    amenities: ['casa', 'jardim'],
+    servicesOffered: ['treino_basico', 'treino_comportamento'],
+    maxDogs: 4,
   },
 ]
 
@@ -1002,6 +1030,10 @@ async function main() {
       serviceRadiusKm: s.serviceRadiusKm,
       status: s.status,
       publishedAt: s.status === ServiceStatus.ACTIVE ? new Date() : null,
+      languages: s.languages ?? [],
+      amenities: s.amenities ?? [],
+      servicesOffered: s.servicesOffered ?? [],
+      maxDogs: s.maxDogs ?? null,
     }
 
     let service

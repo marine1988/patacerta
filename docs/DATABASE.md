@@ -97,6 +97,12 @@ model Service {
   reviewCount    Int           @default(0)
   latitude       Float?
   longitude      Float?
+  // Perfil do servico (migracao 00007_add_service_profile_fields) —
+  // allowlists em packages/shared/src/constants.ts.
+  languages       String[]    @default([])  // pt|en|es|fr
+  amenities       String[]    @default([])  // casa|jardim|sem_outros_animais|transporte|supervisao_24h
+  servicesOffered String[]    @default([])  // passeio_individual|passeio_grupo|treino_basico|treino_comportamento|estadia_dia|estadia_noite
+  maxDogs         Int?                       // 1..20; null = nao indicado
 
   provider       User
   category       ServiceCategory
