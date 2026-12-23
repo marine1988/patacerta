@@ -224,6 +224,43 @@ Todos os endpoints admin requerem `role: ADMIN`.
 | POST   | `/feedback`      | Submeter feedback (até 5 por utilizador, limite atómico; 409 `FEEDBACK_LIMIT_REACHED` se atingir o limite, 409 `FEEDBACK_WRITE_CONFLICT` em conflito persistente de concorrência) |
 | GET    | `/feedback/mine` | Feedbacks do utilizador autenticado (mais recente primeiro): `{ data: [...], limit: 5, remaining: N }`                                                                            |
 
+### Blog público
+
+Blog editorial do PataCerta. O conteúdo vive em Markdown versionado no
+repositório (`apps/api/content/blog/<slug>.md`) — não há CMS nem tabela na
+base de dados. Rotas públicas, sem autenticação. Guia editorial completo em
+`docs/BLOG.md`.
+
+| Metodo | Endpoint      | Descricao                                                                                                                                                                                                      |
+| ------ | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/blog`       | Lista artigos publicados ordenados por `date` desc: `{ data: [{ slug, title, excerpt, date, author, tags, coverImage, readingMinutes }], total }` — nunca inclui `contentMd` nem drafts                        |
+| GET    | `/blog/:slug` | Artigo completo: `{ slug, title, excerpt, date, author, tags, coverImage, readingMinutes, contentMd }`. 404 JSON `{ error, code: "BLOG_POST_NOT_FOUND" }` para slug inexistente, draft ou fora de `[a-z0-9-]+` |
+
+- `readingMinutes` = `ceil(palavras / 200)`, mínimo `1`.
+- Cache em processo/Redis (`cacheGetOrSet`, TTL 60s); o diretório de conteúdo
+  resolve-se em runtime (`BLOG_CONTENT_DIR` → `apps/api/content/blog` no repo e
+  na imagem Docker).
+- `slug` é validado contra `[a-z0-9-]+` antes de qualquer acesso ao
+  filesystem (`..`, `/`, `%` → 404) — sem path traversal.
+- `GET /sitemap.xml` inclui `/blog` e cada artigo publicado
+  (`lastmod = date`, `changefreq = monthly`, `priority = 0.7`).
+
+#### Exemplo: `GET /api/blog/bem-vindo-ao-blog-patacerta`
+
+```json
+{
+  "slug": "bem-vindo-ao-blog-patacerta",
+  "title": "Bem-vindo ao Blog PataCerta",
+  "excerpt": "Um espaço editorial para quem quer escolher um cão com cabeça fria…",
+  "date": "2026-12-23",
+  "author": "Equipa PataCerta",
+  "tags": ["blog", "criadores", "portugal"],
+  "coverImage": "/breeds/cao-pastor-belga.jpg",
+  "readingMinutes": 2,
+  "contentMd": "A PataCerta nasceu para tornar mais simples…"
+}
+```
+
 ### Pets — "A minha matilha"
 
 Registo de cães do utilizador autenticado (Fase 1: CRUD no dashboard + export
@@ -325,16 +362,17 @@ por pedido.
 
 ## Codigos de Erro
 
-| Codigo              | Significado                    |
-| ------------------- | ------------------------------ |
-| `UNAUTHORIZED`      | Token ausente                  |
-| `INVALID_TOKEN`     | Token invalido/expirado        |
-| `FORBIDDEN`         | Sem permissoes                 |
-| `ACCOUNT_SUSPENDED` | Conta suspensa                 |
-| `VALIDATION_ERROR`  | Dados invalidos                |
-| `NOT_FOUND`         | Recurso nao encontrado         |
-| `RATE_LIMITED`      | Demasiados pedidos             |
-| `DUPLICATE_ENTRY`   | Conflito (ex: email ja existe) |
+| Codigo                | Significado                    |
+| --------------------- | ------------------------------ |
+| `UNAUTHORIZED`        | Token ausente                  |
+| `INVALID_TOKEN`       | Token invalido/expirado        |
+| `FORBIDDEN`           | Sem permissoes                 |
+| `ACCOUNT_SUSPENDED`   | Conta suspensa                 |
+| `VALIDATION_ERROR`    | Dados invalidos                |
+| `NOT_FOUND`           | Recurso nao encontrado         |
+| `BLOG_POST_NOT_FOUND` | Artigo do blog inexistente     |
+| `RATE_LIMITED`        | Demasiados pedidos             |
+| `DUPLICATE_ENTRY`     | Conflito (ex: email ja existe) |
 
 Formato de erro:
 

@@ -15,6 +15,9 @@
 
 import type { AddressInfo } from 'node:net'
 import type { Server } from 'node:http'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import express from 'express'
 import { cacheDelPrefix } from '../../lib/cache.js'
@@ -32,6 +35,7 @@ vi.mock('../../lib/prisma.js', () => ({
 const ORIGINAL_ENV = {
   PUBLIC_URL: process.env.PUBLIC_URL,
   FRONTEND_URL: process.env.FRONTEND_URL,
+  BLOG_CONTENT_DIR: process.env.BLOG_CONTENT_DIR,
 }
 
 function setEnv(key: 'PUBLIC_URL' | 'FRONTEND_URL', value: string | undefined): void {
@@ -73,6 +77,8 @@ beforeEach(async () => {
 afterEach(() => {
   setEnv('PUBLIC_URL', ORIGINAL_ENV.PUBLIC_URL)
   setEnv('FRONTEND_URL', ORIGINAL_ENV.FRONTEND_URL)
+  if (ORIGINAL_ENV.BLOG_CONTENT_DIR === undefined) delete process.env.BLOG_CONTENT_DIR
+  else process.env.BLOG_CONTENT_DIR = ORIGINAL_ENV.BLOG_CONTENT_DIR
 })
 
 async function getSitemap(): Promise<{
@@ -207,5 +213,56 @@ describe('GET /sitemap.xml — cache (SEC-04)', () => {
     expect(retried.status).toBe(200)
     expect(breederFindMany).toHaveBeenCalledTimes(2)
     expect(retried.locs).toContain('https://cache-fail.patacerta.test/criador/canil-do-norte')
+  })
+})
+
+// ============================================
+// Blog — índice + artigos publicados (mesmo parser do módulo blog)
+// ============================================
+describe('GET /sitemap.xml — blog', () => {
+  it('inclui /blog e cada artigo publicado com lastmod=date, monthly, 0.7', async () => {
+    setEnv('PUBLIC_URL', 'https://blog.patacerta.test')
+    setEnv('FRONTEND_URL', undefined)
+
+    const { status, locs, xml } = await getSitemap()
+
+    expect(status).toBe(200)
+    expect(locs).toContain('https://blog.patacerta.test/blog')
+    expect(locs).toContain('https://blog.patacerta.test/blog/bem-vindo-ao-blog-patacerta')
+
+    const block = xml.split('<url>').find((b) => b.includes('/blog/bem-vindo-ao-blog-patacerta'))!
+    expect(block).toContain('<lastmod>2026-12-23</lastmod>')
+    expect(block).toContain('<changefreq>monthly</changefreq>')
+    expect(block).toContain('<priority>0.7</priority>')
+  })
+
+  it('exclui drafts do sitemap', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'patacerta-sitemap-blog-'))
+    try {
+      fs.writeFileSync(
+        path.join(dir, 'publicado.md'),
+        '---\ntitle: Publicado\ndate: 2026-06-01\n---\n\nCorpo publicado.\n',
+        'utf8',
+      )
+      fs.writeFileSync(
+        path.join(dir, 'rascunho.md'),
+        '---\ntitle: Rascunho\ndate: 2026-06-02\ndraft: true\n---\n\nCorpo rascunho.\n',
+        'utf8',
+      )
+      process.env.BLOG_CONTENT_DIR = dir
+      await cacheDelPrefix('blog:posts:')
+      setEnv('PUBLIC_URL', 'https://blog-drafts.patacerta.test')
+      setEnv('FRONTEND_URL', undefined)
+
+      const { status, locs } = await getSitemap()
+
+      expect(status).toBe(200)
+      expect(locs).toContain('https://blog-drafts.patacerta.test/blog')
+      expect(locs).toContain('https://blog-drafts.patacerta.test/blog/publicado')
+      expect(locs).not.toContain('https://blog-drafts.patacerta.test/blog/rascunho')
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true })
+      await cacheDelPrefix('blog:posts:')
+    }
   })
 })

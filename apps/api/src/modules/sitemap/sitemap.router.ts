@@ -3,6 +3,7 @@ import { prisma } from '../../lib/prisma.js'
 import { asyncHandler } from '../../lib/helpers.js'
 import { getPublicBaseUrl } from '../../lib/env.js'
 import { cacheGetOrSet } from '../../lib/cache.js'
+import { getPublishedPosts, type BlogPost } from '../blog/blog.content.js'
 
 export const sitemapRouter = Router()
 
@@ -141,6 +142,7 @@ async function buildSitemapXml(siteUrl: string): Promise<string> {
       lastmod: now,
     },
     { loc: `${siteUrl}/simulador-raca`, changefreq: 'monthly', priority: 0.7, lastmod: now },
+    { loc: `${siteUrl}/blog`, changefreq: 'monthly', priority: 0.7, lastmod: now },
     {
       loc: `${siteUrl}/perguntas-frequentes`,
       changefreq: 'monthly',
@@ -203,7 +205,23 @@ async function buildSitemapXml(siteUrl: string): Promise<string> {
     priority: 0.7,
   }))
 
-  return renderSitemap([...staticEntries, ...breederEntries, ...serviceEntries])
+  // Blog: conteúdo Markdown versionado no repo (mesmo parser do módulo blog).
+  // Uma falha a ler o conteúdo nunca pode partir a sitemap inteira.
+  let blogPosts: BlogPost[] = []
+  try {
+    blogPosts = await getPublishedPosts()
+  } catch (err) {
+    console.error('[sitemap] erro a ler posts do blog:', err)
+  }
+
+  const blogEntries: SitemapEntry[] = blogPosts.map((post) => ({
+    loc: `${siteUrl}/blog/${post.slug}`,
+    lastmod: post.date,
+    changefreq: 'monthly',
+    priority: 0.7,
+  }))
+
+  return renderSitemap([...staticEntries, ...blogEntries, ...breederEntries, ...serviceEntries])
 }
 
 sitemapRouter.get(

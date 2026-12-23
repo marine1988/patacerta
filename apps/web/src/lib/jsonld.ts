@@ -250,6 +250,88 @@ export function itemListJsonLd(items: ItemListEntry[], options?: { name?: string
 }
 
 /**
+ * `Blog` para o índice do blog (`/blog`). Lista os artigos publicados como
+ * `blogPost` (mínimo: headline, url, data, autor) para Google e LLMs
+ * perceberem a estrutura editorial do site.
+ */
+export interface BlogCollectionJsonLdInput {
+  /** Path canónico do índice (ex.: `/blog`). */
+  path: string
+  name: string
+  description: string
+  posts: Array<{ path: string; name: string; datePublished: string; author?: string }>
+}
+
+export function blogJsonLd(input: BlogCollectionJsonLdInput) {
+  const url = absoluteUrl(input.path)
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Blog',
+    '@id': url,
+    name: input.name,
+    description: input.description,
+    url,
+    inLanguage: 'pt-PT',
+    blogPost: input.posts.map((post) => ({
+      '@type': 'BlogPosting',
+      headline: post.name,
+      url: absoluteUrl(post.path),
+      datePublished: post.datePublished,
+      dateModified: post.datePublished,
+      ...(post.author ? { author: authorNode(post.author) } : {}),
+    })),
+  }
+}
+
+export interface BlogPostingJsonLdInput {
+  /** Path canónico do artigo (ex.: `/blog/bem-vindo-ao-blog-patacerta`). */
+  path: string
+  headline: string
+  description: string
+  /** Data ISO `YYYY-MM-DD` (do frontmatter). */
+  datePublished: string
+  dateModified?: string
+  author: string
+  image?: string | null
+  tags?: string[]
+}
+
+/** "Equipa PataCerta" é a redacção (Organization); nomes próprios são Person. */
+function authorNode(author: string) {
+  const isTeam = /^equipa\b/i.test(author.trim())
+  return {
+    '@type': isTeam ? 'Organization' : 'Person',
+    name: author,
+  }
+}
+
+export function blogPostingJsonLd(input: BlogPostingJsonLdInput) {
+  const url = absoluteUrl(input.path)
+  const node: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    '@id': `${url}#article`,
+    url,
+    headline: input.headline,
+    description: input.description,
+    datePublished: input.datePublished,
+    dateModified: input.dateModified ?? input.datePublished,
+    inLanguage: 'pt-PT',
+    author: authorNode(input.author),
+    publisher: {
+      '@type': 'Organization',
+      name: SITE_NAME,
+      url: SITE_URL,
+      logo: { '@type': 'ImageObject', url: `${SITE_URL}/icon-512.svg` },
+    },
+    mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+  }
+  if (input.image) node.image = [absoluteUrl(input.image)]
+  if (input.tags && input.tags.length > 0) node.keywords = input.tags.join(', ')
+  return node
+}
+
+/**
  * `WebApplication` para tools tipo o simulador de raca. Ajuda LLMs a
  * descrever a ferramenta como aplicacao gratuita (em vez de pagina
  * estatica) e pode habilitar rich results.

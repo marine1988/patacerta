@@ -1,0 +1,289 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { cacheGetOrSet } from '../../lib/cache.js'
+
+/**
+ * Fonte única do conteúdo do blog: ficheiros Markdown versionados em
+ * `apps/api/content/blog/<slug>.md`.
+ *
+ * Este módulo é puro (sem Prisma, sem Express) para poder ser usado tanto
+ * pelo router do blog como pelo `sitemap.router.ts` — e testado sem base de
+ * dados. O frontmatter é deliberadamente um parser simples `chave: valor`
+ * (sem dependência YAML): o contrato editorial é pequeno e fixo, ver
+ * `docs/BLOG.md`.
+ */
+
+export const BLOG_SLUG_RE = /^[a-z0-9-]+$/
+
+const DEFAULT_AUTHOR = 'Equipa PataCerta'
+const WORDS_PER_MINUTE = 200
+const BLOG_CACHE_TTL_MS = 60 * 1000
+const MAX_EXCERPT_CHARS = 200
+
+export interface BlogPostMeta {
+  slug: string
+  title: string
+  excerpt: string
+  date: string
+  author: string
+  tags: string[]
+  coverImage: string | null
+  readingMinutes: number
+}
+
+export interface BlogPost extends BlogPostMeta {
+  contentMd: string
+}
+
+/** Resultado do parse de um ficheiro: `draft` fica visível para o loader filtrar. */
+export interface ParsedBlogPost extends BlogPost {
+  draft: boolean
+}
+
+const moduleDir = path.dirname(fileURLToPath(import.meta.url))
+
+/**
+ * Resolve o diretório de conteúdo em runtime.
+ *
+ * Ordem:
+ *  1. `BLOG_CONTENT_DIR` (override explícito — testes e operações);
+ *  2. caminho relativo ao módulo: `../../..` a partir de
+ *     `apps/api/{src,dist}/modules/blog` → `apps/api/content/blog` (dev e
+ *     imagem Docker `/app/apps/api/content/blog` têm a mesma profundidade);
+ *  3. `apps/api/content/blog` / `content/blog` relativos ao cwd.
+ */
+export function resolveBlogContentDir(): string {
+  const override = process.env.BLOG_CONTENT_DIR?.trim()
+  if (override) return path.resolve(override)
+
+  const candidates = [
+    path.resolve(moduleDir, '../../../content/blog'),
+    path.resolve(process.cwd(), 'apps/api/content/blog'),
+    path.resolve(process.cwd(), 'content/blog'),
+  ]
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate
+  }
+  return candidates[0]!
+}
+
+function stripQuotes(value: string): string {
+  const trimmed = value.trim()
+  if (trimmed.length >= 2) {
+    const first = trimmed[0]
+    const last = trimmed[trimmed.length - 1]
+    if ((first === '"' && last === '"') || (first === "'" && last === "'")) {
+      return trimmed.slice(1, -1).replace(/\\"/g, '"').replace(/\\'/g, "'")
+    }
+  }
+  return trimmed
+}
+
+export interface SplitMarkdown {
+  frontmatter: Record<string, string>
+  contentMd: string
+}
+
+/**
+ * Separa o bloco de frontmatter (`---` no topo, fechado por `---`) do corpo
+ * Markdown. Sem frontmatter válido devolve `frontmatter: {}` e o texto todo
+ * como conteúdo (o post falha na validação por falta de título/data).
+ */
+export function splitFrontmatter(raw: string): SplitMarkdown {
+  const text = raw.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n')
+  if (!text.startsWith('---')) {
+    return { frontmatter: {}, contentMd: text.trim() }
+  }
+  const lines = text.split('\n')
+  let end = -1
+  for (let i = 1; i < lines.length; i++) {
+    if (lines[i]!.trim() === '---') {
+      end = i
+      break
+    }
+  }
+  if (end === -1) {
+    return { frontmatter: {}, contentMd: text.trim() }
+  }
+
+  const frontmatter: Record<string, string> = {}
+  for (const line of lines.slice(1, end)) {
+    const trimmed = line.trim()
+    if (!trimmed || trimmed.startsWith('#')) continue
+    const colon = trimmed.indexOf(':')
+    if (colon <= 0) continue
+    const key = trimmed.slice(0, colon).trim()
+    const value = trimmed.slice(colon + 1).trim()
+    frontmatter[key] = stripQuotes(value)
+  }
+
+  return {
+    frontmatter,
+    contentMd: lines
+      .slice(end + 1)
+      .join('\n')
+      .trim(),
+  }
+}
+
+/** `tags: [a, b]` ou `tags: a, b` → `['a', 'b']`. */
+export function parseTags(raw: string | undefined): string[] {
+  if (!raw) return []
+  let inner = raw.trim()
+  if (inner.startsWith('[') && inner.endsWith(']')) inner = inner.slice(1, -1)
+  return inner
+    .split(',')
+    .map((tag) => stripQuotes(tag))
+    .filter((tag) => tag.length > 0)
+}
+
+/** Data ISO `YYYY-MM-DD` e dia real do calendário (rejeita 2026-02-31). */
+export function isValidIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const [y, m, d] = value.split('-').map((n) => Number(n)) as [number, number, number]
+  const date = new Date(Date.UTC(y, m - 1, d))
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d
+}
+
+export function countWords(contentMd: string): number {
+  const words = contentMd.trim().split(/\s+/)
+  return words.filter((word) => /[\p{L}\p{N}]/u.test(word)).length
+}
+
+/** `ceil(palavras / 200)`, mínimo 1. */
+export function readingMinutes(contentMd: string): number {
+  return Math.max(1, Math.ceil(countWords(contentMd) / WORDS_PER_MINUTE))
+}
+
+/** Primeiro parágrafo útil, truncado — fallback quando o frontmatter não traz excerpt. */
+function deriveExcerpt(contentMd: string): string {
+  const paragraph = contentMd
+    .split(/\n{2,}/)
+    .map((block) =>
+      block
+        .split('\n')
+        .filter((line) => !/^\s*(#{1,6}\s|```|>|[-*+]\s|\d+[.)]\s)/.test(line))
+        .map((line) => line.replace(/[*_`\[\]]/g, ''))
+        .join(' '),
+    )
+    .map((block) => block.replace(/\s+/g, ' ').trim())
+    .find((block) => block.length > 0)
+
+  if (!paragraph) return ''
+  if (paragraph.length <= MAX_EXCERPT_CHARS) return paragraph
+  const cut = paragraph.slice(0, MAX_EXCERPT_CHARS - 1)
+  const lastSpace = cut.lastIndexOf(' ')
+  return `${(lastSpace > 80 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`
+}
+
+/**
+ * Faz o parse de um ficheiro `.md` do blog. Devolve `null` se o post for
+ * inválido (sem título, data inválida, slug fora de `[a-z0-9-]+`, sem corpo)
+ * — o loader ignora-o com um aviso em vez de rebentar a listagem inteira.
+ *
+ * O `slug` do frontmatter ganha ao nome do ficheiro; se faltar, deriva-se do
+ * nome (`bem-vindo.md` → `bem-vindo`).
+ */
+export function parseBlogPost(filename: string, raw: string): ParsedBlogPost | null {
+  const { frontmatter: fm, contentMd } = splitFrontmatter(raw)
+
+  const fileSlug = filename.replace(/\.md$/i, '').trim().toLowerCase()
+  const slug = (fm.slug ?? '').trim() || fileSlug
+  if (!BLOG_SLUG_RE.test(slug)) return null
+
+  const title = (fm.title ?? '').trim()
+  if (!title) return null
+
+  const date = (fm.date ?? '').trim()
+  if (!isValidIsoDate(date)) return null
+
+  const content = contentMd.trim()
+  if (!content) return null
+
+  const excerpt = (fm.excerpt ?? '').trim() || deriveExcerpt(content)
+  const author = (fm.author ?? '').trim() || DEFAULT_AUTHOR
+  const tags = parseTags(fm.tags)
+  const coverRaw = (fm.coverImage ?? '').trim()
+  const coverImage = coverRaw.length > 0 ? coverRaw : null
+  const draft = /^(true|1|yes)$/i.test((fm.draft ?? '').trim())
+
+  return {
+    slug,
+    title,
+    excerpt,
+    date,
+    author,
+    tags,
+    coverImage,
+    readingMinutes: readingMinutes(content),
+    contentMd: content,
+    draft,
+  }
+}
+
+/**
+ * Lê todos os `.md` de um diretório, exclui drafts e inválidos, e ordena por
+ * `date` descendente (empate: slug ascendente — determinístico entre
+ * deploys/ambientes).
+ */
+export function loadPublishedPostsFromDir(dir: string): BlogPost[] {
+  let entries: string[]
+  try {
+    entries = fs.readdirSync(dir)
+  } catch {
+    return []
+  }
+
+  const posts: BlogPost[] = []
+  for (const filename of entries.filter((name) => /\.md$/i.test(name)).sort()) {
+    let raw: string
+    try {
+      raw = fs.readFileSync(path.join(dir, filename), 'utf8')
+    } catch (err) {
+      console.warn(`[blog] não foi possível ler ${filename}:`, err)
+      continue
+    }
+    const parsed = parseBlogPost(filename, raw)
+    if (!parsed) {
+      console.warn(`[blog] post ignorado (frontmatter inválido): ${filename}`)
+      continue
+    }
+    if (parsed.draft) continue
+    const { draft: _draft, ...post } = parsed
+    posts.push(post)
+  }
+
+  return posts.sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug))
+}
+
+/**
+ * Lista publicada (com cache TTL 60s). A chave inclui o diretório resolvido
+ * para que testes/overrides com `BLOG_CONTENT_DIR` não partilhem entradas.
+ */
+export async function getPublishedPosts(): Promise<BlogPost[]> {
+  const dir = resolveBlogContentDir()
+  return cacheGetOrSet(`blog:posts:v1:${dir}`, BLOG_CACHE_TTL_MS, async () =>
+    loadPublishedPostsFromDir(dir),
+  )
+}
+
+export async function getPublishedPostBySlug(slug: string): Promise<BlogPost | null> {
+  if (!BLOG_SLUG_RE.test(slug)) return null
+  const posts = await getPublishedPosts()
+  return posts.find((post) => post.slug === slug) ?? null
+}
+
+/** Metadados públicos (listagem) — nunca expõe `contentMd`. */
+export function toBlogPostMeta(post: BlogPost): BlogPostMeta {
+  return {
+    slug: post.slug,
+    title: post.title,
+    excerpt: post.excerpt,
+    date: post.date,
+    author: post.author,
+    tags: post.tags,
+    coverImage: post.coverImage,
+    readingMinutes: post.readingMinutes,
+  }
+}

@@ -55,6 +55,9 @@ COPY --from=base /app/apps/api/dist ./apps/api/dist
 COPY --from=base /app/apps/api/package.json ./apps/api/package.json
 COPY --from=base /app/apps/api/node_modules ./apps/api/node_modules
 COPY --from=base /app/apps/api/prisma ./apps/api/prisma
+# Conteúdo do blog (Markdown versionado no repo) lido em runtime pelo
+# módulo `blog` — `/app/apps/api/content/blog`.
+COPY --from=base /app/apps/api/content ./apps/api/content
 # `src/` e' necessario em runtime apenas para o endpoint admin
 # /admin/internal/run-demo-seed (e equivalente local) que executa
 # `tsx prisma/seed-demo.ts`. O seed importa `src/lib/*.ts` (slugs,

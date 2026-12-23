@@ -134,6 +134,13 @@ export const queryKeys = {
     featured: () => ['home-featured'] as const,
   },
 
+  // ── Blog ──────────────────────────────────────────────────────────
+  blog: {
+    all: () => ['blog'] as const,
+    list: () => ['blog', 'list'] as const,
+    post: (slug: string | null | undefined) => ['blog', 'post', slug ?? null] as const,
+  },
+
   // ── Feedback ──────────────────────────────────────────────────────
   feedback: {
     all: () => ['feedback'] as const,

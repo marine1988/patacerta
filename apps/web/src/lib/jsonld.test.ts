@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { organizationJsonLd } from './jsonld'
+import { blogJsonLd, blogPostingJsonLd, organizationJsonLd } from './jsonld'
 import { SOCIAL_LINKS } from './social'
 
 /**
@@ -44,5 +44,84 @@ describe('organizationJsonLd', () => {
     for (const url of sameAs) {
       expect(new URL(url).protocol).toBe('https:')
     }
+  })
+})
+
+describe('blogJsonLd', () => {
+  it('constrói um Blog com blogPost absolutos no domínio canónico', () => {
+    const node = blogJsonLd({
+      path: '/blog',
+      name: 'Blog PataCerta',
+      description: 'Descrição do blog.',
+      posts: [
+        {
+          path: '/blog/primeiro',
+          name: 'Primeiro',
+          datePublished: '2026-05-01',
+          author: 'Equipa PataCerta',
+        },
+      ],
+    }) as Record<string, unknown>
+
+    expect(node['@context']).toBe('https://schema.org')
+    expect(node['@type']).toBe('Blog')
+    expect(node.inLanguage).toBe('pt-PT')
+    expect(String(node.url)).toMatch(/^https?:\/\/.+\/blog$/)
+    const posts = node.blogPost as Array<Record<string, unknown>>
+    expect(posts).toHaveLength(1)
+    expect(posts[0]!['@type']).toBe('BlogPosting')
+    expect(posts[0]!.headline).toBe('Primeiro')
+    expect(posts[0]!.datePublished).toBe('2026-05-01')
+    expect(String(posts[0]!.url)).toMatch(/^https?:\/\/.+\/blog\/primeiro$/)
+    expect((posts[0]!.author as Record<string, unknown>)['@type']).toBe('Organization')
+  })
+})
+
+describe('blogPostingJsonLd', () => {
+  const base = {
+    path: '/blog/primeiro',
+    headline: 'Primeiro artigo',
+    description: 'Resumo.',
+    datePublished: '2026-05-01',
+    author: 'Ana Silva',
+    image: '/breeds/pastor-alemao.jpg',
+    tags: ['raças', 'treino'],
+  }
+
+  it('preenche headline, datas, autor, publisher, mainEntityOfPage e imagem', () => {
+    const node = blogPostingJsonLd(base) as Record<string, unknown>
+
+    expect(node['@context']).toBe('https://schema.org')
+    expect(node['@type']).toBe('BlogPosting')
+    expect(node.headline).toBe('Primeiro artigo')
+    expect(node.description).toBe('Resumo.')
+    expect(node.datePublished).toBe('2026-05-01')
+    expect(node.dateModified).toBe('2026-05-01')
+    expect(node.inLanguage).toBe('pt-PT')
+    expect((node.author as Record<string, unknown>)['@type']).toBe('Person')
+    expect((node.author as Record<string, unknown>).name).toBe('Ana Silva')
+    const publisher = node.publisher as Record<string, unknown>
+    expect(publisher['@type']).toBe('Organization')
+    expect(publisher.name).toBe('PataCerta')
+    const main = node.mainEntityOfPage as Record<string, unknown>
+    expect(main['@type']).toBe('WebPage')
+    expect(String(main['@id'])).toMatch(/^https?:\/\/.+\/blog\/primeiro$/)
+    const image = node.image as string[]
+    expect(image).toHaveLength(1)
+    expect(image[0]).toMatch(/^https?:\/\/.+\/breeds\/pastor-alemao\.jpg$/)
+    expect(node.keywords).toBe('raças, treino')
+  })
+
+  it('omite imagem e keywords quando ausentes e usa Organization para a equipa', () => {
+    const node = blogPostingJsonLd({
+      ...base,
+      image: null,
+      tags: [],
+      author: 'Equipa PataCerta',
+    }) as Record<string, unknown>
+
+    expect(node).not.toHaveProperty('image')
+    expect(node).not.toHaveProperty('keywords')
+    expect((node.author as Record<string, unknown>)['@type']).toBe('Organization')
   })
 })

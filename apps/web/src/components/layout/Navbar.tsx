@@ -133,6 +133,7 @@ export function Navbar() {
   const isActive = (path: string) => location.pathname === path
 
   const isPesquisar = location.pathname === '/pesquisar'
+  const isBlog = location.pathname === '/blog' || location.pathname.startsWith('/blog/')
 
   // Fecha o dropdown do utilizador ao clicar fora ou navegar para outra rota.
   useEffect(() => {
@@ -177,6 +178,14 @@ export function Navbar() {
             }`}
           >
             Pesquisar
+          </Link>
+          <Link
+            to="/blog"
+            className={`text-[11px] font-medium uppercase tracking-caps transition-colors ${
+              isBlog ? 'text-caramel-500' : 'text-muted hover:text-ink'
+            }`}
+          >
+            Blog
           </Link>
           <Link
             to="/simulador-raca"
@@ -377,6 +386,13 @@ export function Navbar() {
               className="px-2 py-3 text-[11px] font-medium uppercase tracking-caps text-ink"
             >
               Pesquisar
+            </Link>
+            <Link
+              to="/blog"
+              onClick={() => setMobileMenuOpen(false)}
+              className="px-2 py-3 text-[11px] font-medium uppercase tracking-caps text-ink"
+            >
+              Blog
             </Link>
             <Link
               to="/simulador-raca"

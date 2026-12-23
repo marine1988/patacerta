@@ -78,6 +78,12 @@ const SimuladorRacaPage = lazy(() =>
 const FeedbackPage = lazy(() =>
   import('./pages/feedback/FeedbackPage').then((m) => ({ default: m.FeedbackPage })),
 )
+const BlogIndexPage = lazy(() =>
+  import('./pages/blog/BlogIndexPage').then((m) => ({ default: m.BlogIndexPage })),
+)
+const BlogPostPage = lazy(() =>
+  import('./pages/blog/BlogPostPage').then((m) => ({ default: m.BlogPostPage })),
+)
 
 /**
  * Redirige rotas legadas (/diretorio, /servicos, /mapa, /explorar) para /pesquisar
@@ -146,6 +152,8 @@ export function App() {
           <Route path="/explorar" element={<RedirectToPesquisar />} />
           <Route path="/pesquisar" element={<PesquisarPage />} />
           <Route path="/simulador-raca" element={<SimuladorRacaPage />} />
+          <Route path="/blog" element={<BlogIndexPage />} />
+          <Route path="/blog/:slug" element={<BlogPostPage />} />
           <Route path="/criador/:id" element={<BreederProfilePage />} />
           <Route path="/servicos/:id" element={<ServiceDetailPage />} />
           <Route path="/politica-privacidade" element={<PrivacyPolicyPage />} />
