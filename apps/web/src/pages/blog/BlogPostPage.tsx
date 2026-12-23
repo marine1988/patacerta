@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
 import { Link } from '../../i18n/LocalizedLink'
+import { useLocale } from '../../i18n/LocaleContext'
+import { HTML_LANG } from '../../i18n/routes'
 import { api } from '../../lib/api'
 import { queryKeys } from '../../lib/queryKeys'
 import { usePageMeta } from '../../hooks/usePageMeta'
@@ -9,22 +11,27 @@ import { Breadcrumbs, type BreadcrumbItem } from '../../components/shared/Breadc
 import { ImageFallback } from '../../components/ui/ImageFallback'
 import { Spinner } from '../../components/ui/Spinner'
 import { renderMarkdown } from '../../lib/markdown'
-import { formatBlogDate, type BlogListResponse, type BlogPost } from '../../lib/blog'
+import {
+  formatBlogDate,
+  type BlogListResponse,
+  type BlogMetaAlternatesInput,
+  type BlogPost,
+} from '../../lib/blog'
 
 function isNotFoundError(error: unknown): boolean {
   return (error as { response?: { status?: number } } | null)?.response?.status === 404
 }
 
-const FALLBACK_DESCRIPTION =
-  'Artigos e guias editoriais da PataCerta sobre cães, criadores verificados e serviços em Portugal.'
-
 export function BlogPostPage() {
   const { slug } = useParams<{ slug: string }>()
+  const { locale, t, localizePath } = useLocale()
 
   const postQuery = useQuery<BlogPost>({
-    queryKey: queryKeys.blog.post(slug),
+    queryKey: queryKeys.blog.post(slug, locale),
     queryFn: async () => {
-      const res = await api.get<BlogPost>(`/blog/${encodeURIComponent(slug ?? '')}`)
+      const res = await api.get<BlogPost>(`/blog/${encodeURIComponent(slug ?? '')}`, {
+        params: { lang: locale },
+      })
       return res.data
     },
     enabled: Boolean(slug),
@@ -32,9 +39,9 @@ export function BlogPostPage() {
   })
 
   const listQuery = useQuery<BlogListResponse>({
-    queryKey: queryKeys.blog.list(),
+    queryKey: queryKeys.blog.list(locale),
     queryFn: async () => {
-      const res = await api.get<BlogListResponse>('/blog')
+      const res = await api.get<BlogListResponse>('/blog', { params: { lang: locale } })
       return res.data
     },
   })
@@ -46,27 +53,39 @@ export function BlogPostPage() {
 
   const breadcrumbs: BreadcrumbItem[] = notFound
     ? [
-        { name: 'Início', path: '/' },
-        { name: 'Blog', path: '/blog' },
-        { name: 'Artigo não encontrado', path: `/blog/${slug ?? ''}` },
+        { name: t('blog.breadcrumbHome'), path: '/' },
+        { name: t('blog.breadcrumbBlog'), path: '/blog' },
+        { name: t('blog.notFoundBreadcrumb'), path: `/blog/${slug ?? ''}` },
       ]
     : post
       ? [
-          { name: 'Início', path: '/' },
-          { name: 'Blog', path: '/blog' },
+          { name: t('blog.breadcrumbHome'), path: '/' },
+          { name: t('blog.breadcrumbBlog'), path: '/blog' },
           { name: post.title, path: `/blog/${post.slug}` },
         ]
       : [
-          { name: 'Início', path: '/' },
-          { name: 'Blog', path: '/blog' },
+          { name: t('blog.breadcrumbHome'), path: '/' },
+          { name: t('blog.breadcrumbBlog'), path: '/blog' },
         ]
+
+  // Alternates: só há par PT↔EN quando existe o mesmo slug no outro idioma
+  // (artigos EN vivem em `content/blog/en/<slug>.md`). Sem par → só self.
+  const postAlternates: BlogMetaAlternatesInput = post
+    ? post.translations.length > 0
+      ? {
+          pt: `/blog/${post.slug}`,
+          en: `/en/blog/${post.slug}`,
+        }
+      : 'self'
+    : 'self'
 
   usePageMeta(
     notFound
       ? {
-          title: 'Artigo não encontrado — PataCerta',
+          title: t('blog.notFoundMetaTitle'),
           canonicalPath: `/blog/${slug ?? ''}`,
           noIndex: true,
+          alternatePaths: 'self',
           jsonLd: breadcrumbListJsonLd(breadcrumbs),
         }
       : post
@@ -74,25 +93,28 @@ export function BlogPostPage() {
             title: post.title,
             description: post.excerpt,
             canonicalPath: `/blog/${post.slug}`,
+            alternatePaths: postAlternates,
             type: 'article',
             imageUrl: post.coverImage ?? undefined,
             jsonLd: [
               blogPostingJsonLd({
-                path: `/blog/${post.slug}`,
+                path: localizePath(`/blog/${post.slug}`),
                 headline: post.title,
                 description: post.excerpt,
                 datePublished: post.date,
                 author: post.author,
                 image: post.coverImage,
                 tags: post.tags,
+                inLanguage: HTML_LANG[locale],
               }),
               breadcrumbListJsonLd(breadcrumbs),
             ],
           }
         : {
-            title: 'Blog — PataCerta',
-            description: FALLBACK_DESCRIPTION,
+            title: t('blog.metaTitle'),
+            description: t('blog.fallbackDescription'),
             canonicalPath: `/blog/${slug ?? ''}`,
+            alternatePaths: 'self',
           },
   )
 
@@ -112,16 +134,13 @@ export function BlogPostPage() {
         <div className="mx-auto max-w-2xl">
           <Breadcrumbs items={breadcrumbs} className="mb-6" />
           <div className="card p-8 text-center sm:p-12">
-            <span className="eyebrow">◆ Blog</span>
+            <span className="eyebrow">◆ {t('blog.breadcrumbBlog')}</span>
             <h1 className="mt-3 font-serif text-3xl leading-tight text-ink">
-              Artigo não encontrado
+              {t('blog.notFoundTitle')}
             </h1>
-            <p className="mt-3 text-muted">
-              O artigo que procura não existe ou foi removido. Pode voltar ao blog para ler os guias
-              disponíveis.
-            </p>
+            <p className="mt-3 text-muted">{t('blog.notFoundBody')}</p>
             <Link to="/blog" className="btn-primary mt-6">
-              ← Voltar ao blog
+              {t('blog.backToBlog')}
             </Link>
           </div>
         </div>
@@ -135,16 +154,14 @@ export function BlogPostPage() {
         <div className="mx-auto max-w-2xl">
           <Breadcrumbs items={breadcrumbs} className="mb-6" />
           <div className="card p-8 text-center sm:p-12">
-            <h1 className="font-serif text-2xl text-ink">Não foi possível carregar o artigo</h1>
-            <p className="mt-2 text-sm text-muted">
-              Ocorreu um erro ao obter o artigo. Tente novamente dentro de momentos.
-            </p>
+            <h1 className="font-serif text-2xl text-ink">{t('blog.loadPostErrorTitle')}</h1>
+            <p className="mt-2 text-sm text-muted">{t('blog.loadPostErrorBody')}</p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <button type="button" onClick={() => postQuery.refetch()} className="btn-primary">
-                Tentar novamente
+                {t('blog.retry')}
               </button>
               <Link to="/blog" className="btn-secondary">
-                ← Voltar ao blog
+                {t('blog.backToBlog')}
               </Link>
             </div>
           </div>
@@ -171,22 +188,24 @@ export function BlogPostPage() {
           to="/blog"
           className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-caps text-caramel-500 hover:underline"
         >
-          <span aria-hidden="true">←</span> Blog
+          <span aria-hidden="true">←</span> {t('blog.breadcrumbBlog')}
         </Link>
 
         <article className="mt-6">
           <header className="border-b border-line pb-8">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] uppercase tracking-caps text-subtle">
-              <time dateTime={post.date}>{formatBlogDate(post.date)}</time>
+              <time dateTime={post.date}>{formatBlogDate(post.date, locale)}</time>
               <span aria-hidden="true" className="hidden sm:inline">
                 ·
               </span>
-              <span>{post.readingMinutes} min de leitura</span>
+              <span>{t('blog.readingTime', { minutes: post.readingMinutes })}</span>
             </div>
             <h1 className="mt-4 font-serif text-3xl leading-tight text-ink sm:text-4xl">
               {post.title}
             </h1>
-            <p className="mt-3 text-xs uppercase tracking-caps text-subtle">Por {post.author}</p>
+            <p className="mt-3 text-xs uppercase tracking-caps text-subtle">
+              {t('blog.byAuthor', { author: post.author })}
+            </p>
             {post.excerpt && (
               <p className="mt-5 text-lg leading-relaxed text-muted">{post.excerpt}</p>
             )}
@@ -210,20 +229,20 @@ export function BlogPostPage() {
         </article>
 
         <aside className="mt-12 border border-line bg-surface p-6 sm:p-8">
-          <span className="eyebrow">◆ Próximo passo</span>
+          <span className="eyebrow">{t('blog.nextStepEyebrow')}</span>
           <h2 className="mt-3 font-serif text-2xl leading-snug text-ink">
-            Encontrar o <em className="italic text-caramel-500">criador certo</em>
+            {t('blog.nextStepTitleLead')}{' '}
+            <em className="italic text-caramel-500">{t('blog.nextStepTitleAccent')}</em>
           </h2>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
-            Pesquise criadores verificados em Portugal ou descubra que raça encaixa melhor no seu
-            dia-a-dia com o simulador.
+            {t('blog.nextStepBody')}
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link to="/pesquisar" className="btn-primary">
-              Pesquisar criadores verificados
+              {t('blog.ctaSearch')}
             </Link>
             <Link to="/simulador-raca" className="btn-secondary">
-              Simulador de raça
+              {t('blog.ctaSimulator')}
             </Link>
           </div>
         </aside>
@@ -231,7 +250,7 @@ export function BlogPostPage() {
         {related.length > 0 && (
           <section aria-labelledby="related-title" className="mt-12">
             <h2 id="related-title" className="eyebrow mb-4">
-              ◆ Artigos relacionados
+              {t('blog.relatedTitle')}
             </h2>
             <ul className="grid gap-4 sm:grid-cols-3">
               {related.map((item) => (
@@ -241,13 +260,13 @@ export function BlogPostPage() {
                     className="card card-hover block h-full p-4 no-underline"
                   >
                     <span className="text-[11px] uppercase tracking-caps text-subtle">
-                      {formatBlogDate(item.date)}
+                      {formatBlogDate(item.date, locale)}
                     </span>
                     <span className="mt-2 block font-serif text-lg leading-snug text-ink">
                       {item.title}
                     </span>
                     <span className="mt-2 block text-xs text-muted">
-                      {item.readingMinutes} min de leitura
+                      {t('blog.readingTime', { minutes: item.readingMinutes })}
                     </span>
                   </Link>
                 </li>

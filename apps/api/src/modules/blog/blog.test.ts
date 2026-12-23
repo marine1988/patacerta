@@ -179,6 +179,37 @@ const FIXTURES: Array<{ filename: string; raw: string }> = [
     filename: 'invalido.md',
     raw: md({ title: 'Sem data' }, 'Nunca aparece.'),
   },
+  {
+    filename: 'lang-invalido.md',
+    raw: md({ title: 'Idioma desconhecido', date: '2026-05-02', lang: 'fr' }, 'Ignorado.'),
+  },
+  // Artigos EN vivem em `en/` — o mesmo slug pode existir nos dois idiomas.
+  {
+    filename: 'en/artigo-novo.md',
+    raw: md(
+      {
+        title: 'New article',
+        excerpt: 'The latest one.',
+        date: '2026-03-11',
+        lang: 'en',
+        author: 'Ana Silva',
+        tags: '[training, breeds]',
+      },
+      Array.from({ length: 250 }, () => 'word').join(' '),
+    ),
+  },
+  {
+    filename: 'en/en-only-post.md',
+    raw: md(
+      {
+        title: 'English only',
+        excerpt: 'Only in English.',
+        date: '2026-04-02',
+        lang: 'en',
+      },
+      'English body text only.',
+    ),
+  },
 ]
 
 let server: Server
@@ -240,7 +271,9 @@ beforeEach(async () => {
   tmpDir = path.join(rootDir, 'blog')
   fs.mkdirSync(tmpDir)
   for (const fixture of FIXTURES) {
-    fs.writeFileSync(path.join(tmpDir, fixture.filename), fixture.raw, 'utf8')
+    const target = path.join(tmpDir, fixture.filename)
+    fs.mkdirSync(path.dirname(target), { recursive: true })
+    fs.writeFileSync(target, fixture.raw, 'utf8')
   }
   process.env.BLOG_CONTENT_DIR = tmpDir
 })
@@ -315,7 +348,86 @@ describe('GET /api/blog', () => {
     process.env.BLOG_CONTENT_DIR = path.join(tmpDir, 'nao-existe')
     const { status, body } = await getJson<BlogListResponse>('/api/blog')
     expect(status).toBe(200)
-    expect(body).toEqual({ data: [], total: 0 })
+    expect(body).toEqual({ data: [], total: 0, lang: 'pt' })
+  })
+})
+
+describe('GET /api/blog — lang (pt/en)', () => {
+  it('default e ?lang=pt listam só artigos PT', async () => {
+    for (const query of ['', '?lang=pt']) {
+      const { status, body } = await getJson<
+        Omit<BlogListResponse, 'data'> & {
+          lang: string
+          data: Array<{ slug: string; lang: string }>
+        }
+      >(`/api/blog${query}`)
+      expect(status).toBe(200)
+      expect(body.lang).toBe('pt')
+      expect(body.total).toBe(2)
+      expect(body.data.map((p) => p.slug)).toEqual(['artigo-novo', 'artigo-antigo'])
+      expect(body.data.every((p) => p.lang === 'pt')).toBe(true)
+    }
+  })
+
+  it('?lang=en lista só artigos EN (da subpasta en/) por date desc', async () => {
+    const { status, body } = await getJson<
+      Omit<BlogListResponse, 'data'> & { lang: string; data: Array<{ slug: string; lang: string }> }
+    >('/api/blog?lang=en')
+    expect(status).toBe(200)
+    expect(body.lang).toBe('en')
+    expect(body.total).toBe(2)
+    expect(body.data.map((p) => p.slug)).toEqual(['en-only-post', 'artigo-novo'])
+    expect(body.data.every((p) => p.lang === 'en')).toBe(true)
+  })
+
+  it('?lang inválido → 400 INVALID_LANG (não cai noutro idioma em silêncio)', async () => {
+    const { status, body } = await getJson<{ code?: string }>('/api/blog?lang=fr')
+    expect(status).toBe(400)
+    expect(body.code).toBe('INVALID_LANG')
+    const detail = await getJson<{ code?: string }>('/api/blog/artigo-novo?lang=xx')
+    expect(detail.status).toBe(400)
+    expect(detail.body.code).toBe('INVALID_LANG')
+  })
+
+  it('detalhe só serve o idioma pedido: slug só PT → 404 em EN e vice-versa', async () => {
+    expectNotFound(await getJson('/api/blog/en-only-post'))
+    expectNotFound(await getJson('/api/blog/artigo-antigo?lang=en'))
+
+    const enOnly = (await getJson('/api/blog/en-only-post?lang=en')) as {
+      status: number
+      body: { slug: string; lang: string; translations: unknown[] }
+    }
+    expect(enOnly.status).toBe(200)
+    expect(enOnly.body.slug).toBe('en-only-post')
+    expect(enOnly.body.lang).toBe('en')
+    expect(enOnly.body.translations).toEqual([])
+  })
+
+  it('par same-slug declara a tradução no outro idioma; readingMinutes igual', async () => {
+    const pt = (await getJson('/api/blog/artigo-novo')) as {
+      status: number
+      body: { lang: string; readingMinutes: number; translations: unknown[] }
+    }
+    expect(pt.status).toBe(200)
+    expect(pt.body.lang).toBe('pt')
+    expect(pt.body.readingMinutes).toBe(2)
+    expect(pt.body.translations).toEqual([{ lang: 'en', slug: 'artigo-novo' }])
+
+    const en = (await getJson('/api/blog/artigo-novo?lang=en')) as {
+      status: number
+      body: { lang: string; readingMinutes: number; translations: unknown[] }
+    }
+    expect(en.status).toBe(200)
+    expect(en.body.lang).toBe('en')
+    expect(en.body.readingMinutes).toBe(2)
+    expect(en.body.translations).toEqual([{ lang: 'pt', slug: 'artigo-novo' }])
+  })
+
+  it('frontmatter `lang` inválido torna o post inválido (ignorado nas listas)', async () => {
+    const { body } = await getJson<BlogListResponse>('/api/blog?lang=pt')
+    const { body: en } = await getJson<BlogListResponse>('/api/blog?lang=en')
+    const slugs = [...body.data.map((p) => p.slug), ...en.data.map((p) => p.slug)]
+    expect(slugs).not.toContain('lang-invalido')
   })
 })
 

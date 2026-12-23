@@ -186,6 +186,8 @@ async function fetchSponsoredByBreed(
 
 export const matchBreeds = asyncHandler(async (req, res) => {
   const input = req.body as BreedMatchInput
+  // `?lang=en` devolve os highlights em inglês; default PT.
+  const lang: 'pt' | 'en' = req.query.lang === 'en' ? 'en' : 'pt'
 
   const breeds = await cacheGetOrSet<CachedBreed[]>(
     BREEDS_CACHE_KEY,
@@ -219,7 +221,7 @@ export const matchBreeds = asyncHandler(async (req, res) => {
       coldTolerance: breed.coldTolerance,
       heatTolerance: breed.heatTolerance,
     }
-    const outcome = scoreBreed(breedForMatch, input)
+    const outcome = scoreBreed(breedForMatch, input, lang)
     return { breed, ...outcome }
   })
 
@@ -239,22 +241,41 @@ export const matchBreeds = asyncHandler(async (req, res) => {
     let highlights = [...s.positives.slice(0, 2), ...s.negatives.slice(0, 1)].slice(0, 3)
     if (highlights.length === 0) {
       const fb: string[] = []
-      const energyTxt =
-        s.breed.energyLevel >= 4
-          ? 'muito enérgica'
-          : s.breed.energyLevel <= 2
-            ? 'tranquila'
-            : 'de energia equilibrada'
-      const sizeTxt =
-        s.breed.size === 'small'
-          ? 'pequena'
-          : s.breed.size === 'large' || s.breed.size === 'giant'
-            ? 'de grande porte'
-            : 'de porte médio'
-      fb.push(`Raça ${sizeTxt} e ${energyTxt}.`)
-      if (s.breed.apartmentFriendly) fb.push('Adapta-se bem a viver em apartamento.')
-      if (s.breed.noviceFriendly) fb.push('Boa opção para quem nunca teve cão.')
-      if (s.breed.hypoallergenic) fb.push('Considerada hipoalergénica.')
+      if (lang === 'en') {
+        const energyTxt =
+          s.breed.energyLevel >= 4
+            ? 'a very high energy level'
+            : s.breed.energyLevel <= 2
+              ? 'a calm temperament'
+              : 'a balanced energy level'
+        const sizeTxt =
+          s.breed.size === 'small'
+            ? 'small'
+            : s.breed.size === 'large' || s.breed.size === 'giant'
+              ? 'large'
+              : 'medium-sized'
+        fb.push(`A ${sizeTxt} breed with ${energyTxt}.`)
+        if (s.breed.apartmentFriendly) fb.push('Adapts well to flat living.')
+        if (s.breed.noviceFriendly) fb.push('A good option for first-time dog owners.')
+        if (s.breed.hypoallergenic) fb.push('Considered hypoallergenic.')
+      } else {
+        const energyTxt =
+          s.breed.energyLevel >= 4
+            ? 'muito enérgica'
+            : s.breed.energyLevel <= 2
+              ? 'tranquila'
+              : 'de energia equilibrada'
+        const sizeTxt =
+          s.breed.size === 'small'
+            ? 'pequena'
+            : s.breed.size === 'large' || s.breed.size === 'giant'
+              ? 'de grande porte'
+              : 'de porte médio'
+        fb.push(`Raça ${sizeTxt} e ${energyTxt}.`)
+        if (s.breed.apartmentFriendly) fb.push('Adapta-se bem a viver em apartamento.')
+        if (s.breed.noviceFriendly) fb.push('Boa opção para quem nunca teve cão.')
+        if (s.breed.hypoallergenic) fb.push('Considerada hipoalergénica.')
+      }
       highlights = fb.slice(0, 3)
     }
     return {

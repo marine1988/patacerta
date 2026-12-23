@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { SITE_NAME, DEFAULT_OG_IMAGE, absoluteUrl, canonicalUrlFromPath } from '../lib/seo'
-import { localizePath, OG_LOCALE, type Locale } from '../i18n/routes'
+import { HTML_LANG, localizePath, OG_LOCALE, type Locale } from '../i18n/routes'
 import { useLocale } from '../i18n/LocaleContext'
 
 /**
@@ -18,7 +18,16 @@ import { useLocale } from '../i18n/LocaleContext'
  * i18n: `canonicalPath` é um path canónico independente do idioma (ex.:
  * `/pesquisar`); o canonical/og:url saem no locale actual e os `<link
  * rel="alternate" hreflang>` cobrem pt-PT, en e x-default (→ PT).
+ * `alternatePaths` permite controlar os alternates: `'self'` emite apenas o
+ * hreflang do próprio idioma (artigos de blog sem par traduzido) e um objecto
+ * `{ pt, en, xDefault }` declara explicitamente os pares existentes.
  */
+export interface PageMetaAlternates {
+  pt?: string
+  en?: string
+  xDefault?: string
+}
+
 export interface PageMetaOptions {
   title: string
   description?: string
@@ -27,6 +36,8 @@ export interface PageMetaOptions {
   type?: string
   noIndex?: boolean
   jsonLd?: object | object[]
+  /** Alternates hreflang: default = par PT/EN derivado do canonicalPath. */
+  alternatePaths?: PageMetaAlternates | 'self'
 }
 
 function ensureMetaByName(name: string): HTMLMetaElement {
@@ -62,20 +73,6 @@ function ensureCanonical(): HTMLLinkElement {
   return el
 }
 
-function ensureAlternate(hreflang: string): HTMLLinkElement {
-  let el = document.head.querySelector<HTMLLinkElement>(
-    `link[rel="alternate"][hreflang="${hreflang}"]`,
-  )
-  if (!el) {
-    el = document.createElement('link')
-    el.setAttribute('rel', 'alternate')
-    el.setAttribute('hreflang', hreflang)
-    el.setAttribute('data-managed', 'patacerta')
-    document.head.appendChild(el)
-  }
-  return el
-}
-
 function ensureJsonLdScript(): HTMLScriptElement {
   let el = document.head.querySelector<HTMLScriptElement>(
     'script[type="application/ld+json"][data-managed="patacerta-page"]',
@@ -89,13 +86,55 @@ function ensureJsonLdScript(): HTMLScriptElement {
   return el
 }
 
+interface ManagedAlternate {
+  hreflang: string
+  href: string
+}
+
+const MANAGED_ALTERNATES_SELECTOR = 'link[rel="alternate"][data-managed="patacerta"]'
+
+function readManagedAlternates(): ManagedAlternate[] {
+  return Array.from(
+    document.head.querySelectorAll<HTMLLinkElement>(MANAGED_ALTERNATES_SELECTOR),
+  ).map((el) => ({
+    hreflang: el.getAttribute('hreflang') ?? '',
+    href: el.getAttribute('href') ?? '',
+  }))
+}
+
+/** Substitui os alternates geridos pelo hook por exactamente `desired`. */
+function writeManagedAlternates(desired: ManagedAlternate[]): void {
+  for (const el of Array.from(
+    document.head.querySelectorAll<HTMLLinkElement>(MANAGED_ALTERNATES_SELECTOR),
+  )) {
+    el.remove()
+  }
+  for (const alt of desired) {
+    const el = document.createElement('link')
+    el.setAttribute('rel', 'alternate')
+    el.setAttribute('hreflang', alt.hreflang)
+    el.setAttribute('href', alt.href)
+    el.setAttribute('data-managed', 'patacerta')
+    document.head.appendChild(el)
+  }
+}
+
 function withSiteSuffix(title: string): string {
   if (title.includes(SITE_NAME)) return title
   return `${title} — ${SITE_NAME}`
 }
 
 export function usePageMeta(options: PageMetaOptions): void {
-  const { title, description, canonicalPath, imageUrl, type = 'website', noIndex, jsonLd } = options
+  const {
+    title,
+    description,
+    canonicalPath,
+    imageUrl,
+    type = 'website',
+    noIndex,
+    jsonLd,
+    alternatePaths,
+  } = options
   const { locale } = useLocale()
 
   // Guardar referências estáveis para os elementos geridos
@@ -113,9 +152,6 @@ export function usePageMeta(options: PageMetaOptions): void {
     twitterDescription?: HTMLMetaElement
     twitterImage?: HTMLMetaElement
     canonical?: HTMLLinkElement
-    alternatePt?: HTMLLinkElement
-    alternateEn?: HTMLLinkElement
-    alternateDefault?: HTMLLinkElement
     jsonLd?: HTMLScriptElement
   } | null>(null)
 
@@ -129,6 +165,29 @@ export function usePageMeta(options: PageMetaOptions): void {
     const enUrl = alternateFor('en')
     const finalCanonical =
       locale === 'en' ? enUrl : canonicalUrlFromPath(localizePath(basePath, locale))
+
+    let desiredAlternates: ManagedAlternate[]
+    if (alternatePaths === 'self') {
+      desiredAlternates = [{ hreflang: HTML_LANG[locale], href: finalCanonical }]
+    } else if (alternatePaths) {
+      desiredAlternates = []
+      if (alternatePaths.pt) {
+        desiredAlternates.push({ hreflang: 'pt-PT', href: absoluteUrl(alternatePaths.pt) })
+      }
+      if (alternatePaths.en) {
+        desiredAlternates.push({ hreflang: 'en', href: absoluteUrl(alternatePaths.en) })
+      }
+      const xDefault = alternatePaths.xDefault ?? alternatePaths.pt ?? alternatePaths.en
+      if (xDefault) {
+        desiredAlternates.push({ hreflang: 'x-default', href: absoluteUrl(xDefault) })
+      }
+    } else {
+      desiredAlternates = [
+        { hreflang: 'pt-PT', href: ptUrl },
+        { hreflang: 'en', href: enUrl },
+        { hreflang: 'x-default', href: ptUrl },
+      ]
+    }
 
     const previousTitle = document.title
 
@@ -148,9 +207,6 @@ export function usePageMeta(options: PageMetaOptions): void {
         twitterDescription: ensureMetaByName('twitter:description'),
         twitterImage: ensureMetaByName('twitter:image'),
         canonical: ensureCanonical(),
-        alternatePt: ensureAlternate('pt-PT'),
-        alternateEn: ensureAlternate('en'),
-        alternateDefault: ensureAlternate('x-default'),
         jsonLd: ensureJsonLdScript(),
       }
     }
@@ -173,9 +229,7 @@ export function usePageMeta(options: PageMetaOptions): void {
       twitterDescription: el.twitterDescription!.getAttribute('content'),
       twitterImage: el.twitterImage!.getAttribute('content'),
       canonical: el.canonical!.getAttribute('href'),
-      alternatePt: el.alternatePt!.getAttribute('href'),
-      alternateEn: el.alternateEn!.getAttribute('href'),
-      alternateDefault: el.alternateDefault!.getAttribute('href'),
+      alternates: readManagedAlternates(),
       jsonLd: el.jsonLd!.textContent,
     }
 
@@ -207,11 +261,9 @@ export function usePageMeta(options: PageMetaOptions): void {
     }
     el.twitterImage!.setAttribute('content', finalImage)
 
-    // Canonical + alternates de idioma (x-default → PT)
+    // Canonical + alternates de idioma (default: x-default → PT)
     el.canonical!.setAttribute('href', finalCanonical)
-    el.alternatePt!.setAttribute('href', ptUrl)
-    el.alternateEn!.setAttribute('href', enUrl)
-    el.alternateDefault!.setAttribute('href', ptUrl)
+    writeManagedAlternates(desiredAlternates)
 
     // JSON-LD
     // O `textContent` é escrito mesmo quando `jsonLd` é undefined: um script
@@ -246,10 +298,8 @@ export function usePageMeta(options: PageMetaOptions): void {
       restoreAttr(el.twitterDescription, 'content', prev.twitterDescription)
       el.twitterImage!.setAttribute('content', prev.twitterImage ?? '')
       restoreAttr(el.canonical, 'href', prev.canonical)
-      restoreAttr(el.alternatePt, 'href', prev.alternatePt)
-      restoreAttr(el.alternateEn, 'href', prev.alternateEn)
-      restoreAttr(el.alternateDefault, 'href', prev.alternateDefault)
+      writeManagedAlternates(prev.alternates)
       el.jsonLd!.textContent = prev.jsonLd ?? ''
     }
-  }, [title, description, canonicalPath, imageUrl, type, noIndex, jsonLd, locale])
+  }, [title, description, canonicalPath, imageUrl, type, noIndex, jsonLd, locale, alternatePaths])
 }

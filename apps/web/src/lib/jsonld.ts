@@ -163,10 +163,11 @@ export interface FaqItem {
   answer: string
 }
 
-export function faqPageJsonLd(items: FaqItem[]) {
+export function faqPageJsonLd(items: FaqItem[], inLanguage: string = 'pt-PT') {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
+    inLanguage,
     mainEntity: items.map((item) => ({
       '@type': 'Question',
       name: item.question,
@@ -271,6 +272,8 @@ export interface BlogCollectionJsonLdInput {
   name: string
   description: string
   posts: Array<{ path: string; name: string; datePublished: string; author?: string }>
+  /** Idioma da página (ex.: 'pt-PT' ou 'en'). */
+  inLanguage?: string
 }
 
 export function blogJsonLd(input: BlogCollectionJsonLdInput) {
@@ -282,7 +285,7 @@ export function blogJsonLd(input: BlogCollectionJsonLdInput) {
     name: input.name,
     description: input.description,
     url,
-    inLanguage: 'pt-PT',
+    inLanguage: input.inLanguage ?? 'pt-PT',
     blogPost: input.posts.map((post) => ({
       '@type': 'BlogPosting',
       headline: post.name,
@@ -305,6 +308,8 @@ export interface BlogPostingJsonLdInput {
   author: string
   image?: string | null
   tags?: string[]
+  /** Idioma da página (ex.: 'pt-PT' ou 'en'). */
+  inLanguage?: string
 }
 
 /** "Equipa PataCerta" é a redacção (Organization); nomes próprios são Person. */
@@ -327,7 +332,7 @@ export function blogPostingJsonLd(input: BlogPostingJsonLdInput) {
     description: input.description,
     datePublished: input.datePublished,
     dateModified: input.dateModified ?? input.datePublished,
-    inLanguage: 'pt-PT',
+    inLanguage: input.inLanguage ?? 'pt-PT',
     author: authorNode(input.author),
     publisher: {
       '@type': 'Organization',
@@ -352,6 +357,8 @@ export function webApplicationJsonLd(input: {
   name: string
   description: string
   applicationCategory?: string
+  /** Idioma da página (ex.: 'pt-PT' ou 'en'). */
+  inLanguage?: string
 }) {
   const url = absoluteUrl(input.path)
   return {
@@ -363,7 +370,7 @@ export function webApplicationJsonLd(input: {
     url,
     applicationCategory: input.applicationCategory ?? 'LifestyleApplication',
     operatingSystem: 'Any',
-    inLanguage: 'pt-PT',
+    inLanguage: input.inLanguage ?? 'pt-PT',
     offers: {
       '@type': 'Offer',
       price: '0',

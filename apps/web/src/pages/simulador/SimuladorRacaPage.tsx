@@ -10,9 +10,17 @@
 // ainda não existe). Em vez disso, o CTA final aponta para
 // /pesquisar?tipo=criadores onde o utilizador pode filtrar por
 // distrito/espécie.
+//
+// i18n: toda a copy vem do dicionário (`t`), incluindo perguntas e opções;
+// os highlights vêm da API em PT/EN via `?lang=` (o resultado só tem PT/EN
+// para mensagens internas). `Breed.namePt` e `Breed.summaryPt` são dados da
+// BD: o nome mantém-se em ambos os idiomas; o `summaryPt` (só PT) é OMITIDO
+// em EN — nunca se inventa tradução no cliente (decisão em docs/I18N.md).
 
 import { useState } from 'react'
 import { Link } from '../../i18n/LocalizedLink'
+import { useLocale } from '../../i18n/LocaleContext'
+import { HTML_LANG } from '../../i18n/routes'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type { BreedMatchInput, BreedMatchResponse } from '@patacerta/shared'
 import { api } from '../../lib/api'
@@ -31,143 +39,138 @@ import { SponsoredBreedersStrip } from '../../components/shared/SponsoredBreeder
 // ─── Definição das perguntas ──────────────────────────────────────
 //
 // Mantemos isto declarativo para facilitar afinação editorial sem
-// tocar na estrutura do componente.
+// tocar na estrutura do componente. Os textos vivem no dicionário
+// (`sim.q.<campo>.*`, `sim.o.<campo>.<valor>`, `sim.h.<campo>.<valor>`).
 
 interface QuizOption {
   value: string
-  label: string
-  hint?: string
+  labelKey: string
+  hintKey?: string
 }
 
 interface QuizStep {
   field: keyof BreedMatchInput
-  title: string
-  subtitle?: string
+  titleKey: string
+  subtitleKey?: string
   options: QuizOption[]
 }
 
 const STEPS: QuizStep[] = [
   {
     field: 'housing',
-    title: 'Onde mora?',
-    subtitle: 'O espaço disponível pesa muito na escolha da raça.',
+    titleKey: 'sim.q.housing.title',
+    subtitleKey: 'sim.q.housing.subtitle',
     options: [
-      { value: 'apartment_small', label: 'Apartamento pequeno (T0/T1)' },
-      { value: 'apartment_large', label: 'Apartamento grande (T2+)' },
-      { value: 'house_no_garden', label: 'Casa sem jardim' },
-      { value: 'house_garden', label: 'Casa com jardim' },
-      { value: 'rural', label: 'Quinta ou zona rural' },
+      { value: 'apartment_small', labelKey: 'sim.o.housing.apartment_small' },
+      { value: 'apartment_large', labelKey: 'sim.o.housing.apartment_large' },
+      { value: 'house_no_garden', labelKey: 'sim.o.housing.house_no_garden' },
+      { value: 'house_garden', labelKey: 'sim.o.housing.house_garden' },
+      { value: 'rural', labelKey: 'sim.o.housing.rural' },
     ],
   },
   {
     field: 'activity',
-    title: 'Qual é o seu nível de actividade?',
-    subtitle: 'Quanto exercício consegue fazer com o cão por dia?',
+    titleKey: 'sim.q.activity.title',
+    subtitleKey: 'sim.q.activity.subtitle',
     options: [
-      { value: 'low', label: 'Baixo', hint: 'Passeios curtos, vida tranquila' },
-      { value: 'medium', label: 'Médio', hint: 'Caminhadas diárias de 30–60 min' },
-      { value: 'high', label: 'Alto', hint: 'Corro ou pedalo várias vezes por semana' },
-      { value: 'athlete', label: 'Atleta', hint: 'Treino intenso quase todos os dias' },
+      { value: 'low', labelKey: 'sim.o.activity.low', hintKey: 'sim.h.activity.low' },
+      { value: 'medium', labelKey: 'sim.o.activity.medium', hintKey: 'sim.h.activity.medium' },
+      { value: 'high', labelKey: 'sim.o.activity.high', hintKey: 'sim.h.activity.high' },
+      { value: 'athlete', labelKey: 'sim.o.activity.athlete', hintKey: 'sim.h.activity.athlete' },
     ],
   },
   {
     field: 'timeAlone',
-    title: 'Quanto tempo o cão fica sozinho em casa?',
+    titleKey: 'sim.q.timeAlone.title',
     options: [
-      { value: 'rarely', label: 'Quase nunca' },
-      { value: 'few_hours', label: 'Algumas horas' },
-      { value: 'half_day', label: 'Metade do dia' },
-      { value: 'full_day', label: 'O dia todo' },
+      { value: 'rarely', labelKey: 'sim.o.timeAlone.rarely' },
+      { value: 'few_hours', labelKey: 'sim.o.timeAlone.few_hours' },
+      { value: 'half_day', labelKey: 'sim.o.timeAlone.half_day' },
+      { value: 'full_day', labelKey: 'sim.o.timeAlone.full_day' },
     ],
   },
   {
     field: 'experience',
-    title: 'Já teve cão antes?',
+    titleKey: 'sim.q.experience.title',
     options: [
-      { value: 'novice', label: 'É o meu primeiro cão' },
-      { value: 'some', label: 'Já tive cão, mas há algum tempo' },
-      { value: 'experienced', label: 'Sim, tenho bastante experiência' },
+      { value: 'novice', labelKey: 'sim.o.experience.novice' },
+      { value: 'some', labelKey: 'sim.o.experience.some' },
+      { value: 'experienced', labelKey: 'sim.o.experience.experienced' },
     ],
   },
   {
     field: 'household',
-    title: 'Como é o agregado familiar?',
+    titleKey: 'sim.q.household.title',
     options: [
-      { value: 'single', label: 'Vivo sozinho/a' },
-      { value: 'couple', label: 'Casal sem crianças' },
-      { value: 'kids_small', label: 'Crianças pequenas (até 10 anos)' },
-      { value: 'kids_teen', label: 'Adolescentes' },
-      { value: 'elders', label: 'Pessoas idosas em casa' },
+      { value: 'single', labelKey: 'sim.o.household.single' },
+      { value: 'couple', labelKey: 'sim.o.household.couple' },
+      { value: 'kids_small', labelKey: 'sim.o.household.kids_small' },
+      { value: 'kids_teen', labelKey: 'sim.o.household.kids_teen' },
+      { value: 'elders', labelKey: 'sim.o.household.elders' },
     ],
   },
   {
     field: 'otherDogs',
-    title: 'Tem outros cães em casa?',
+    titleKey: 'sim.q.otherDogs.title',
     options: [
-      { value: 'none', label: 'Nenhum' },
-      { value: 'one', label: 'Um' },
-      { value: 'multiple', label: 'Mais do que um' },
+      { value: 'none', labelKey: 'sim.o.otherDogs.none' },
+      { value: 'one', labelKey: 'sim.o.otherDogs.one' },
+      { value: 'multiple', labelKey: 'sim.o.otherDogs.multiple' },
     ],
   },
   {
     field: 'allergies',
-    title: 'Há alergias a pêlo de cão na família?',
+    titleKey: 'sim.q.allergies.title',
     options: [
-      { value: 'none', label: 'Nenhuma' },
-      { value: 'mild', label: 'Ligeiras' },
-      { value: 'severe', label: 'Sérias — preciso de uma raça hipoalergénica' },
+      { value: 'none', labelKey: 'sim.o.allergies.none' },
+      { value: 'mild', labelKey: 'sim.o.allergies.mild' },
+      { value: 'severe', labelKey: 'sim.o.allergies.severe' },
     ],
   },
   {
     field: 'grooming',
-    title: 'Quanto tempo está disposto a dedicar à pelagem?',
+    titleKey: 'sim.q.grooming.title',
     options: [
-      { value: 'minimal', label: 'O mínimo possível' },
-      { value: 'moderate', label: 'Escovar 1–2 vezes por semana' },
-      { value: 'happy_to_groom', label: 'Adoro tratar do pêlo, sem problema' },
+      { value: 'minimal', labelKey: 'sim.o.grooming.minimal' },
+      { value: 'moderate', labelKey: 'sim.o.grooming.moderate' },
+      { value: 'happy_to_groom', labelKey: 'sim.o.grooming.happy_to_groom' },
     ],
   },
   {
     field: 'noiseTolerance',
-    title: 'Tolerância a latidos?',
-    subtitle: 'Vizinhos próximos? Bebés a dormir?',
+    titleKey: 'sim.q.noiseTolerance.title',
+    subtitleKey: 'sim.q.noiseTolerance.subtitle',
     options: [
-      { value: 'quiet', label: 'Preciso de um cão sossegado' },
-      { value: 'medium', label: 'Tolero alguns latidos' },
-      { value: 'no_problem', label: 'Não me incomoda' },
+      { value: 'quiet', labelKey: 'sim.o.noiseTolerance.quiet' },
+      { value: 'medium', labelKey: 'sim.o.noiseTolerance.medium' },
+      { value: 'no_problem', labelKey: 'sim.o.noiseTolerance.no_problem' },
     ],
   },
   {
     field: 'climate',
-    title: 'Em que clima vive?',
+    titleKey: 'sim.q.climate.title',
     options: [
-      { value: 'hot', label: 'Quente (Algarve, Alentejo interior)' },
-      { value: 'mild', label: 'Ameno (litoral, Lisboa, Porto)' },
-      { value: 'cold', label: 'Fresco/frio (interior norte, serras)' },
+      { value: 'hot', labelKey: 'sim.o.climate.hot' },
+      { value: 'mild', labelKey: 'sim.o.climate.mild' },
+      { value: 'cold', labelKey: 'sim.o.climate.cold' },
     ],
   },
   {
     field: 'sizePreference',
-    title: 'Tem preferência de tamanho?',
+    titleKey: 'sim.q.sizePreference.title',
     options: [
-      { value: 'any', label: 'Sem preferência' },
-      { value: 'small', label: 'Pequeno' },
-      { value: 'medium', label: 'Médio' },
-      { value: 'large', label: 'Grande' },
+      { value: 'any', labelKey: 'sim.o.sizePreference.any' },
+      { value: 'small', labelKey: 'sim.o.sizePreference.small' },
+      { value: 'medium', labelKey: 'sim.o.sizePreference.medium' },
+      { value: 'large', labelKey: 'sim.o.sizePreference.large' },
     ],
   },
 ]
 
 // ─── Helpers ──────────────────────────────────────────────────────
 
-const SIZE_LABEL: Record<string, string> = {
-  small: 'Pequeno',
-  medium: 'Médio',
-  large: 'Grande',
-  giant: 'Gigante',
-}
-
 function ScoreBadge({ score }: { score: number }) {
+  const { t } = useLocale()
   // Cor por faixa — não exageramos, mantemos paleta editorial
   const tone =
     score >= 85
@@ -179,7 +182,7 @@ function ScoreBadge({ score }: { score: number }) {
     <span
       className={`inline-flex items-center justify-center rounded-full px-3 py-1 text-sm font-semibold ${tone}`}
     >
-      {score}% compatível
+      {t('sim.compatible', { score })}
     </span>
   )
 }
@@ -204,22 +207,23 @@ function BreedImage({
 // ─── Página ───────────────────────────────────────────────────────
 
 export function SimuladorRacaPage() {
+  const { locale, t, localizePath } = useLocale()
+
   const breadcrumbs: BreadcrumbItem[] = [
-    { name: 'Início', path: '/' },
-    { name: 'Simulador de Raça', path: '/simulador-raca' },
+    { name: t('sim.breadcrumbHome'), path: '/' },
+    { name: t('sim.breadcrumbSimulator'), path: '/simulador-raca' },
   ]
   usePageMeta({
-    title: 'Simulador de Raça — Encontrar o cão ideal',
-    description:
-      'Questionário curto que sugere as raças de cão mais adequadas ao seu estilo de vida: energia, espaço, tempo disponível e experiência com cães. Recomendações personalizadas em segundos.',
+    title: t('sim.metaTitle'),
+    description: t('sim.metaDescription'),
     canonicalPath: '/simulador-raca',
     jsonLd: [
       webApplicationJsonLd({
-        path: '/simulador-raca',
-        name: 'Simulador de Raça PataCerta',
-        description:
-          'Ferramenta gratuita que recomenda raças de cão compatíveis com o estilo de vida de cada pessoa, com base em 11 perguntas sobre habitação, actividade, agregado familiar e preferências.',
+        path: localizePath('/simulador-raca'),
+        name: t('sim.jsonLdName'),
+        description: t('sim.jsonLdDescription'),
         applicationCategory: 'LifestyleApplication',
+        inLanguage: HTML_LANG[locale],
       }),
       breadcrumbListJsonLd(breadcrumbs),
     ],
@@ -230,7 +234,9 @@ export function SimuladorRacaPage() {
 
   const mutation = useMutation({
     mutationFn: async (input: BreedMatchInput) => {
-      const res = await api.post<BreedMatchResponse>('/breed-matcher/match', input)
+      const res = await api.post<BreedMatchResponse>('/breed-matcher/match', input, {
+        params: { lang: locale },
+      })
       return res.data
     },
   })
@@ -270,21 +276,15 @@ export function SimuladorRacaPage() {
       <div className="mx-auto max-w-[60rem] px-6 py-12 lg:px-8">
         <header className="mb-10 text-center">
           <p className="text-[11px] font-medium uppercase tracking-caps text-caramel-500">
-            Resultado do simulador
+            {t('sim.resultsEyebrow')}
           </p>
-          <h1 className="mt-2 font-serif text-3xl text-ink md:text-4xl">
-            As raças mais compatíveis consigo
-          </h1>
-          <p className="mt-3 text-muted">
-            Com base nas suas respostas, estas são as raças que melhor se adaptam ao seu perfil.
-          </p>
+          <h1 className="mt-2 font-serif text-3xl text-ink md:text-4xl">{t('sim.resultsTitle')}</h1>
+          <p className="mt-3 text-muted">{t('sim.resultsIntro')}</p>
         </header>
 
         {results.length === 0 ? (
           <Card>
-            <p className="text-center text-muted">
-              Não encontrámos raças compatíveis com este perfil. Experimente ajustar as respostas.
-            </p>
+            <p className="text-center text-muted">{t('sim.resultsEmpty')}</p>
           </Card>
         ) : (
           <div className="flex flex-col gap-6">
@@ -302,20 +302,26 @@ export function SimuladorRacaPage() {
                       <span className="font-serif text-2xl text-caramel-500">#{idx + 1}</span>
                       <h2 className="font-serif text-xl text-ink">{r.breed.namePt}</h2>
                     </div>
-                    <p className="mt-2 text-sm text-muted">{r.breed.summaryPt}</p>
+                    {/* `summaryPt` só existe em PT (dado da BD) — omitido em EN. */}
+                    {locale === 'pt' && r.breed.summaryPt && (
+                      <p className="mt-2 text-sm text-muted">{r.breed.summaryPt}</p>
+                    )}
 
                     <div className="mt-4 flex flex-wrap gap-2">
-                      <Badge>{SIZE_LABEL[r.breed.size] ?? r.breed.size}</Badge>
+                      <Badge>{t(`sim.size.${r.breed.size}`)}</Badge>
                       <Badge>
                         {r.breed.weightMinKg}–{r.breed.weightMaxKg} kg
                       </Badge>
                       <Badge>
-                        {r.breed.lifespanMinYrs}–{r.breed.lifespanMaxYrs} anos
+                        {t('sim.years', {
+                          min: r.breed.lifespanMinYrs,
+                          max: r.breed.lifespanMaxYrs,
+                        })}
                       </Badge>
-                      <Badge>Energia {r.breed.energyLevel}/5</Badge>
-                      {r.breed.hypoallergenic && <Badge>Hipoalergénica</Badge>}
-                      {r.breed.apartmentFriendly && <Badge>Adapta-se a apartamento</Badge>}
-                      {r.breed.noviceFriendly && <Badge>Adequada a iniciantes</Badge>}
+                      <Badge>{t('sim.energy', { level: r.breed.energyLevel })}</Badge>
+                      {r.breed.hypoallergenic && <Badge>{t('sim.hypo')}</Badge>}
+                      {r.breed.apartmentFriendly && <Badge>{t('sim.apartmentFriendly')}</Badge>}
+                      {r.breed.noviceFriendly && <Badge>{t('sim.noviceFriendly')}</Badge>}
                     </div>
 
                     {r.highlights.length > 0 && (
@@ -347,40 +353,30 @@ export function SimuladorRacaPage() {
         )}
 
         <div className="mt-10 border-t border-line pt-8">
-          <p className="eyebrow-muted mb-3">— Aviso importante</p>
+          <p className="eyebrow-muted mb-3">{t('sim.warningEyebrow')}</p>
           <div className="space-y-3 text-xs leading-relaxed text-muted">
             <p>
-              Este simulador é uma{' '}
-              <em className="not-italic font-medium text-ink">ferramenta orientativa</em>, baseada
-              em características gerais de cada raça. Os resultados representam tendências e não
-              garantem comportamento, saúde ou compatibilidade individual de qualquer cão em
-              concreto.
+              {t('sim.warning1a')}{' '}
+              <em className="not-italic font-medium text-ink">{t('sim.warning1Em')}</em>
+              {t('sim.warning1b')}
             </p>
+            <p>{t('sim.warning2')}</p>
             <p>
-              Cada cão é único — o temperamento depende de genética, socialização, treino e
-              ambiente. Antes de adquirir ou adoptar, recomendamos vivamente conhecer o animal
-              pessoalmente e consultar criadores responsáveis, associações de adopção, veterinários
-              ou treinadores qualificados.
-            </p>
-            <p>
-              A PataCerta <em className="not-italic font-medium text-ink">não se responsabiliza</em>{' '}
-              por decisões tomadas com base nos resultados deste simulador, nem por questões
-              relacionadas com saúde, comportamento ou adaptação do animal escolhido. A escolha e a
-              responsabilidade pelo cuidado do cão são sempre do tutor.
+              {t('sim.warning3a')}{' '}
+              <em className="not-italic font-medium text-ink">{t('sim.warning3Em')}</em>
+              {t('sim.warning3b')}
             </p>
           </div>
         </div>
 
         <div className="mt-10 flex flex-col items-center gap-4 border-t border-line pt-8">
-          <p className="text-center text-muted">
-            Já sabe o que procura? Encontre criadores verificados perto de si.
-          </p>
+          <p className="text-center text-muted">{t('sim.resultsCta')}</p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Link to="/pesquisar" className="btn-primary">
-              Ver criadores na PataCerta
+              {t('sim.resultsCtaSearch')}
             </Link>
             <button onClick={handleRestart} className="btn-secondary">
-              Refazer simulador
+              {t('sim.resultsCtaRestart')}
             </button>
           </div>
         </div>
@@ -393,7 +389,7 @@ export function SimuladorRacaPage() {
     return (
       <div className="mx-auto flex min-h-[60vh] max-w-[40rem] flex-col items-center justify-center gap-4 px-6">
         <Spinner size="lg" />
-        <p className="text-muted">A calcular as raças mais compatíveis…</p>
+        <p className="text-muted">{t('sim.loading')}</p>
       </div>
     )
   }
@@ -402,10 +398,10 @@ export function SimuladorRacaPage() {
   if (mutation.isError) {
     return (
       <div className="mx-auto max-w-[40rem] px-6 py-16 text-center">
-        <h1 className="font-serif text-2xl text-ink">Algo correu mal</h1>
-        <p className="mt-3 text-muted">Não foi possível calcular o resultado. Tente novamente.</p>
+        <h1 className="font-serif text-2xl text-ink">{t('sim.errorTitle')}</h1>
+        <p className="mt-3 text-muted">{t('sim.errorBody')}</p>
         <div className="mt-6">
-          <Button onClick={handleRestart}>Tentar novamente</Button>
+          <Button onClick={handleRestart}>{t('sim.errorRetry')}</Button>
         </div>
       </div>
     )
@@ -425,16 +421,16 @@ export function SimuladorRacaPage() {
           />
           <div className="absolute inset-0 -z-10 bg-gradient-to-b from-bg/35 via-bg/85 to-bg" />
           <p className="text-[11px] font-medium uppercase tracking-caps text-caramel-500">
-            Simulador de raça
+            {t('sim.eyebrow')}
           </p>
           <h1 className="mt-2 font-serif text-xl leading-tight text-ink sm:text-2xl md:text-3xl">
-            Encontre o cão ideal para si
+            {t('sim.title')}
           </h1>
           <p className="mt-2 text-sm text-muted sm:mt-3 sm:text-base">
-            Responda a {totalSteps} perguntas curtas. Demora menos de 2 minutos.
+            {t('sim.intro', { count: totalSteps })}
           </p>
           <p className="mt-2 text-xs leading-relaxed text-muted sm:mt-3">
-            Ferramenta orientativa — os resultados são sugestões, não recomendações profissionais.
+            {t('sim.disclaimerShort')}
           </p>
         </header>
 
@@ -442,9 +438,7 @@ export function SimuladorRacaPage() {
           {/* Barra de progresso */}
           <div className="mb-4 sm:mb-6 md:mb-8">
             <div className="flex items-center justify-between text-xs text-muted">
-              <span>
-                Pergunta {stepIndex + 1} de {totalSteps}
-              </span>
+              <span>{t('sim.progress', { current: stepIndex + 1, total: totalSteps })}</span>
               <span>{progress}%</span>
             </div>
             <div className="mt-2 h-1 w-full overflow-hidden bg-line">
@@ -461,10 +455,10 @@ export function SimuladorRacaPage() {
                 id={`quiz-q-${stepIndex}`}
                 className="font-serif text-lg leading-tight text-ink sm:text-xl md:text-2xl"
               >
-                {currentStep.title}
+                {t(currentStep.titleKey)}
               </h2>
-              {currentStep.subtitle && (
-                <p className="mt-2 text-sm text-muted">{currentStep.subtitle}</p>
+              {currentStep.subtitleKey && (
+                <p className="mt-2 text-sm text-muted">{t(currentStep.subtitleKey)}</p>
               )}
 
               {/* role="radiogroup" + role="radio" + aria-checked daoa a
@@ -517,8 +511,8 @@ export function SimuladorRacaPage() {
                           : 'border-line hover:border-caramel-500'
                       }`}
                     >
-                      <span className="text-sm font-medium text-ink">{opt.label}</span>
-                      {opt.hint && <span className="text-xs text-muted">{opt.hint}</span>}
+                      <span className="text-sm font-medium text-ink">{t(opt.labelKey)}</span>
+                      {opt.hintKey && <span className="text-xs text-muted">{t(opt.hintKey)}</span>}
                     </button>
                   )
                 })}
@@ -527,11 +521,7 @@ export function SimuladorRacaPage() {
               {/* Affordance: ao escolher uma opcao avancamos automaticamente.
               O utilizador pode pensar que ficou bloqueado se quiser
               mudar — clarificamos aqui (so a partir da pergunta 2). */}
-              {stepIndex > 0 && (
-                <p className="mt-4 text-xs text-subtle">
-                  Pode voltar atrás a qualquer momento para alterar uma resposta.
-                </p>
-              )}
+              {stepIndex > 0 && <p className="mt-4 text-xs text-subtle">{t('sim.backHint')}</p>}
             </div>
           </Card>
 
@@ -545,16 +535,16 @@ export function SimuladorRacaPage() {
                   ? 'border-line text-muted'
                   : 'border-line text-ink hover:border-caramel-500 hover:text-caramel-500'
               }`}
-              aria-label="Voltar à pergunta anterior"
+              aria-label={t('sim.backAria')}
             >
-              ← Voltar
+              {t('sim.back')}
             </button>
             <button
               type="button"
               onClick={handleRestart}
               className="text-[11px] font-medium uppercase tracking-caps text-muted hover:text-ink"
             >
-              Recomeçar
+              {t('sim.restart')}
             </button>
           </div>
         </div>
@@ -583,6 +573,7 @@ interface SponsorThisBreedCTAProps {
 }
 
 function SponsorThisBreedCTA({ breedId, breedNamePt }: SponsorThisBreedCTAProps) {
+  const { t } = useLocale()
   const { user } = useAuth()
 
   const { data: breeder } = useQuery<{ id: number; status: string } | null>({
@@ -604,11 +595,11 @@ function SponsorThisBreedCTA({ breedId, breedNamePt }: SponsorThisBreedCTAProps)
     <div className="mt-3 rounded-lg border border-dashed border-caramel-500/40 bg-caramel-500/10 px-4 py-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-caramel-500">
-          É criador de <strong>{breedNamePt}</strong>? Destaque o seu canil nesta raça — 10 € por 30
-          dias.
+          {t('sim.sponsorLead')} <strong>{breedNamePt}</strong>
+          {t('sim.sponsorTail')}
         </p>
         <Link to={href} className="btn-primary btn-sm">
-          Comprar destaque
+          {t('sim.sponsorButton')}
         </Link>
       </div>
     </div>

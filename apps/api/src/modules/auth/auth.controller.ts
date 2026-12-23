@@ -1,6 +1,10 @@
 import { prisma } from '../../lib/prisma.js'
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../../lib/jwt.js'
-import { sendVerificationEmail, sendPasswordResetEmail } from '../../lib/email.js'
+import {
+  sendVerificationEmail,
+  sendPasswordResetEmail,
+  normalizeEmailLocale,
+} from '../../lib/email.js'
 import { maskEmail } from '../../lib/redact.js'
 import { isHttps, getFrontendBaseUrl } from '../../lib/env.js'
 import { AppError } from '../../middleware/error-handler.js'
@@ -103,8 +107,14 @@ function skipEmailVerification(): boolean {
  */
 const DUMMY_BCRYPT_HASH = '$2a$12$CwTycUXWue0Thq9StjUM0uJ8eR8b5J9V5N3z5o6m6t8YyZb9rL3vS'
 
-function buildVerificationUrl(token: string): string {
-  return `${getFrontendBaseUrl()}/verificar-email?token=${token}`
+function buildVerificationUrl(token: string, locale: 'pt' | 'en' = 'pt'): string {
+  const path = locale === 'en' ? '/en/verify-email' : '/verificar-email'
+  return `${getFrontendBaseUrl()}${path}?token=${token}`
+}
+
+function buildResetUrl(token: string, locale: 'pt' | 'en' = 'pt'): string {
+  const path = locale === 'en' ? '/en/reset-password' : '/recuperar-palavra-passe'
+  return `${getFrontendBaseUrl()}${path}?token=${token}`
 }
 
 function generateVerificationToken(): { token: string; tokenHash: string; expiresAt: Date } {
@@ -175,6 +185,7 @@ export const register = asyncHandler(async (req, res) => {
   const data = req.body as RegisterInput
   const email = data.email.toLowerCase().trim()
   const passwordHash = await bcrypt.hash(data.password, 12)
+  const locale = data.locale === 'en' ? 'en' : 'pt'
   const skip = skipEmailVerification()
   const {
     token: verificationToken,
@@ -198,6 +209,7 @@ export const register = asyncHandler(async (req, res) => {
           // servico (SERVICE_PROVIDER).
           role: 'OWNER',
           phone: data.phone,
+          locale,
           emailVerified: skip,
           emailVerificationToken: skip ? null : verificationTokenHash,
           emailVerificationExpiresAt: skip ? null : verificationExpiresAt,
@@ -252,8 +264,8 @@ export const register = asyncHandler(async (req, res) => {
     return
   }
 
-  const verificationUrl = buildVerificationUrl(verificationToken)
-  await sendVerificationEmail(user.email, verificationUrl)
+  const verificationUrl = buildVerificationUrl(verificationToken, locale)
+  await sendVerificationEmail(user.email, verificationUrl, locale)
 
   await logAudit({
     userId: user.id,
@@ -352,6 +364,7 @@ export const login = asyncHandler(async (req, res) => {
       role: user.role,
       firstName: user.firstName,
       lastName: user.lastName,
+      locale: user.locale,
     },
     accessToken,
   })
@@ -583,8 +596,8 @@ export const resendVerification = asyncHandler(async (req, res) => {
     data: { emailVerificationToken: tokenHash, emailVerificationExpiresAt: expiresAt },
   })
 
-  const verificationUrl = buildVerificationUrl(token)
-  await sendVerificationEmail(user.email, verificationUrl)
+  const verificationUrl = buildVerificationUrl(token, normalizeEmailLocale(user.locale))
+  await sendVerificationEmail(user.email, verificationUrl, normalizeEmailLocale(user.locale))
 
   res.json({ message: 'Se o email existir e não estiver verificado, receberá um novo link.' })
 })
@@ -610,8 +623,8 @@ export const forgotPassword = asyncHandler(async (req, res) => {
   })
 
   // Send via SMTP (no-op log fallback when SMTP not configured)
-  const resetUrl = `${getFrontendBaseUrl()}/recuperar-palavra-passe?token=${token}`
-  await sendPasswordResetEmail(user.email, resetUrl)
+  const resetUrl = buildResetUrl(token, normalizeEmailLocale(user.locale))
+  await sendPasswordResetEmail(user.email, resetUrl, normalizeEmailLocale(user.locale))
 
   res.json({ message: 'Se o email existir, receberá instruções para repor a palavra-passe.' })
 })

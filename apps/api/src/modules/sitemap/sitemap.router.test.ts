@@ -454,7 +454,19 @@ describe('GET /sitemap.xml — EN + hreflang (PATA-I18N-1)', () => {
     expect(locs).toContain('https://i18n-dyn.patacerta.test/en/services/passeios-da-dora')
     expect(locs).toContain('https://i18n-dyn.patacerta.test/en/services/passeio/lisboa')
     expect(locs).toContain('https://i18n-dyn.patacerta.test/en/services/passeio/lisboa/lisboa')
-    expect(locs).toContain('https://i18n-dyn.patacerta.test/en/blog/bem-vindo-ao-blog-patacerta')
+    // Artigos só existem no idioma em que foram escritos: um post PT sem par
+    // EN não gera entrada `/en/blog/<slug>` nem alternate EN (só self).
+    expect(locs).not.toContain(
+      'https://i18n-dyn.patacerta.test/en/blog/bem-vindo-ao-blog-patacerta',
+    )
+    const postPt = xml
+      .split('<url>')
+      .find((b) =>
+        b.includes('<loc>https://i18n-dyn.patacerta.test/blog/bem-vindo-ao-blog-patacerta</loc>'),
+      )!
+    expect(postPt).toContain('hreflang="pt-PT"')
+    expect(postPt).not.toContain('hreflang="en"')
+    expect(postPt).not.toContain('hreflang="x-default"')
 
     const breederEn = xml
       .split('<url>')

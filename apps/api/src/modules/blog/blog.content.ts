@@ -16,6 +16,22 @@ import { cacheGetOrSet } from '../../lib/cache.js'
 
 export const BLOG_SLUG_RE = /^[a-z0-9-]+$/
 
+/** Idiomas do blog: artigos PT (default) e EN. */
+export type BlogLang = 'pt' | 'en'
+export const BLOG_LANGS: readonly BlogLang[] = ['pt', 'en'] as const
+export const DEFAULT_BLOG_LANG: BlogLang = 'pt'
+
+/**
+ * Interpreta o campo `lang` do frontmatter: ausente/vazio → `pt`;
+ * `pt`/`en` (case-insensitive) → valor; qualquer outro → `null` (post inválido).
+ */
+export function parseBlogLang(raw: string | undefined): BlogLang | null {
+  const value = (raw ?? '').trim().toLowerCase()
+  if (!value) return DEFAULT_BLOG_LANG
+  if (value === 'pt' || value === 'en') return value
+  return null
+}
+
 const DEFAULT_AUTHOR = 'Equipa PataCerta'
 const WORDS_PER_MINUTE = 200
 const BLOG_CACHE_TTL_MS = 60 * 1000
@@ -23,6 +39,7 @@ const MAX_EXCERPT_CHARS = 200
 
 export interface BlogPostMeta {
   slug: string
+  lang: BlogLang
   title: string
   excerpt: string
   date: string
@@ -198,6 +215,9 @@ export function parseBlogPost(filename: string, raw: string): ParsedBlogPost | n
   const date = (fm.date ?? '').trim()
   if (!isValidIsoDate(date)) return null
 
+  const lang = parseBlogLang(fm.lang)
+  if (!lang) return null
+
   const content = contentMd.trim()
   if (!content) return null
 
@@ -210,6 +230,7 @@ export function parseBlogPost(filename: string, raw: string): ParsedBlogPost | n
 
   return {
     slug,
+    lang,
     title,
     excerpt,
     date,
@@ -222,12 +243,8 @@ export function parseBlogPost(filename: string, raw: string): ParsedBlogPost | n
   }
 }
 
-/**
- * Lê todos os `.md` de um diretório, exclui drafts e inválidos, e ordena por
- * `date` descendente (empate: slug ascendente — determinístico entre
- * deploys/ambientes).
- */
-export function loadPublishedPostsFromDir(dir: string): BlogPost[] {
+/** Lê os `.md` de um diretório (não recursivo) e devolve os posts válidos. */
+function readPostsFromDir(dir: string): ParsedBlogPost[] {
   let entries: string[]
   try {
     entries = fs.readdirSync(dir)
@@ -235,7 +252,7 @@ export function loadPublishedPostsFromDir(dir: string): BlogPost[] {
     return []
   }
 
-  const posts: BlogPost[] = []
+  const posts: ParsedBlogPost[] = []
   for (const filename of entries.filter((name) => /\.md$/i.test(name)).sort()) {
     let raw: string
     try {
@@ -249,28 +266,59 @@ export function loadPublishedPostsFromDir(dir: string): BlogPost[] {
       console.warn(`[blog] post ignorado (frontmatter inválido): ${filename}`)
       continue
     }
-    if (parsed.draft) continue
-    const { draft: _draft, ...post } = parsed
+    posts.push(parsed)
+  }
+  return posts
+}
+
+/**
+ * Lê todos os posts publicados de um diretório: os `.md` na raiz (PT por
+ * omissão) e os de `en/` (artigos EN, com `lang: en` no frontmatter — a
+ * subpasta permite o mesmo `slug` nos dois idiomas para os pares hreflang).
+ * Exclui drafts e inválidos, e ordena por `date` descendente (empate: slug e
+ * idioma ascendentes — determinístico entre deploys/ambientes).
+ */
+export function loadPublishedPostsFromDir(dir: string): BlogPost[] {
+  const parsed = [...readPostsFromDir(dir), ...readPostsFromDir(path.join(dir, 'en'))]
+  const seen = new Set<string>()
+  const posts: BlogPost[] = []
+  for (const p of parsed) {
+    if (p.draft) continue
+    const key = `${p.lang}:${p.slug}`
+    if (seen.has(key)) {
+      console.warn(`[blog] slug duplicado para ${p.lang} ignorado: ${p.slug}`)
+      continue
+    }
+    seen.add(key)
+    const { draft: _draft, ...post } = p
     posts.push(post)
   }
 
-  return posts.sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug))
+  return posts.sort(
+    (a, b) =>
+      b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug) || a.lang.localeCompare(b.lang),
+  )
 }
 
 /**
  * Lista publicada (com cache TTL 60s). A chave inclui o diretório resolvido
  * para que testes/overrides com `BLOG_CONTENT_DIR` não partilhem entradas.
+ * `lang` filtra o idioma (default: todos — o router pede sempre um idioma).
  */
-export async function getPublishedPosts(): Promise<BlogPost[]> {
+export async function getPublishedPosts(lang?: BlogLang): Promise<BlogPost[]> {
   const dir = resolveBlogContentDir()
-  return cacheGetOrSet(`blog:posts:v1:${dir}`, BLOG_CACHE_TTL_MS, async () =>
+  const all = await cacheGetOrSet(`blog:posts:v1:${dir}`, BLOG_CACHE_TTL_MS, async () =>
     loadPublishedPostsFromDir(dir),
   )
+  return lang ? all.filter((post) => post.lang === lang) : all
 }
 
-export async function getPublishedPostBySlug(slug: string): Promise<BlogPost | null> {
+export async function getPublishedPostBySlug(
+  slug: string,
+  lang?: BlogLang,
+): Promise<BlogPost | null> {
   if (!BLOG_SLUG_RE.test(slug)) return null
-  const posts = await getPublishedPosts()
+  const posts = await getPublishedPosts(lang)
   return posts.find((post) => post.slug === slug) ?? null
 }
 
@@ -278,6 +326,7 @@ export async function getPublishedPostBySlug(slug: string): Promise<BlogPost | n
 export function toBlogPostMeta(post: BlogPost): BlogPostMeta {
   return {
     slug: post.slug,
+    lang: post.lang,
     title: post.title,
     excerpt: post.excerpt,
     date: post.date,

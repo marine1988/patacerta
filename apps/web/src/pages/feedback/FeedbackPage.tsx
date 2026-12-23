@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useLocalizedNavigate } from '../../i18n/LocaleContext'
+import { useLocalizedNavigate, useLocale } from '../../i18n/LocaleContext'
 import { api } from '../../lib/api'
 import { queryKeys } from '../../lib/queryKeys'
 import { useAuth } from '../../hooks/useAuth'
@@ -10,7 +10,7 @@ import { Button } from '../../components/ui/Button'
 import { Badge } from '../../components/ui/Badge'
 import { Spinner } from '../../components/ui/Spinner'
 import { extractApiError } from '../../lib/errors'
-import { formatDateShort } from '../../lib/dates'
+import { formatDateShortForLocale } from '../../lib/dates'
 
 type FeedbackCategory = 'BUG' | 'SUGESTAO' | 'MELHORIA' | 'OUTRO'
 
@@ -37,11 +37,11 @@ interface FeedbackMineResponse {
   remaining: number
 }
 
-const CATEGORY_LABELS: Record<FeedbackCategory, string> = {
-  BUG: 'Bug',
-  SUGESTAO: 'Sugestão',
-  MELHORIA: 'Melhoria',
-  OUTRO: 'Outro',
+const CATEGORY_LABEL_KEYS: Record<FeedbackCategory, string> = {
+  BUG: 'fb.cat.BUG',
+  SUGESTAO: 'fb.cat.SUGESTAO',
+  MELHORIA: 'fb.cat.MELHORIA',
+  OUTRO: 'fb.cat.OUTRO',
 }
 
 const CATEGORY_VARIANTS: Record<FeedbackCategory, 'red' | 'blue' | 'green' | 'gray'> = {
@@ -54,10 +54,11 @@ const CATEGORY_VARIANTS: Record<FeedbackCategory, 'red' | 'blue' | 'green' | 'gr
 const FEEDBACK_LIMIT = 5
 
 export function FeedbackPage() {
+  const { locale, t } = useLocale()
+
   usePageMeta({
-    title: 'Feedback & Sugestões',
-    description:
-      'Reporte problemas, sugira melhorias ou deixe uma ideia. Cada feedback é privado e ajuda-nos a melhorar o PataCerta.',
+    title: t('fb.metaTitle'),
+    description: t('fb.metaDescription'),
     canonicalPath: '/feedback',
   })
 
@@ -106,7 +107,7 @@ export function FeedbackPage() {
       setFormError('')
     },
     onError: (err: unknown) => {
-      setFormError(extractApiError(err, 'Erro ao submeter o feedback.'))
+      setFormError(extractApiError(err, t('fb.errorSubmit')))
     },
   })
 
@@ -114,11 +115,11 @@ export function FeedbackPage() {
     e.preventDefault()
     setFormError('')
     if (formTitle.trim().length < 5) {
-      setFormError('O título deve ter pelo menos 5 caracteres.')
+      setFormError(t('fb.errorTitleShort'))
       return
     }
     if (formBody.trim().length < 20) {
-      setFormError('O feedback deve ter pelo menos 20 caracteres.')
+      setFormError(t('fb.errorBodyShort'))
       return
     }
     createMutation.mutate()
@@ -128,19 +129,16 @@ export function FeedbackPage() {
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Header */}
       <div className="mb-8 text-center">
-        <h1 className="font-serif text-3xl font-bold text-ink sm:text-4xl">Feedback & Sugestões</h1>
-        <p className="mt-2 text-muted">
-          Dê a sua opinião: reporte um problema, sugira uma melhoria ou deixe uma ideia. As
-          mensagens são privadas — só o autor e a equipa as podem ler.
-        </p>
+        <h1 className="font-serif text-3xl font-bold text-ink sm:text-4xl">{t('fb.heading')}</h1>
+        <p className="mt-2 text-muted">{t('fb.intro')}</p>
       </div>
 
       {/* Not authenticated */}
       {!isAuthenticated && (
         <Card className="mx-auto max-w-md">
           <div className="p-6 text-center">
-            <p className="mb-4 text-muted">Inicie sessão para enviar o seu feedback.</p>
-            <Button onClick={() => navigate('/entrar')}>Iniciar sessão</Button>
+            <p className="mb-4 text-muted">{t('fb.loginPrompt')}</p>
+            <Button onClick={() => navigate('/entrar')}>{t('fb.loginCta')}</Button>
           </div>
         </Card>
       )}
@@ -156,8 +154,8 @@ export function FeedbackPage() {
       {isAuthenticated && !mineLoading && mineError && (
         <Card>
           <div className="p-6 text-center">
-            <p className="mb-4 text-sm text-red-700">Não foi possível carregar o seu feedback.</p>
-            <Button onClick={() => refetchMine()}>Tentar novamente</Button>
+            <p className="mb-4 text-sm text-red-700">{t('fb.loadError')}</p>
+            <Button onClick={() => refetchMine()}>{t('fb.retry')}</Button>
           </div>
         </Card>
       )}
@@ -170,9 +168,9 @@ export function FeedbackPage() {
             <Card className="mb-6">
               <form onSubmit={handleSubmit} className="space-y-4 p-4 md:p-6">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-lg font-semibold text-ink">Enviar feedback</h2>
+                  <h2 className="text-lg font-semibold text-ink">{t('fb.cardTitle')}</h2>
                   <span className="text-xs text-muted">
-                    {items.length} de {limit}
+                    {t('fb.counter', { count: items.length, limit })}
                   </span>
                 </div>
 
@@ -187,7 +185,7 @@ export function FeedbackPage() {
                     htmlFor="feedback-category"
                     className="mb-1 block text-sm font-medium text-ink"
                   >
-                    Categoria
+                    {t('fb.category')}
                   </label>
                   <select
                     id="feedback-category"
@@ -195,9 +193,9 @@ export function FeedbackPage() {
                     onChange={(e) => setFormCategory(e.target.value as FeedbackCategory)}
                     className="w-full rounded border border-line bg-bg px-3 py-2 text-ink"
                   >
-                    {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
+                    {Object.entries(CATEGORY_LABEL_KEYS).map(([value, labelKey]) => (
                       <option key={value} value={value}>
-                        {label}
+                        {t(labelKey)}
                       </option>
                     ))}
                   </select>
@@ -208,7 +206,7 @@ export function FeedbackPage() {
                     htmlFor="feedback-title"
                     className="mb-1 block text-sm font-medium text-ink"
                   >
-                    Título
+                    {t('fb.title')}
                   </label>
                   <input
                     id="feedback-title"
@@ -216,7 +214,7 @@ export function FeedbackPage() {
                     value={formTitle}
                     onChange={(e) => setFormTitle(e.target.value)}
                     maxLength={200}
-                    placeholder="Resumo do seu feedback"
+                    placeholder={t('fb.titlePlaceholder')}
                     className="w-full rounded border border-line bg-bg px-3 py-2 text-ink placeholder:text-muted"
                   />
                   <p className="mt-1 text-xs text-muted">{formTitle.length}/200</p>
@@ -227,7 +225,7 @@ export function FeedbackPage() {
                     htmlFor="feedback-body"
                     className="mb-1 block text-sm font-medium text-ink"
                   >
-                    Descrição
+                    {t('fb.description')}
                   </label>
                   <textarea
                     id="feedback-body"
@@ -235,7 +233,7 @@ export function FeedbackPage() {
                     onChange={(e) => setFormBody(e.target.value)}
                     rows={5}
                     maxLength={5000}
-                    placeholder="Explique o que gostaria de ver melhorado, corrigido ou adicionado..."
+                    placeholder={t('fb.descriptionPlaceholder')}
                     className="w-full rounded border border-line bg-bg px-3 py-2 text-ink placeholder:text-muted"
                   />
                   <p className="mt-1 text-xs text-muted">{formBody.length}/5000</p>
@@ -243,25 +241,23 @@ export function FeedbackPage() {
 
                 <div className="flex gap-3">
                   <Button type="submit" loading={createMutation.isPending}>
-                    Enviar feedback
+                    {t('fb.submit')}
                   </Button>
                 </div>
               </form>
             </Card>
           ) : (
             <Card className="mb-6">
-              <div className="p-4 text-sm text-muted">
-                Atingiu o limite de 5 feedbacks. Obrigado!
-              </div>
+              <div className="p-4 text-sm text-muted">{t('fb.limitReached')}</div>
             </Card>
           )}
 
           {/* List of my feedbacks */}
           <div className="space-y-4">
-            <h2 className="text-lg font-semibold text-ink">Os seus feedbacks</h2>
+            <h2 className="text-lg font-semibold text-ink">{t('fb.listTitle')}</h2>
             {items.length === 0 ? (
               <Card>
-                <div className="p-6 text-center text-sm text-muted">Ainda não enviou feedback.</div>
+                <div className="p-6 text-center text-sm text-muted">{t('fb.empty')}</div>
               </Card>
             ) : (
               items.map((item) => (
@@ -269,9 +265,11 @@ export function FeedbackPage() {
                   <div className="p-4 md:p-6">
                     <div className="mb-3 flex flex-wrap items-center gap-2">
                       <Badge variant={CATEGORY_VARIANTS[item.category]}>
-                        {CATEGORY_LABELS[item.category]}
+                        {t(CATEGORY_LABEL_KEYS[item.category])}
                       </Badge>
-                      <span className="text-xs text-muted">{formatDateShort(item.createdAt)}</span>
+                      <span className="text-xs text-muted">
+                        {formatDateShortForLocale(item.createdAt, locale)}
+                      </span>
                     </div>
                     <h3 className="mb-2 font-semibold text-ink">{item.title}</h3>
                     <p className="whitespace-pre-wrap text-sm text-muted">{item.body}</p>

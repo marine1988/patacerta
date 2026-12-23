@@ -73,6 +73,9 @@ model User {
   lastName                   String    @map("last_name") @db.VarChar(100)
   role                       UserRole  @default(OWNER)
   phone                      String?   @db.VarChar(20)
+  /// Preferência de idioma (PT/EN) para emails transaccionais e UI.
+  /// Valores válidos: 'pt' | 'en' (validado por Zod; default 'pt').
+  locale                     String    @default("pt") @db.VarChar(5)
   avatarUrl                  String?   @map("avatar_url") @db.VarChar(512)
   isActive                   Boolean   @default(true) @map("is_active")
   suspendedAt                DateTime? @map("suspended_at")

@@ -1,20 +1,39 @@
 import { Card } from '../../components/ui'
+import { useLocale } from '../../i18n/LocaleContext'
 import { usePageMeta } from '../../hooks/usePageMeta'
 import { breadcrumbListJsonLd } from '../../lib/jsonld'
 import { Breadcrumbs, type BreadcrumbItem } from '../../components/shared/Breadcrumbs'
+import { LegalBreadcrumbsEn, TermsEnContent } from './legalEn'
 
 export function TermsPage() {
-  const breadcrumbs: BreadcrumbItem[] = [
-    { name: 'Início', path: '/' },
-    { name: 'Termos e Condições', path: '/termos' },
-  ]
+  const { locale } = useLocale()
+  const breadcrumbs: BreadcrumbItem[] =
+    locale === 'en'
+      ? LegalBreadcrumbsEn({ label: 'Terms and Conditions', path: '/termos' })
+      : [
+          { name: 'Início', path: '/' },
+          { name: 'Termos e Condições', path: '/termos' },
+        ]
   usePageMeta({
-    title: 'Termos e Condições',
+    title: locale === 'en' ? 'Terms and Conditions' : 'Termos e Condições',
     description:
-      'Termos e condições de utilização da PataCerta — directório de criadores verificados e de serviços para cães em Portugal, com as regras de conta, conteúdo e avaliações.',
+      locale === 'en'
+        ? 'Terms and conditions of use of PataCerta — directory of verified breeders and dog services in Portugal, with the rules on accounts, content and reviews.'
+        : 'Termos e condições de utilização da PataCerta — directório de criadores verificados e de serviços para cães em Portugal, com as regras de conta, conteúdo e avaliações.',
     canonicalPath: '/termos',
     jsonLd: breadcrumbListJsonLd(breadcrumbs),
   })
+
+  if (locale === 'en') {
+    return (
+      <div className="page-container">
+        <Breadcrumbs items={breadcrumbs} className="mx-auto mb-6 max-w-3xl" />
+        <Card className="mx-auto max-w-3xl p-5 sm:p-8">
+          <TermsEnContent />
+        </Card>
+      </div>
+    )
+  }
 
   return (
     <div className="page-container">

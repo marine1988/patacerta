@@ -354,15 +354,37 @@ async function buildSitemapXml(siteUrl: string): Promise<string> {
     console.error('[sitemap] erro a ler posts do blog:', err)
   }
 
-  const blogEntries: SitemapEntry[] = blogPosts.flatMap((post) =>
-    pairedEntries(siteUrl, {
-      ptPath: `/blog/${post.slug}`,
-      enPath: `/en/blog/${post.slug}`,
-      lastmod: post.date,
-      changefreq: 'monthly',
-      priority: 0.7,
-    }),
-  )
+  // Agrupa por slug: um par same-slug PT+EN emite as duas entradas com
+  // alternates (pt-PT/en/x-default); um artigo sem par no outro idioma é
+  // emitido só no seu idioma, com alternate self.
+  const blogBySlug = new Map<string, { pt?: BlogPost; en?: BlogPost }>()
+  for (const post of blogPosts) {
+    const entry = blogBySlug.get(post.slug) ?? {}
+    entry[post.lang] = post
+    blogBySlug.set(post.slug, entry)
+  }
+  const blogEntries: SitemapEntry[] = [...blogBySlug.entries()].flatMap(([slug, pair]) => {
+    const meta = { changefreq: 'monthly' as const, priority: 0.7 }
+    if (pair.pt && pair.en) {
+      const lastmod = pair.pt.date >= pair.en.date ? pair.pt.date : pair.en.date
+      return pairedEntries(siteUrl, {
+        ptPath: `/blog/${slug}`,
+        enPath: `/en/blog/${slug}`,
+        lastmod,
+        ...meta,
+      })
+    }
+    const post = pair.pt ?? pair.en!
+    const loc = post.lang === 'en' ? `${siteUrl}/en/blog/${slug}` : `${siteUrl}/blog/${slug}`
+    return [
+      {
+        loc,
+        lastmod: post.date,
+        ...meta,
+        alternates: [{ hreflang: post.lang === 'en' ? 'en' : 'pt-PT', href: loc }],
+      },
+    ]
+  })
 
   return renderSitemap([
     ...staticEntries,

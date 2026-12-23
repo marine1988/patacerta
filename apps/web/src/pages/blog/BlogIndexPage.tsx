@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '../../i18n/LocalizedLink'
+import { useLocale } from '../../i18n/LocaleContext'
+import { HTML_LANG } from '../../i18n/routes'
 import { api } from '../../lib/api'
 import { queryKeys } from '../../lib/queryKeys'
 import { usePageMeta } from '../../hooks/usePageMeta'
@@ -10,37 +12,39 @@ import { Spinner } from '../../components/ui/Spinner'
 import { extractApiError } from '../../lib/errors'
 import { formatBlogDate, type BlogListResponse, type BlogPostMeta } from '../../lib/blog'
 
-const BLOG_DESCRIPTION =
-  'Guias e artigos sobre raças, treino, saúde e bem-estar canino, e como escolher um criador verificado em Portugal.'
-
-const BREADCRUMBS: BreadcrumbItem[] = [
-  { name: 'Início', path: '/' },
-  { name: 'Blog', path: '/blog' },
-]
-
 export function BlogIndexPage() {
+  const { locale, t, localizePath } = useLocale()
+
   const { data, isLoading, isError, error, refetch } = useQuery<BlogListResponse>({
-    queryKey: queryKeys.blog.list(),
+    queryKey: queryKeys.blog.list(locale),
     queryFn: async () => {
-      const res = await api.get<BlogListResponse>('/blog')
+      const res = await api.get<BlogListResponse>('/blog', { params: { lang: locale } })
       return res.data
     },
   })
 
   const posts = data?.data ?? []
 
+  const breadcrumbs: BreadcrumbItem[] = [
+    { name: t('blog.breadcrumbHome'), path: '/' },
+    { name: t('blog.breadcrumbBlog'), path: '/blog' },
+  ]
+
+  const description = t('blog.metaDescription')
+
   usePageMeta({
-    title: 'Blog — PataCerta',
-    description: BLOG_DESCRIPTION,
+    title: t('blog.metaTitle'),
+    description,
     canonicalPath: '/blog',
     jsonLd: [
-      breadcrumbListJsonLd(BREADCRUMBS),
+      breadcrumbListJsonLd(breadcrumbs),
       blogJsonLd({
-        path: '/blog',
-        name: 'Blog PataCerta',
-        description: BLOG_DESCRIPTION,
+        path: localizePath('/blog'),
+        name: t('blog.jsonLdName'),
+        description,
+        inLanguage: HTML_LANG[locale],
         posts: posts.map((post) => ({
-          path: `/blog/${post.slug}`,
+          path: localizePath(`/blog/${post.slug}`),
           name: post.title,
           datePublished: post.date,
           author: post.author,
@@ -52,16 +56,16 @@ export function BlogIndexPage() {
   return (
     <div className="page-container">
       <div className="mx-auto max-w-[72rem]">
-        <Breadcrumbs items={BREADCRUMBS} className="mb-6" />
+        <Breadcrumbs items={breadcrumbs} className="mb-6" />
 
         <header className="mb-10 border-b border-line pb-8 sm:mb-12">
-          <span className="eyebrow">◆ Editorial</span>
+          <span className="eyebrow">{t('blog.eyebrow')}</span>
           <h1 className="mt-3 font-serif text-3xl leading-tight text-ink sm:text-4xl">
-            Blog <em className="italic text-caramel-500">PataCerta</em>
+            {t('blog.headingLead')}{' '}
+            <em className="italic text-caramel-500">{t('blog.headingAccent')}</em>
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
-            Guias editoriais para escolher, criar e viver bem com um cão em Portugal — raças,
-            treino, saúde e a escolha de um criador verificado, explicados com rigor.
+            {t('blog.indexDescription')}
           </p>
         </header>
 
@@ -71,29 +75,26 @@ export function BlogIndexPage() {
           </div>
         ) : isError ? (
           <div className="card mx-auto max-w-xl p-8 text-center">
-            <h2 className="font-serif text-xl text-ink">Não foi possível carregar os artigos</h2>
+            <h2 className="font-serif text-xl text-ink">{t('blog.loadErrorTitle')}</h2>
             <p className="mt-2 text-sm text-muted">
-              {extractApiError(error, 'Ocorreu um erro ao carregar o blog. Tente novamente.')}
+              {extractApiError(error, t('blog.loadErrorFallback'))}
             </p>
             <button type="button" onClick={() => refetch()} className="btn-primary mt-5">
-              Tentar novamente
+              {t('blog.retry')}
             </button>
           </div>
         ) : posts.length === 0 ? (
           <div className="card mx-auto max-w-xl p-8 text-center">
-            <h2 className="font-serif text-xl text-ink">Ainda não há artigos publicados</h2>
-            <p className="mt-2 text-sm text-muted">
-              Estamos a preparar os primeiros guias. Entretanto, pode explorar criadores verificados
-              e serviços para cães.
-            </p>
+            <h2 className="font-serif text-xl text-ink">{t('blog.emptyTitle')}</h2>
+            <p className="mt-2 text-sm text-muted">{t('blog.emptyBody')}</p>
             <Link to="/pesquisar" className="btn-primary mt-5">
-              Pesquisar criadores
+              {t('blog.emptyCta')}
             </Link>
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {posts.map((post) => (
-              <BlogCard key={post.slug} post={post} />
+              <BlogCard key={`${post.lang}:${post.slug}`} post={post} />
             ))}
           </div>
         )}
@@ -103,6 +104,7 @@ export function BlogIndexPage() {
 }
 
 function BlogCard({ post }: { post: BlogPostMeta }) {
+  const { locale, t } = useLocale()
   return (
     <article
       data-testid="blog-card"
@@ -125,11 +127,11 @@ function BlogCard({ post }: { post: BlogPostMeta }) {
       </Link>
       <div className="flex flex-1 flex-col gap-3 p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] uppercase tracking-caps text-subtle">
-          <time dateTime={post.date}>{formatBlogDate(post.date)}</time>
+          <time dateTime={post.date}>{formatBlogDate(post.date, locale)}</time>
           <span aria-hidden="true" className="hidden sm:inline">
             ·
           </span>
-          <span>{post.readingMinutes} min de leitura</span>
+          <span>{t('blog.readingTime', { minutes: post.readingMinutes })}</span>
         </div>
         <h2 className="font-serif text-xl leading-snug text-ink">
           <Link
@@ -149,7 +151,7 @@ function BlogCard({ post }: { post: BlogPostMeta }) {
             aria-hidden="true"
             className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-caps text-caramel-500 hover:underline"
           >
-            Ler artigo <span aria-hidden="true">→</span>
+            {t('blog.readArticle')} <span aria-hidden="true">→</span>
           </Link>
         </div>
       </div>

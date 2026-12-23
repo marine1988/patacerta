@@ -13,6 +13,7 @@ export interface User {
   lastName: string
   phone?: string | null
   avatarUrl?: string | null
+  locale?: 'pt' | 'en'
 }
 
 interface AuthContextValue {

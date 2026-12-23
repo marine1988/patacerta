@@ -1,9 +1,9 @@
 # Blog PataCerta — guia editorial e de publicação
 
-Blog público do PataCerta: `/blog` (índice) e `/blog/:slug` (artigo). O
-conteúdo é **Markdown versionado no repositório** — sem CMS, sem base de
-dados. Publicar é fazer commit em `dev`; o Dokploy publica em stage em ~3–5
-min.
+Blog público do PataCerta: `/blog` (índice) e `/blog/:slug` (artigo) em PT;
+`/en/blog` e `/en/blog/:slug` em EN. O conteúdo é **Markdown versionado no
+repositório** — sem CMS, sem base de dados. Publicar é fazer commit em `dev`;
+o Dokploy publica em stage em ~3–5 min.
 
 > Conteúdo original, em **português de Portugal**. Nunca copiar artigos de
 > outros sites (ex.: Dogggo) nem traduzir sem reescrever por completo.
@@ -11,11 +11,17 @@ min.
 ## 1. Onde ficam os ficheiros
 
 ```
-apps/api/content/blog/<slug>.md
+apps/api/content/blog/<slug>.md          # PT (default, lang implícito pt)
+apps/api/content/blog/en/<slug>.md       # EN (lang: en no frontmatter)
 ```
 
 - Um ficheiro por artigo; o nome do ficheiro é o `slug` por omissão
   (`bem-vindo-ao-blog-patacerta.md` → `/blog/bem-vindo-ao-blog-patacerta`).
+- A subpasta `en/` contém os artigos ingleses. O `slug` pode ser o mesmo nos
+  dois idiomas — nesse caso são um **par de traduções** e o detalhe declara
+  `translations: [{ lang, slug }]`; o sitemap/hreflang só emite o alternate
+  EN quando existe o par same-slug. Artigo só PT (ou só EN) fica com
+  hreflang self-only.
 - O diretório é lido em runtime pela API (dev: `apps/api/content/blog`; Docker:
   `/app/apps/api/content/blog`, copiado no `apps/api/Dockerfile`). Override
   opcional: `BLOG_CONTENT_DIR`.
@@ -37,6 +43,7 @@ YAML pesado): uma chave por linha, valores entre aspas se tiverem `:` ou `#`.
 | `tags`       | não         | `[tag1, tag2]` (ou `tag1, tag2`). Usadas nos "Artigos relacionados" (até 3 por tag comum).                                  |
 | `coverImage` | não         | Path público (ex.: `/breeds/cao-pastor-belga.jpg`) ou URL `https://`. Sem imagem → fallback editorial `ImageFallback`.      |
 | `draft`      | não         | `draft: true` → excluído da API, das páginas e do sitemap.                                                                  |
+| `lang`       | não         | `pt` (default) ou `en`. Obrigatório ser `en` dentro de `en/`; valor desconhecido torna o post inválido (ignorado).          |
 
 Exemplo mínimo:
 
@@ -212,3 +219,24 @@ verificados](/pesquisar) perto de ti.
 Se ainda não sabes se esta raça é para ti, começa pelo [simulador de
 raça](/simulador-raca).
 ```
+
+## 9. Artigos em inglês (EN)
+
+- Ficheiro em `apps/api/content/blog/en/<slug>.md` com `lang: en` no
+  frontmatter (obrigatório; um `lang` inválido torna o post inválido e é
+  ignorado com aviso no log).
+- `/en/blog` lista **só** artigos `en`; `/blog` lista **só** `pt` (o mesmo
+  ficheiro nunca aparece nos dois idiomas). Detalhe: `/en/blog/:slug` só
+  serve `en` — pedir um slug PT em EN dá 404 (e vice-versa).
+- API: `GET /api/blog?lang=en`, `GET /api/blog/:slug?lang=en`. Default `pt`;
+  `lang` inválido → `400 { code: "INVALID_LANG" }`. Resposta do índice inclui
+  `lang`; o detalhe inclui `lang` e `translations: [{ lang, slug }]`.
+- **Par de traduções**: usar o mesmo `slug` em `blog/<slug>.md` e
+  `blog/en/<slug>.md`. Nesse caso `/en/blog/:slug` declara
+  `translations: [{ lang: 'pt', slug }]` (e o PT o inverso), e o sitemap/hreflang
+  emite o alternate EN. Artigo sem par fica com hreflang self-only e **não**
+  inventa `/en/blog/<slug>` no sitemap.
+- `readingMinutes` usa a mesma fórmula (200 palavras/min) nos dois idiomas.
+- Conteúdo editorial EN é escrito por revisor humano/nativo (en-GB), não é
+  tradução automática. Empty state EN («No articles published yet») já existe
+  até chegarem os primeiros artigos.

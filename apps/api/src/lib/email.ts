@@ -1,4 +1,5 @@
 import { Resend } from 'resend'
+import type { UserLocale } from '@patacerta/shared'
 import { maskEmail } from './redact.js'
 import { getFrontendBaseUrl } from './env.js'
 
@@ -94,6 +95,11 @@ function sanitizeSubject(subject: string): string {
   return subject.replace(/[\r\n]+/g, ' ').trim()
 }
 
+/** Normaliza um locale desconhecido para o default 'pt' (fallback seguro). */
+export function normalizeEmailLocale(value: unknown): UserLocale {
+  return value === 'en' ? 'en' : 'pt'
+}
+
 /** Botão de acção "bulletproof" (tabela) na cor da marca. */
 function ctaButton(url: string, label: string): string {
   const safeUrl = escapeHtml(url)
@@ -106,10 +112,14 @@ function ctaButton(url: string, label: string): string {
 }
 
 /** Link de recurso quando o botão não funciona. */
-function fallbackLink(url: string): string {
+function fallbackLink(url: string, locale: UserLocale = 'pt'): string {
   const safeUrl = escapeHtml(url)
+  const lead =
+    locale === 'en'
+      ? 'If the button does not work, copy this address into your browser:'
+      : 'Se o botão não funcionar, copie este endereço para o navegador:'
   return `<p style="font-family:${SANS};font-size:13px;line-height:1.6;color:${BRAND.subtle};margin:0;">
-    Se o botão não funcionar, copie este endereço para o navegador:<br>
+    ${lead}<br>
     <a href="${safeUrl}" target="_blank" style="color:${BRAND.caramelDeep};word-break:break-all;">${safeUrl}</a>
   </p>`
 }
@@ -119,15 +129,26 @@ function fallbackLink(url: string): string {
  * wordmark), corpo e rodapé. O logótipo é servido pelo frontend em
  * `/email-logo.png` (PNG porque o Gmail bloqueia SVG).
  */
-function baseLayout(title: string, bodyHtml: string): string {
+function baseLayout(title: string, bodyHtml: string, locale: UserLocale = 'pt'): string {
   const base = getFrontendBaseUrl()
   const logoUrl = `${base}/email-logo.png`
   const year = new Date().getFullYear()
   const safeTitle = escapeHtml(title)
   const safeBase = escapeHtml(base)
   const safeLogoUrl = escapeHtml(logoUrl)
+  const htmlLang = locale === 'en' ? 'en' : 'pt-PT'
+  const tagline =
+    locale === 'en' ? '◆ Verified breeders · Portugal' : '◆ Criadores verificados · Portugal'
+  const footerNote =
+    locale === 'en'
+      ? 'You are receiving this email because you have a <strong style="color:' +
+        BRAND.muted +
+        ';">PataCerta</strong> account. If you did not request this, please ignore this message.'
+      : 'Recebeu este email porque tem uma conta na <strong style="color:' +
+        BRAND.muted +
+        ';">PataCerta</strong>. Se não solicitou este pedido, ignore esta mensagem.'
   return `<!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="${htmlLang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -144,7 +165,7 @@ function baseLayout(title: string, bodyHtml: string): string {
             <td align="center" style="padding:36px 32px 18px;">
               <img src="${safeLogoUrl}" width="64" height="64" alt="PataCerta" style="display:block;width:64px;height:64px;border:0;outline:none;text-decoration:none;margin:0 auto 12px;">
               <div style="font-family:${SERIF};font-size:24px;font-weight:700;color:${BRAND.ink};letter-spacing:0.3px;">PataCerta</div>
-              <div style="font-family:${SANS};font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:${BRAND.caramel};margin-top:7px;">◆ Criadores verificados · Portugal</div>
+              <div style="font-family:${SANS};font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:${BRAND.caramel};margin-top:7px;">${tagline}</div>
             </td>
           </tr>
           <tr><td style="padding:0 32px;"><div style="height:1px;line-height:1px;font-size:0;background:${BRAND.line};">&nbsp;</div></td></tr>
@@ -157,7 +178,7 @@ function baseLayout(title: string, bodyHtml: string): string {
             <td style="padding:8px 32px 30px;">
               <div style="height:1px;line-height:1px;font-size:0;background:${BRAND.line};margin:18px 0;">&nbsp;</div>
               <p style="font-family:${SANS};font-size:12px;line-height:1.6;color:${BRAND.subtle};margin:0;">
-                Recebeu este email porque tem uma conta na <strong style="color:${BRAND.muted};">PataCerta</strong>. Se não solicitou este pedido, ignore esta mensagem.
+                ${footerNote}
               </p>
               <p style="font-family:${SANS};font-size:11px;letter-spacing:1px;color:${BRAND.caramel};margin:12px 0 0;">
                 ◆ PATACERTA · <a href="${safeBase}" target="_blank" style="color:${BRAND.subtle};text-decoration:none;">patacerta.pt</a>
@@ -181,42 +202,89 @@ function paragraph(text: string): string {
   return `<p style="font-family:${SANS};font-size:15px;line-height:1.65;color:${BRAND.muted};margin:0 0 10px;">${text}</p>`
 }
 
-export async function sendVerificationEmail(to: string, verificationUrl: string): Promise<void> {
-  const subject = 'Confirme o seu email — PataCerta'
-  const text = `Bem-vindo à PataCerta!
+export async function sendVerificationEmail(
+  to: string,
+  verificationUrl: string,
+  locale: UserLocale = 'pt',
+): Promise<void> {
+  const isEn = locale === 'en'
+  const subject = isEn ? 'Confirm your email — PataCerta' : 'Confirme o seu email — PataCerta'
+  const text = isEn
+    ? `Welcome to PataCerta!
+
+To activate your account, open the link below (valid for 24 hours):
+${verificationUrl}
+
+If you did not create this account, please ignore this email.`
+    : `Bem-vindo à PataCerta!
 
 Para activar a sua conta, abra o link seguinte (válido por 24 horas):
 ${verificationUrl}
 
 Se não criou esta conta, ignore este email.`
-  const html = baseLayout(
-    subject,
-    `${heading('Bem-vindo à PataCerta!')}
+  const html = isEn
+    ? baseLayout(
+        subject,
+        `${heading('Welcome to PataCerta!')}
+     ${paragraph('Just one step left: confirm your email to activate your account and start exploring verified breeders and trusted dog services.')}
+     ${paragraph('The link is valid for <strong style="color:' + BRAND.ink + '">24 hours</strong>.')}
+     ${ctaButton(verificationUrl, 'Confirm email')}
+     ${fallbackLink(verificationUrl, locale)}`,
+        locale,
+      )
+    : baseLayout(
+        subject,
+        `${heading('Bem-vindo à PataCerta!')}
      ${paragraph('Falta só um passo: confirme o seu email para activar a conta e começar a explorar criadores verificados e serviços de confiança.')}
      ${paragraph('O link é válido por <strong style="color:' + BRAND.ink + '">24 horas</strong>.')}
      ${ctaButton(verificationUrl, 'Confirmar email')}
      ${fallbackLink(verificationUrl)}`,
-  )
+        locale,
+      )
   await sendMail({ to, subject, html, text })
 }
 
-export async function sendPasswordResetEmail(to: string, resetUrl: string): Promise<void> {
-  const subject = 'Reposição da palavra-passe — PataCerta'
-  const text = `Recebemos um pedido para repor a palavra-passe da sua conta.
+export async function sendPasswordResetEmail(
+  to: string,
+  resetUrl: string,
+  locale: UserLocale = 'pt',
+): Promise<void> {
+  const isEn = locale === 'en'
+  const subject = isEn ? 'Password reset — PataCerta' : 'Reposição da palavra-passe — PataCerta'
+  const text = isEn
+    ? `We received a request to reset the password for your account.
+
+To set a new password, open the link below (valid for 1 hour):
+${resetUrl}
+
+If you did not request this, please ignore this email — your password remains unchanged.`
+    : `Recebemos um pedido para repor a palavra-passe da sua conta.
 
 Para definir uma nova palavra-passe, abra o link seguinte (válido por 1 hora):
 ${resetUrl}
 
 Se não solicitou este pedido, ignore este email — a sua palavra-passe permanece inalterada.`
-  const html = baseLayout(
-    subject,
-    `${heading('Repor a sua palavra-passe')}
+  const html = isEn
+    ? baseLayout(
+        subject,
+        `${heading('Reset your password')}
+     ${paragraph('We received a request to reset the password for your account. Click the button below to set a new one.')}
+     ${paragraph('The link is valid for <strong style="color:' + BRAND.ink + '">1 hour</strong>.')}
+     ${ctaButton(resetUrl, 'Reset password')}
+     ${fallbackLink(resetUrl, locale)}
+     ${paragraph('If you did not request this, please ignore this email — your password remains unchanged.')}`,
+        locale,
+      )
+    : baseLayout(
+        subject,
+        `${heading('Repor a sua palavra-passe')}
      ${paragraph('Recebemos um pedido para repor a palavra-passe da sua conta. Clique no botão abaixo para definir uma nova.')}
      ${paragraph('O link é válido por <strong style="color:' + BRAND.ink + '">1 hora</strong>.')}
      ${ctaButton(resetUrl, 'Repor palavra-passe')}
      ${fallbackLink(resetUrl)}
      ${paragraph('Se não solicitou este pedido, ignore este email — a sua palavra-passe permanece inalterada.')}`,
-  )
+        locale,
+      )
   await sendMail({ to, subject, html, text })
 }
 
@@ -233,13 +301,16 @@ interface SponsoredSlotPaidParams {
 export async function sendSponsoredSlotPaidEmail(
   to: string,
   params: SponsoredSlotPaidParams,
+  locale: UserLocale = 'pt',
 ): Promise<void> {
+  const isEn = locale === 'en'
   const { breederName, breedName, endsAt, priceCents, currency, receiptUrl } = params
-  const formattedPrice = new Intl.NumberFormat('pt-PT', {
+  const intlLocale = isEn ? 'en-GB' : 'pt-PT'
+  const formattedPrice = new Intl.NumberFormat(intlLocale, {
     style: 'currency',
     currency: currency.toUpperCase(),
   }).format(priceCents / 100)
-  const endsAtFmt = endsAt.toLocaleDateString('pt-PT', {
+  const endsAtFmt = endsAt.toLocaleDateString(intlLocale, {
     day: '2-digit',
     month: 'long',
     year: 'numeric',
@@ -247,9 +318,24 @@ export async function sendSponsoredSlotPaidEmail(
   const cleanBreedName = breedName.replace(/[\r\n]+/g, ' ').trim()
   const cleanBreederName = breederName.replace(/[\r\n]+/g, ' ').trim()
   const safeBreedName = escapeHtml(cleanBreedName)
-  const safeBreederName = escapeHtml(cleanBreederName)
-  const subject = `Destaque activado — ${cleanBreedName} | PataCerta`
-  const text = `Olá,
+  const subject = isEn
+    ? `Sponsored slot activated — ${cleanBreedName} | PataCerta`
+    : `Destaque activado — ${cleanBreedName} | PataCerta`
+  const text = isEn
+    ? `Hello,
+
+Your sponsored slot in the breed simulator is now active.
+
+  Breeder: ${cleanBreederName}
+  Breed: ${cleanBreedName}
+  Active until: ${endsAtFmt}
+  Amount paid: ${formattedPrice}
+${receiptUrl ? `\nReceipt: ${receiptUrl}\n` : ''}
+Your profile now appears as a recommended breeder for "${cleanBreedName}" in the PataCerta simulator. You can track impressions and clicks in your dashboard.
+
+Thank you for your support!
+PataCerta Team`
+    : `Olá,
 
 O seu destaque no simulador de raça foi activado.
 
@@ -269,20 +355,37 @@ Equipa PataCerta`
       <td style="padding:6px 0;font-family:${SANS};font-size:14px;font-weight:600;color:${BRAND.ink};">${escapeHtml(valueTxt)}</td>
     </tr>`
 
-  const html = baseLayout(
-    subject,
-    `${heading('Destaque activado 🎉')}
+  const html = isEn
+    ? baseLayout(
+        subject,
+        `${heading('Sponsored slot activated 🎉')}
+     ${paragraph('Your sponsored slot in the breed simulator has been <strong style="color:' + BRAND.ink + '">activated</strong>.')}
+     <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0;border-collapse:collapse;">
+       ${row('Breeder', cleanBreederName)}
+       ${row('Breed', cleanBreedName)}
+       ${row('Active until', endsAtFmt)}
+       ${row('Amount paid', formattedPrice)}
+     </table>
+     ${receiptUrl ? ctaButton(receiptUrl, 'View receipt') : ''}
+     ${paragraph('Your profile now appears as a recommended breeder for <strong style="color:' + BRAND.ink + '">' + safeBreedName + '</strong> in the PataCerta simulator. You can track impressions and clicks in your dashboard.')}
+     ${paragraph('Thank you for your support!<br>PataCerta Team')}`,
+        locale,
+      )
+    : baseLayout(
+        subject,
+        `${heading('Destaque activado 🎉')}
      ${paragraph('O seu destaque no simulador de raça foi <strong style="color:' + BRAND.ink + '">activado</strong>.')}
      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0;border-collapse:collapse;">
-       ${row('Criador', safeBreederName)}
-       ${row('Raça', safeBreedName)}
+       ${row('Criador', cleanBreederName)}
+       ${row('Raça', cleanBreedName)}
        ${row('Activo até', endsAtFmt)}
        ${row('Valor pago', formattedPrice)}
      </table>
      ${receiptUrl ? ctaButton(receiptUrl, 'Ver recibo') : ''}
      ${paragraph('A sua ficha aparece agora como criador recomendado para <strong style="color:' + BRAND.ink + '">' + safeBreedName + '</strong> no simulador da PataCerta. Pode acompanhar impressões e cliques na sua área pessoal.')}
      ${paragraph('Obrigado pelo apoio!<br>Equipa PataCerta')}`,
-  )
+        locale,
+      )
   await sendMail({ to, subject, html, text })
 }
 

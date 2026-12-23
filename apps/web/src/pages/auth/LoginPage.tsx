@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { Link } from '../../i18n/LocalizedLink'
-import { useLocalizedNavigate } from '../../i18n/LocaleContext'
+import { useLocalizedNavigate, useLocale } from '../../i18n/LocaleContext'
 import { useAuth } from '../../hooks/useAuth'
 import { loginSchema } from '@patacerta/shared'
 import { Button } from '../../components/ui/Button'
@@ -13,9 +13,11 @@ import { extractApiErrorInfo } from '../../lib/errors'
 import { safeRedirect } from '../../lib/redirect'
 
 export function LoginPage() {
+  const { t } = useLocale()
+
   usePageMeta({
-    title: 'Entrar',
-    description: 'Entre na sua conta PataCerta para gerir o perfil, os anúncios e as mensagens.',
+    title: t('auth.login.metaTitle'),
+    description: t('auth.login.metaDescription'),
     canonicalPath: '/entrar',
     noIndex: true,
   })
@@ -46,7 +48,12 @@ export function LoginPage() {
 
     const result = loginSchema.safeParse({ email, password })
     if (!result.success) {
-      setError(result.error.issues[0].message)
+      const issue = result.error.issues[0]
+      setError(
+        issue?.path[0] === 'password'
+          ? t('auth.error.passwordRequired')
+          : t('auth.error.emailInvalid'),
+      )
       return
     }
 
@@ -58,7 +65,7 @@ export function LoginPage() {
       // criador, servicos) sem depender do role.
       navigate(redirectTo, { replace: true })
     } catch (err: unknown) {
-      const info = extractApiErrorInfo(err, 'Erro ao iniciar sessão')
+      const info = extractApiErrorInfo(err, t('auth.login.error'))
       setError(info.message)
       if (info.code === 'EMAIL_NOT_VERIFIED') setNeedsVerification(true)
     } finally {
@@ -70,11 +77,11 @@ export function LoginPage() {
     <div className="flex min-h-[calc(100vh-200px)] items-center justify-center px-4">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <h1 className="text-2xl font-bold text-gray-900">Entrar na PataCerta</h1>
+          <h1 className="text-2xl font-bold text-gray-900">{t('auth.login.heading')}</h1>
           <p className="mt-2 text-sm text-gray-600">
-            Ainda não tem conta?{' '}
+            {t('auth.login.noAccount')}{' '}
             <Link to="/registar" className="font-medium text-caramel-600 hover:text-caramel-500">
-              Criar conta
+              {t('auth.login.createAccount')}
             </Link>
           </p>
         </div>
@@ -94,7 +101,7 @@ export function LoginPage() {
                       to={`/verificar-email?email=${encodeURIComponent(email)}`}
                       className="font-medium text-caramel-600 hover:text-caramel-500"
                     >
-                      Reenviar email de verificação →
+                      {t('auth.login.resend')}
                     </Link>
                   </div>
                 )}
@@ -102,18 +109,18 @@ export function LoginPage() {
             )}
 
             <Input
-              label="Email"
+              label={t('auth.email')}
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value.trimStart())}
               onBlur={(e) => setEmail(e.target.value.trim())}
-              placeholder="seu@email.pt"
+              placeholder={t('auth.emailPlaceholder')}
               required
               autoComplete="email"
             />
 
             <PasswordInput
-              label="Palavra-passe"
+              label={t('auth.password')}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
@@ -121,7 +128,7 @@ export function LoginPage() {
             />
 
             <Button type="submit" loading={loading} className="w-full">
-              Entrar
+              {t('auth.login.submit')}
             </Button>
 
             <p className="text-center text-sm text-gray-600">
@@ -129,7 +136,7 @@ export function LoginPage() {
                 to="/recuperar-palavra-passe"
                 className="font-medium text-caramel-600 hover:text-caramel-500"
               >
-                Esqueceu a palavra-passe?
+                {t('auth.login.forgot')}
               </Link>
             </p>
           </form>

@@ -1,20 +1,39 @@
 import { Card } from '../../components/ui'
+import { useLocale } from '../../i18n/LocaleContext'
 import { usePageMeta } from '../../hooks/usePageMeta'
 import { breadcrumbListJsonLd } from '../../lib/jsonld'
 import { Breadcrumbs, type BreadcrumbItem } from '../../components/shared/Breadcrumbs'
+import { LegalBreadcrumbsEn, PrivacyEnContent } from './legalEn'
 
 export function PrivacyPolicyPage() {
-  const breadcrumbs: BreadcrumbItem[] = [
-    { name: 'Início', path: '/' },
-    { name: 'Política de Privacidade', path: '/politica-privacidade' },
-  ]
+  const { locale } = useLocale()
+  const breadcrumbs: BreadcrumbItem[] =
+    locale === 'en'
+      ? LegalBreadcrumbsEn({ label: 'Privacy Policy', path: '/politica-privacidade' })
+      : [
+          { name: 'Início', path: '/' },
+          { name: 'Política de Privacidade', path: '/politica-privacidade' },
+        ]
   usePageMeta({
-    title: 'Política de Privacidade',
+    title: locale === 'en' ? 'Privacy Policy' : 'Política de Privacidade',
     description:
-      'Política de privacidade da PataCerta: como recolhemos, utilizamos e protegemos os seus dados pessoais ao abrigo do RGPD, e como exercer os seus direitos.',
+      locale === 'en'
+        ? 'PataCerta privacy policy: how we collect, use and protect your personal data under the GDPR, and how to exercise your rights.'
+        : 'Política de privacidade da PataCerta: como recolhemos, utilizamos e protegemos os seus dados pessoais ao abrigo do RGPD, e como exercer os seus direitos.',
     canonicalPath: '/politica-privacidade',
     jsonLd: breadcrumbListJsonLd(breadcrumbs),
   })
+
+  if (locale === 'en') {
+    return (
+      <div className="page-container">
+        <Breadcrumbs items={breadcrumbs} className="mx-auto mb-6 max-w-3xl" />
+        <Card className="mx-auto max-w-3xl p-5 sm:p-8">
+          <PrivacyEnContent />
+        </Card>
+      </div>
+    )
+  }
 
   return (
     <div className="page-container">

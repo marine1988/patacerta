@@ -33,6 +33,18 @@ Set-Cookie: refresh_token=<token>; HttpOnly; Secure; SameSite=Strict
 | POST   | `/auth/forgot-password`     | Pedir reset password       | 5/hora (por email) |
 | POST   | `/auth/reset-password`      | Definir nova password      | 10/hora            |
 
+- `POST /auth/register` aceita `locale` opcional (`"pt"` | `"en"`, default
+  `pt`; validado por `userLocaleSchema` no shared) e persiste-o em
+  `User.locale` (migração `00008_add_user_locale`, `VARCHAR(5) NOT NULL
+  DEFAULT 'pt'`). `POST /auth/login` devolve `user.locale`. `PATCH
+  /api/users/me` aceita `locale` para actualizar a preferência (o switcher do
+  site chama-o com sessão iniciada). Os emails transaccionais
+  (`sendVerificationEmail`, `sendPasswordResetEmail`,
+  `sendSponsoredSlotPaidEmail`) usam `User.locale` com fallback `pt` e links
+  EN (`/en/verify-email`, `/en/reset-password`).
+- `POST /api/breed-matcher/match?lang=pt|en` (default `pt`): os `highlights` e
+  mensagens do fallback são devolvidos no idioma pedido.
+
 #### Exemplo: Login
 
 ```bash
@@ -347,25 +359,27 @@ repositório (`apps/api/content/blog/<slug>.md`) — não há CMS nem tabela na
 base de dados. Rotas públicas, sem autenticação. Guia editorial completo em
 `docs/BLOG.md`.
 
-| Metodo | Endpoint      | Descricao                                                                                                                                                                                                      |
-| ------ | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/blog`       | Lista artigos publicados ordenados por `date` desc: `{ data: [{ slug, title, excerpt, date, author, tags, coverImage, readingMinutes }], total }` — nunca inclui `contentMd` nem drafts                        |
-| GET    | `/blog/:slug` | Artigo completo: `{ slug, title, excerpt, date, author, tags, coverImage, readingMinutes, contentMd }`. 404 JSON `{ error, code: "BLOG_POST_NOT_FOUND" }` para slug inexistente, draft ou fora de `[a-z0-9-]+` |
+| Metodo | Endpoint      | Descricao                                                                                                                                                                                                                                                                                                               |
+| ------ | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/blog`       | Lista artigos publicados no idioma de `?lang=pt\|en` (default `pt`; inválido → 400 `INVALID_LANG`) ordenados por `date` desc: `{ data: [{ slug, lang, title, excerpt, date, author, tags, coverImage, readingMinutes }], total, lang }` — nunca inclui `contentMd` nem drafts. Artigos EN vivem em `content/blog/en/`   |
+| GET    | `/blog/:slug` | Artigo completo no idioma de `?lang` (default `pt`): `{ slug, lang, title, excerpt, date, author, tags, coverImage, readingMinutes, translations: [{ lang, slug }], contentMd }`. 404 JSON `{ error, code: "BLOG_POST_NOT_FOUND" }` para slug inexistente, draft, fora de `[a-z0-9-]+` ou que só exista no outro idioma |
 
 - `readingMinutes` = `ceil(palavras / 200)`, mínimo `1`.
 - Cache em processo/Redis (`cacheGetOrSet`, TTL 60s); o diretório de conteúdo
   resolve-se em runtime (`BLOG_CONTENT_DIR` → `apps/api/content/blog` no repo e
-  na imagem Docker).
+  na imagem Docker). A cache é por idioma (`blog:posts:v1:<dir>:<lang>`).
 - `slug` é validado contra `[a-z0-9-]+` antes de qualquer acesso ao
   filesystem (`..`, `/`, `%` → 404) — sem path traversal.
-- `GET /sitemap.xml` inclui `/blog` e cada artigo publicado
-  (`lastmod = date`, `changefreq = monthly`, `priority = 0.7`).
+- `GET /sitemap.xml` inclui `/blog`, `/en/blog` e cada artigo publicado
+  (`lastmod = date`, `changefreq = monthly`, `priority = 0.7`). Alternates
+  `en`/`x-default` só para pares same-slug PT+EN; artigo só PT fica self-only.
 
 #### Exemplo: `GET /api/blog/bem-vindo-ao-blog-patacerta`
 
 ```json
 {
   "slug": "bem-vindo-ao-blog-patacerta",
+  "lang": "pt",
   "title": "Bem-vindo ao Blog PataCerta",
   "excerpt": "Um espaço editorial para quem quer escolher um cão com cabeça fria…",
   "date": "2026-12-23",

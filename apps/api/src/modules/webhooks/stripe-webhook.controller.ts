@@ -193,7 +193,7 @@ async function markSlotPaid(session: Stripe.Checkout.Session): Promise<void> {
     include: {
       breed: { select: { id: true, namePt: true, nameSlug: true } },
       breeder: { select: { id: true, businessName: true, status: true } },
-      paidBy: { select: { email: true } },
+      paidBy: { select: { email: true, locale: true } },
     },
   })
 
@@ -206,7 +206,7 @@ async function markSlotPaid(session: Stripe.Checkout.Session): Promise<void> {
         include: {
           breed: { select: { id: true, namePt: true, nameSlug: true } },
           breeder: { select: { id: true, businessName: true, status: true } },
-          paidBy: { select: { email: true } },
+          paidBy: { select: { email: true, locale: true } },
         },
       })
       if (slot) {
@@ -381,15 +381,19 @@ async function markSlotPaid(session: Stripe.Checkout.Session): Promise<void> {
   const recipientEmail = slot.paidBy?.email
   if (recipientEmail) {
     try {
-      await sendSponsoredSlotPaidEmail(recipientEmail, {
-        breederName: slot.breeder.businessName,
-        breedName: slot.breed.namePt,
-        breedSlug: slot.breed.nameSlug,
-        endsAt,
-        priceCents: slot.priceCents ?? 0,
-        currency: slot.currency ?? 'EUR',
-        receiptUrl,
-      })
+      await sendSponsoredSlotPaidEmail(
+        recipientEmail,
+        {
+          breederName: slot.breeder.businessName,
+          breedName: slot.breed.namePt,
+          breedSlug: slot.breed.nameSlug,
+          endsAt,
+          priceCents: slot.priceCents ?? 0,
+          currency: slot.currency ?? 'EUR',
+          receiptUrl,
+        },
+        slot.paidBy?.locale === 'en' ? 'en' : 'pt',
+      )
     } catch (err) {
       console.error(
         `[Stripe Webhook] Falha a enviar email confirmação para ${maskEmail(recipientEmail)}:`,

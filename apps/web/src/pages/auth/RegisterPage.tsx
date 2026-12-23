@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from '../../i18n/LocalizedLink'
-import { useLocalizedNavigate } from '../../i18n/LocaleContext'
+import { useLocalizedNavigate, useLocale } from '../../i18n/LocaleContext'
 import { useAuth } from '../../hooks/useAuth'
 import { registerSchema } from '@patacerta/shared'
 import { Button } from '../../components/ui/Button'
@@ -8,14 +8,8 @@ import { Input } from '../../components/ui/Input'
 import { PasswordInput } from '../../components/ui/PasswordInput'
 import { Card } from '../../components/ui/Card'
 import { usePageMeta } from '../../hooks/usePageMeta'
-import { validatePassword as validatePasswordShared } from '../../lib/validation'
+import { validatePasswordLocalized } from '../../lib/validation'
 import { extractApiError } from '../../lib/errors'
-
-const PASSWORD_HINT = 'Mínimo 8 caracteres, com maiúscula, minúscula e número.'
-
-function validatePassword(pw: string): string | null {
-  return validatePasswordShared(pw)
-}
 
 /**
  * Registo simplificado: nao se escolhe tipo de conta. Todos comecam como
@@ -23,10 +17,11 @@ function validatePassword(pw: string): string | null {
  * no servidor (BREEDER ou SERVICE_PROVIDER).
  */
 export function RegisterPage() {
+  const { locale, t } = useLocale()
+
   usePageMeta({
-    title: 'Criar conta',
-    description:
-      'Crie a sua conta PataCerta para contactar criadores verificados e publicar serviços para cães em Portugal.',
+    title: t('auth.register.metaTitle'),
+    description: t('auth.register.metaDescription'),
     canonicalPath: '/registar',
     noIndex: true,
   })
@@ -64,7 +59,7 @@ export function RegisterPage() {
       setFieldErrors((prev) => {
         const next = { ...prev }
         if (form.confirmPassword && form.confirmPassword !== value) {
-          next.confirmPassword = 'As palavras-passe não coincidem.'
+          next.confirmPassword = t('auth.error.passwordMismatch')
         } else {
           delete next.confirmPassword
         }
@@ -74,7 +69,7 @@ export function RegisterPage() {
   }
 
   function handlePasswordBlur() {
-    const err = validatePassword(form.password)
+    const err = validatePasswordLocalized(form.password, t)
     setFieldErrors((prev) => {
       const next = { ...prev }
       if (err) next.password = err
@@ -87,7 +82,7 @@ export function RegisterPage() {
     setFieldErrors((prev) => {
       const next = { ...prev }
       if (form.confirmPassword && form.confirmPassword !== form.password) {
-        next.confirmPassword = 'As palavras-passe não coincidem.'
+        next.confirmPassword = t('auth.error.passwordMismatch')
       } else {
         delete next.confirmPassword
       }
@@ -99,7 +94,7 @@ export function RegisterPage() {
     e.preventDefault()
     setError('')
 
-    const pwErr = validatePassword(form.password)
+    const pwErr = validatePasswordLocalized(form.password, t)
     if (pwErr) {
       setFieldErrors((prev) => ({ ...prev, password: pwErr }))
       return
@@ -108,16 +103,29 @@ export function RegisterPage() {
     if (form.password !== form.confirmPassword) {
       setFieldErrors((prev) => ({
         ...prev,
-        confirmPassword: 'As palavras-passe não coincidem.',
+        confirmPassword: t('auth.error.passwordMismatch'),
       }))
       return
     }
 
     const { confirmPassword: _cp, ...rest } = form
-    const input = { ...rest, phone: form.phone || undefined, acceptedTerms }
+    const input = {
+      ...rest,
+      phone: form.phone || undefined,
+      acceptedTerms,
+      locale,
+    }
     const parsed = registerSchema.safeParse(input)
     if (!parsed.success) {
-      setError(parsed.error.issues[0].message)
+      const issue = parsed.error.issues[0]
+      const field = issue?.path[0]
+      setError(
+        field === 'email'
+          ? t('auth.error.emailInvalid')
+          : field === 'acceptedTerms'
+            ? t('auth.error.termsRequired')
+            : issue?.message || t('auth.register.error'),
+      )
       return
     }
 
@@ -127,7 +135,7 @@ export function RegisterPage() {
       setSuccessEmail(result.email)
       setSuccessVerificationSent(result.verificationSent)
     } catch (err: unknown) {
-      setError(extractApiError(err, 'Erro ao criar conta'))
+      setError(extractApiError(err, t('auth.register.error')))
     } finally {
       setLoading(false)
     }
@@ -154,27 +162,24 @@ export function RegisterPage() {
                   />
                 </svg>
               </div>
-              <h1 className="text-xl font-bold text-gray-900">Conta criada com sucesso</h1>
+              <h1 className="text-xl font-bold text-gray-900">{t('auth.register.success')}</h1>
               {successVerificationSent ? (
                 <>
                   <p className="mt-3 text-sm text-gray-600">
-                    Enviámos um email de verificação para <strong>{successEmail}</strong>. Abra o
-                    link desse email para ativar a conta e poder iniciar sessão.
+                    {t('auth.register.successEmailLead')} <strong>{successEmail}</strong>
+                    {t('auth.register.successEmailTail')}
                   </p>
-                  <p className="mt-2 text-xs text-gray-500">
-                    Não recebeu o email? Verifique a pasta de spam ou peça um novo envio na página
-                    de entrada.
-                  </p>
+                  <p className="mt-2 text-xs text-gray-500">{t('auth.register.spamNote')}</p>
                 </>
               ) : (
                 <p className="mt-3 text-sm text-gray-600">
-                  A sua conta <strong>{successEmail}</strong> está ativa. Pode iniciar sessão de
-                  imediato.
+                  {t('auth.register.activeLead')} <strong>{successEmail}</strong>{' '}
+                  {t('auth.register.activeTail')}
                 </p>
               )}
               <div className="mt-6">
                 <Button onClick={() => navigate('/entrar')} className="w-full">
-                  Ir para login
+                  {t('auth.register.goLogin')}
                 </Button>
               </div>
             </div>
@@ -188,11 +193,11 @@ export function RegisterPage() {
     <div className="flex min-h-[calc(100vh-200px)] items-center justify-center px-4 py-8">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <h1 className="text-2xl font-bold text-gray-900">Criar conta na PataCerta</h1>
+          <h1 className="text-2xl font-bold text-gray-900">{t('auth.register.heading')}</h1>
           <p className="mt-2 text-sm text-gray-600">
-            Já tem conta?{' '}
+            {t('auth.register.hasAccount')}{' '}
             <Link to="/entrar" className="font-medium text-caramel-600 hover:text-caramel-500">
-              Entrar
+              {t('auth.register.login')}
             </Link>
           </p>
         </div>
@@ -211,14 +216,14 @@ export function RegisterPage() {
 
             <div className="grid grid-cols-2 gap-4">
               <Input
-                label="Nome"
+                label={t('auth.register.firstName')}
                 value={form.firstName}
                 onChange={(e) => update('firstName', e.target.value)}
                 required
                 autoComplete="given-name"
               />
               <Input
-                label="Apelido"
+                label={t('auth.register.lastName')}
                 value={form.lastName}
                 onChange={(e) => update('lastName', e.target.value)}
                 required
@@ -227,29 +232,29 @@ export function RegisterPage() {
             </div>
 
             <Input
-              label="Email"
+              label={t('auth.email')}
               type="email"
               value={form.email}
               onChange={(e) => update('email', e.target.value.trimStart())}
               onBlur={(e) => update('email', e.target.value.trim())}
-              placeholder="seu@email.pt"
+              placeholder={t('auth.emailPlaceholder')}
               required
               autoComplete="email"
             />
 
             <PasswordInput
-              label="Palavra-passe"
+              label={t('auth.password')}
               value={form.password}
               onChange={(e) => update('password', e.target.value)}
               onBlur={handlePasswordBlur}
               required
               autoComplete="new-password"
-              hint={PASSWORD_HINT}
+              hint={t('auth.passwordHint')}
               error={fieldErrors.password}
             />
 
             <PasswordInput
-              label="Confirmar palavra-passe"
+              label={t('auth.confirmPassword')}
               value={form.confirmPassword}
               onChange={(e) => update('confirmPassword', e.target.value)}
               onBlur={handleConfirmPasswordBlur}
@@ -259,7 +264,7 @@ export function RegisterPage() {
             />
 
             <Input
-              label="Telemóvel (opcional)"
+              label={t('auth.register.phone')}
               type="tel"
               value={form.phone}
               onChange={(e) => update('phone', e.target.value)}
@@ -268,8 +273,7 @@ export function RegisterPage() {
             />
 
             <p className="rounded-lg border border-line bg-surface-alt p-3 text-xs text-muted">
-              Uma só conta dá acesso a tudo. Comece como família e, quando quiser, publique o
-              primeiro anúncio como criador ou prestador de serviços a partir da área pessoal.
+              {t('auth.register.info')}
             </p>
 
             <label className="flex items-start gap-2 text-sm text-gray-700">
@@ -281,30 +285,30 @@ export function RegisterPage() {
                 required
               />
               <span>
-                Li e aceito os{' '}
+                {t('auth.register.termsLead')}{' '}
                 <Link
                   to="/termos"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="link-inline font-medium"
                 >
-                  Termos de Utilização
+                  {t('auth.register.termsLink')}
                 </Link>{' '}
-                e a{' '}
+                {t('auth.register.termsAnd')}{' '}
                 <Link
                   to="/politica-privacidade"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="link-inline font-medium"
                 >
-                  Política de Privacidade
+                  {t('auth.register.privacyLink')}
                 </Link>
                 .
               </span>
             </label>
 
             <Button type="submit" loading={loading} disabled={!acceptedTerms} className="w-full">
-              Criar conta
+              {t('auth.register.submit')}
             </Button>
           </form>
         </Card>

@@ -277,6 +277,7 @@ describe('handleStripeWebhook — checkout.session.completed', () => {
         breedName: 'Labrador',
         receiptUrl: 'https://stripe.test/receipt/abc',
       }),
+      'pt',
     )
   })
 

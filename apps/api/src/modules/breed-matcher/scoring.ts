@@ -7,12 +7,16 @@
 //   melhor o match. Convertemos no fim para uma percentagem 0-100
 //   relativa à melhor possível (`bestPossible`).
 //
-// Os "highlights" são razões legíveis em pt-PT que justificam o match
-// (ou desmatch). Mostramos as 2-3 mais relevantes na UI.
+// Os "highlights" são razões legíveis que justificam o match (ou
+// desmatch). Mostramos as 2-3 mais relevantes na UI. Os textos existem
+// em PT e EN (o controller pede o idioma via `?lang=en|pt`); o code de
+// cada mensagem fica interno.
 //
 // Mantemos isto explícito e auditável — não há ML escondido.
 
 import type { BreedMatchInput } from '@patacerta/shared'
+
+export type ScoringLang = 'pt' | 'en'
 
 // Subset dos campos do Breed que precisamos para scoring (evita
 // acoplamento ao Prisma type aqui).
@@ -47,29 +51,139 @@ interface ScoreOutcome {
   negatives: string[]
 }
 
-export function scoreBreed(breed: BreedForMatch, input: BreedMatchInput): ScoreOutcome {
+const SCORE_MESSAGES = {
+  'apartment.smallTooBig': {
+    pt: 'Pode não caber bem num apartamento pequeno.',
+    en: 'May not fit well in a small flat.',
+  },
+  'apartment.fits': {
+    pt: 'Adapta-se bem a apartamento.',
+    en: 'Adapts well to flat living.',
+  },
+  'apartment.giantSpace': {
+    pt: 'Raça gigante — pede espaço considerável.',
+    en: 'Giant breed — needs considerable space.',
+  },
+  'rural.space': {
+    pt: 'Aproveita bem espaço rural.',
+    en: 'Thrives in rural space.',
+  },
+  'size.mismatch': {
+    pt: 'Tamanho diferente do preferido.',
+    en: 'Size differs from your preference.',
+  },
+  'energy.tooMuch': {
+    pt: 'Necessita mais exercício do que o seu ritmo.',
+    en: 'Needs more exercise than your routine allows.',
+  },
+  'energy.match': {
+    pt: 'Nível de energia compatível com o seu ritmo.',
+    en: 'Energy level matches your routine.',
+  },
+  'alone.suffers': {
+    pt: 'Sofre se passar muito tempo sozinho.',
+    en: 'Struggles when left alone for long periods.',
+  },
+  'alone.handles': {
+    pt: 'Lida bem com longos períodos sozinho.',
+    en: 'Copes well with long periods alone.',
+  },
+  'experience.notNovice': {
+    pt: 'Raça pouco indicada para donos de primeira vez.',
+    en: 'Not the best choice for first-time owners.',
+  },
+  'experience.novice': {
+    pt: 'Indicada para donos de primeira vez.',
+    en: 'Suitable for first-time owners.',
+  },
+  'kids.notBest': {
+    pt: 'Não é a melhor escolha com crianças pequenas.',
+    en: 'Not the best choice with young children.',
+  },
+  'kids.excellent': {
+    pt: 'Excelente com crianças.',
+    en: 'Excellent with children.',
+  },
+  'dogs.lowTolerance': {
+    pt: 'Pouco tolerante a outros cães.',
+    en: 'Not very tolerant of other dogs.',
+  },
+  'allergy.notHypo': {
+    pt: 'Não é hipoalergénica — pode causar reacções.',
+    en: 'Not hypoallergenic — may trigger reactions.',
+  },
+  'allergy.hypoGood': {
+    pt: 'Pelagem hipoalergénica — boa para alérgicos.',
+    en: 'Hypoallergenic coat — good for allergy sufferers.',
+  },
+  'allergy.heavyShed': {
+    pt: 'Liberta muito pêlo — pode incomodar alérgicos.',
+    en: 'Sheds heavily — may bother allergy sufferers.',
+  },
+  'allergy.hypo': {
+    pt: 'Pelagem hipoalergénica.',
+    en: 'Hypoallergenic coat.',
+  },
+  'grooming.highNeeds': {
+    pt: 'Pelagem exige muitos cuidados.',
+    en: 'Coat requires a lot of grooming.',
+  },
+  'grooming.rewards': {
+    pt: 'Pelagem premia quem gosta de tratar do cão.',
+    en: 'Coat rewards owners who enjoy grooming.',
+  },
+  'noise.vocal': {
+    pt: 'Tende a vocalizar bastante.',
+    en: 'Tends to vocalise a lot.',
+  },
+  'climate.heatSensitive': {
+    pt: 'Sofre com calor — não ideal para clima quente.',
+    en: 'Suffers in the heat — not ideal for a hot climate.',
+  },
+  'climate.coldSensitive': {
+    pt: 'Pouca tolerância a frio.',
+    en: 'Low tolerance to cold.',
+  },
+  'climate.heatTolerant': {
+    pt: 'Resiste bem ao calor.',
+    en: 'Copes well with heat.',
+  },
+  'climate.coldTolerant': {
+    pt: 'Resiste bem ao frio.',
+    en: 'Copes well with cold.',
+  },
+} as const satisfies Record<string, Record<ScoringLang, string>>
+
+type ScoreMessageCode = keyof typeof SCORE_MESSAGES
+
+export function scoreBreed(
+  breed: BreedForMatch,
+  input: BreedMatchInput,
+  lang: ScoringLang = 'pt',
+): ScoreOutcome {
   let penalty = 0
   const positives: string[] = []
   const negatives: string[] = []
+  const msg = (code: ScoreMessageCode) => SCORE_MESSAGES[code][lang]
 
   // ─── Habitação x tamanho / apartmentFriendly ──────────────────────
   if (input.housing === 'apartment_small') {
     if (breed.size === 'giant' || breed.size === 'large') {
       penalty += 30
-      negatives.push('Pode não caber bem num apartamento pequeno.')
+      negatives.push(msg('apartment.smallTooBig'))
     } else if (breed.apartmentFriendly) {
       penalty -= 5
-      positives.push('Adapta-se bem a apartamento.')
+      positives.push(msg('apartment.fits'))
     }
   } else if (input.housing === 'apartment_large' || input.housing === 'house_no_garden') {
     if (breed.size === 'giant') {
       penalty += 15
-      negatives.push('Raça gigante — pede espaço considerável.')
+      negatives.push(msg('apartment.giantSpace'))
     }
   } else if (input.housing === 'rural') {
     if (breed.size === 'giant' || breed.size === 'large') {
       penalty -= 5
-      positives.push('Aproveita bem espaço rural.')
+      positives.push(msg('rural.space'))
     }
   }
 
@@ -80,7 +194,7 @@ export function scoreBreed(breed: BreedForMatch, input: BreedMatchInput): ScoreO
       (input.sizePreference === 'large' && breed.size === 'giant') ||
       (input.sizePreference === 'medium' && (breed.size === 'small' || breed.size === 'large'))
     penalty += adjacency ? 10 : 25
-    if (!adjacency) negatives.push('Tamanho diferente do preferido.')
+    if (!adjacency) negatives.push(msg('size.mismatch'))
   }
 
   // ─── Energia x actividade do dono ─────────────────────────────────
@@ -95,9 +209,9 @@ export function scoreBreed(breed: BreedForMatch, input: BreedMatchInput): ScoreO
   const energyDiff = Math.abs(breed.energyLevel - ownerEnergy)
   penalty += energyDiff * 8
   if (breed.energyLevel - ownerEnergy >= 2) {
-    negatives.push('Necessita mais exercício do que o seu ritmo.')
+    negatives.push(msg('energy.tooMuch'))
   } else if (breed.energyLevel === ownerEnergy && ownerEnergy >= 3) {
-    positives.push('Nível de energia compatível com o seu ritmo.')
+    positives.push(msg('energy.match'))
   }
 
   // ─── Tempo sozinho x toleratesAlone ───────────────────────────────
@@ -112,18 +226,18 @@ export function scoreBreed(breed: BreedForMatch, input: BreedMatchInput): ScoreO
   if (breed.toleratesAlone < aloneNeeded) {
     const gap = aloneNeeded - breed.toleratesAlone
     penalty += gap * 12
-    if (gap >= 2) negatives.push('Sofre se passar muito tempo sozinho.')
+    if (gap >= 2) negatives.push(msg('alone.suffers'))
   } else if (breed.toleratesAlone >= 4 && aloneNeeded >= 4) {
-    positives.push('Lida bem com longos períodos sozinho.')
+    positives.push(msg('alone.handles'))
   }
 
   // ─── Experiência x noviceFriendly / trainability ──────────────────
   if (input.experience === 'novice') {
     if (!breed.noviceFriendly) {
       penalty += 25
-      negatives.push('Raça pouco indicada para donos de primeira vez.')
+      negatives.push(msg('experience.notNovice'))
     } else {
-      positives.push('Indicada para donos de primeira vez.')
+      positives.push(msg('experience.novice'))
     }
     if (breed.trainability <= 2) penalty += 10
   }
@@ -133,9 +247,9 @@ export function scoreBreed(breed: BreedForMatch, input: BreedMatchInput): ScoreO
     const kidScore = breed.goodWithKids
     if (kidScore <= 2) {
       penalty += 25
-      negatives.push('Não é a melhor escolha com crianças pequenas.')
+      negatives.push(msg('kids.notBest'))
     } else if (kidScore === 5) {
-      positives.push('Excelente com crianças.')
+      positives.push(msg('kids.excellent'))
     }
   } else if (input.household === 'kids_teen') {
     if (breed.goodWithKids <= 2) penalty += 10
@@ -148,51 +262,51 @@ export function scoreBreed(breed: BreedForMatch, input: BreedMatchInput): ScoreO
   // ─── Outros cães ──────────────────────────────────────────────────
   if (input.otherDogs !== 'none' && breed.goodWithDogs <= 2) {
     penalty += input.otherDogs === 'multiple' ? 25 : 12
-    negatives.push('Pouco tolerante a outros cães.')
+    negatives.push(msg('dogs.lowTolerance'))
   }
 
   // ─── Alergias ─────────────────────────────────────────────────────
   if (input.allergies === 'severe') {
     if (!breed.hypoallergenic) {
       penalty += 60
-      negatives.push('Não é hipoalergénica — pode causar reacções.')
+      negatives.push(msg('allergy.notHypo'))
     } else {
-      positives.push('Pelagem hipoalergénica — boa para alérgicos.')
+      positives.push(msg('allergy.hypoGood'))
     }
   } else if (input.allergies === 'mild') {
     if (!breed.hypoallergenic && breed.shedding >= 4) {
       penalty += 20
-      negatives.push('Liberta muito pêlo — pode incomodar alérgicos.')
+      negatives.push(msg('allergy.heavyShed'))
     } else if (breed.hypoallergenic) {
-      positives.push('Pelagem hipoalergénica.')
+      positives.push(msg('allergy.hypo'))
     }
   }
 
   // ─── Disposição para tratar pelagem ───────────────────────────────
   if (input.grooming === 'minimal' && breed.groomingLevel >= 4) {
     penalty += 18
-    negatives.push('Pelagem exige muitos cuidados.')
+    negatives.push(msg('grooming.highNeeds'))
   } else if (input.grooming === 'happy_to_groom' && breed.groomingLevel >= 4) {
-    positives.push('Pelagem premia quem gosta de tratar do cão.')
+    positives.push(msg('grooming.rewards'))
   }
 
   // ─── Tolerância a latido ──────────────────────────────────────────
   if (input.noiseTolerance === 'quiet' && breed.barkLevel === 'high') {
     penalty += 18
-    negatives.push('Tende a vocalizar bastante.')
+    negatives.push(msg('noise.vocal'))
   }
 
   // ─── Clima ────────────────────────────────────────────────────────
   if (input.climate === 'hot' && breed.heatTolerance <= 2) {
     penalty += 15
-    negatives.push('Sofre com calor — não ideal para clima quente.')
+    negatives.push(msg('climate.heatSensitive'))
   } else if (input.climate === 'cold' && breed.coldTolerance <= 2) {
     penalty += 15
-    negatives.push('Pouca tolerância a frio.')
+    negatives.push(msg('climate.coldSensitive'))
   } else if (input.climate === 'hot' && breed.heatTolerance >= 4) {
-    positives.push('Resiste bem ao calor.')
+    positives.push(msg('climate.heatTolerant'))
   } else if (input.climate === 'cold' && breed.coldTolerance >= 4) {
-    positives.push('Resiste bem ao frio.')
+    positives.push(msg('climate.coldTolerant'))
   }
 
   return { penalty, positives, negatives }

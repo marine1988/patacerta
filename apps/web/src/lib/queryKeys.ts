@@ -145,8 +145,9 @@ export const queryKeys = {
   // ── Blog ──────────────────────────────────────────────────────────
   blog: {
     all: () => ['blog'] as const,
-    list: () => ['blog', 'list'] as const,
-    post: (slug: string | null | undefined) => ['blog', 'post', slug ?? null] as const,
+    list: (lang: 'pt' | 'en' = 'pt') => ['blog', 'list', lang] as const,
+    post: (slug: string | null | undefined, lang: 'pt' | 'en' = 'pt') =>
+      ['blog', 'post', slug ?? null, lang] as const,
   },
 
   // ── Feedback ──────────────────────────────────────────────────────

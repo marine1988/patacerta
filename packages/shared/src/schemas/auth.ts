@@ -8,6 +8,10 @@ import { portuguesePhoneSchema } from './common.js'
 // I-06: .trim() on all user-facing string fields
 export const emailSchema = z.string().trim().email('Email inválido').max(255)
 
+// Idiomas de UI/email suportados (PATA-I18N-3). PT é o default.
+export const userLocaleSchema = z.enum(['pt', 'en'])
+export type UserLocale = z.infer<typeof userLocaleSchema>
+
 export const passwordSchema = z
   .string()
   .min(8, 'A palavra-passe deve ter pelo menos 8 caracteres')
@@ -25,6 +29,8 @@ export const registerSchema = z.object({
   firstName: z.string().trim().min(1).max(100),
   lastName: z.string().trim().min(1).max(100),
   phone: portuguesePhoneSchema.optional(),
+  // Preferência de idioma no registo (opcional; default 'pt' na API).
+  locale: userLocaleSchema.optional(),
   acceptedTerms: z.literal(true, {
     message: 'Tem de aceitar os Termos e a Política de Privacidade',
   }),
@@ -46,6 +52,8 @@ export const updateUserSchema = z
     firstName: z.string().trim().min(1).max(100).optional(),
     lastName: z.string().trim().min(1).max(100).optional(),
     phone: portuguesePhoneSchema.optional().nullable(),
+    // Preferência de idioma (PT/EN) — actualizada pelo switcher do site.
+    locale: userLocaleSchema.optional(),
     currentPassword: z.string().min(1).optional(),
     newPassword: passwordSchema.optional(),
   })

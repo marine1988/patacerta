@@ -1,8 +1,11 @@
 import { Card } from '../../components/ui'
 import { Link } from '../../i18n/LocalizedLink'
+import { useLocale } from '../../i18n/LocaleContext'
+import { HTML_LANG } from '../../i18n/routes'
 import { usePageMeta } from '../../hooks/usePageMeta'
 import { faqPageJsonLd, breadcrumbListJsonLd } from '../../lib/jsonld'
 import { Breadcrumbs, type BreadcrumbItem } from '../../components/shared/Breadcrumbs'
+import { FAQS_EN, FaqEnContent, LegalBreadcrumbsEn } from './legalEn'
 
 /**
  * Página de Perguntas Frequentes — pensada para SEO/GEO. Cada pergunta
@@ -74,17 +77,37 @@ const FAQS: FaqEntry[] = [
 ]
 
 export function FaqPage() {
-  const breadcrumbs: BreadcrumbItem[] = [
-    { name: 'Início', path: '/' },
-    { name: 'Perguntas Frequentes', path: '/perguntas-frequentes' },
-  ]
+  const { locale } = useLocale()
+  const breadcrumbs: BreadcrumbItem[] =
+    locale === 'en'
+      ? LegalBreadcrumbsEn({ label: 'Frequently Asked Questions', path: '/perguntas-frequentes' })
+      : [
+          { name: 'Início', path: '/' },
+          { name: 'Perguntas Frequentes', path: '/perguntas-frequentes' },
+        ]
   usePageMeta({
-    title: 'Perguntas Frequentes',
+    title: locale === 'en' ? 'Frequently Asked Questions' : 'Perguntas Frequentes',
     description:
-      'Respostas às perguntas mais frequentes sobre criadores verificados, serviços para cães, adopção responsável, registo de pedigrees e o funcionamento da PataCerta.',
+      locale === 'en'
+        ? 'Answers to the most common questions about verified breeders, dog services, responsible adoption, pedigree registration and how PataCerta works.'
+        : 'Respostas às perguntas mais frequentes sobre criadores verificados, serviços para cães, adopção responsável, registo de pedigrees e o funcionamento da PataCerta.',
     canonicalPath: '/perguntas-frequentes',
-    jsonLd: [faqPageJsonLd(FAQS), breadcrumbListJsonLd(breadcrumbs)],
+    jsonLd: [
+      faqPageJsonLd(locale === 'en' ? FAQS_EN : FAQS, HTML_LANG[locale]),
+      breadcrumbListJsonLd(breadcrumbs),
+    ],
   })
+
+  if (locale === 'en') {
+    return (
+      <div className="page-container">
+        <Breadcrumbs items={breadcrumbs} className="mx-auto mb-6 max-w-3xl" />
+        <Card className="mx-auto max-w-3xl p-8">
+          <FaqEnContent />
+        </Card>
+      </div>
+    )
+  }
 
   return (
     <div className="page-container">

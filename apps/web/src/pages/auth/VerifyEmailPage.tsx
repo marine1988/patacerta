@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Link } from '../../i18n/LocalizedLink'
+import { useLocale } from '../../i18n/LocaleContext'
 import { api } from '../../lib/api'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
@@ -11,9 +12,11 @@ import { extractApiError } from '../../lib/errors'
 type Status = 'idle' | 'verifying' | 'success' | 'error'
 
 export function VerifyEmailPage() {
+  const { locale, t, localizePath } = useLocale()
+
   usePageMeta({
-    title: 'Verificar email',
-    description: 'Confirme o seu endereço de email para activar a conta PataCerta.',
+    title: t('auth.verify.metaTitle'),
+    description: t('auth.verify.metaDescription'),
     canonicalPath: '/verificar-email',
     noIndex: true,
   })
@@ -52,24 +55,29 @@ export function VerifyEmailPage() {
         const res = await api.post('/auth/verify-email', { token })
         if (!cancelled) {
           setStatus('success')
-          setMessage(res.data.message || 'Email verificado com sucesso.')
+          // A mensagem do servidor é sempre PT; em EN usamos a localizada.
+          setMessage(
+            locale === 'en'
+              ? t('auth.verify.successDefault')
+              : res.data.message || t('auth.verify.successDefault'),
+          )
           // Apaga o token do URL para nao ficar em history/referrer.
-          window.history.replaceState({}, '', '/verificar-email')
+          window.history.replaceState({}, '', localizePath('/verificar-email'))
         }
       } catch (err: unknown) {
         if (!cancelled) {
           setStatus('error')
-          setMessage(extractApiError(err, 'Não foi possível verificar o email.'))
+          setMessage(extractApiError(err, t('auth.verify.failedBody')))
           // Mesmo em caso de erro, remove o token (ja' foi consumido ou
           // e' invalido) para evitar retries automaticos em refresh.
-          window.history.replaceState({}, '', '/verificar-email')
+          window.history.replaceState({}, '', localizePath('/verificar-email'))
         }
       }
     })()
     return () => {
       cancelled = true
     }
-  }, [token])
+  }, [token, locale, t, localizePath])
 
   async function handleResend(e: React.FormEvent) {
     e.preventDefault()
@@ -77,9 +85,13 @@ export function VerifyEmailPage() {
     setResendLoading(true)
     try {
       const res = await api.post('/auth/resend-verification', { email: resendEmail })
-      setResendMessage(res.data.message || 'Email de verificação reenviado.')
+      setResendMessage(
+        locale === 'en'
+          ? t('auth.verify.resendDefault')
+          : res.data.message || t('auth.verify.resendDefault'),
+      )
     } catch (err: unknown) {
-      setResendMessage(extractApiError(err, 'Erro ao reenviar email.'))
+      setResendMessage(extractApiError(err, t('auth.verify.resendError')))
     } finally {
       setResendLoading(false)
     }
@@ -91,8 +103,8 @@ export function VerifyEmailPage() {
         <Card>
           {status === 'verifying' && (
             <div className="text-center">
-              <h1 className="text-xl font-bold text-gray-900">A verificar email…</h1>
-              <p className="mt-2 text-sm text-gray-600">Aguarde um momento.</p>
+              <h1 className="text-xl font-bold text-gray-900">{t('auth.verify.verifying')}</h1>
+              <p className="mt-2 text-sm text-gray-600">{t('auth.verify.wait')}</p>
             </div>
           )}
 
@@ -113,11 +125,11 @@ export function VerifyEmailPage() {
                   />
                 </svg>
               </div>
-              <h1 className="text-xl font-bold text-gray-900">Email verificado</h1>
+              <h1 className="text-xl font-bold text-gray-900">{t('auth.verify.successTitle')}</h1>
               <p className="mt-2 text-sm text-gray-600">{message}</p>
               <div className="mt-6">
                 <Link to="/entrar">
-                  <Button className="w-full">Ir para login</Button>
+                  <Button className="w-full">{t('auth.goToLogin')}</Button>
                 </Link>
               </div>
             </div>
@@ -141,20 +153,18 @@ export function VerifyEmailPage() {
                     />
                   </svg>
                 </div>
-                <h1 className="text-xl font-bold text-gray-900">Verificação falhou</h1>
+                <h1 className="text-xl font-bold text-gray-900">{t('auth.verify.failedTitle')}</h1>
                 <p className="mt-2 text-sm text-gray-600">{message}</p>
-                <p className="mt-2 text-xs text-gray-500">
-                  O link pode ter expirado ou já ter sido usado. Peça um novo email abaixo.
-                </p>
+                <p className="mt-2 text-xs text-gray-500">{t('auth.verify.expiredNote')}</p>
               </div>
 
               <form onSubmit={handleResend} className="mt-6 space-y-3">
                 <Input
-                  label="Email"
+                  label={t('auth.email')}
                   type="email"
                   value={resendEmail}
                   onChange={(e) => setResendEmail(e.target.value)}
-                  placeholder="seu@email.pt"
+                  placeholder={t('auth.emailPlaceholder')}
                   required
                 />
                 {resendMessage && (
@@ -163,7 +173,7 @@ export function VerifyEmailPage() {
                   </div>
                 )}
                 <Button type="submit" loading={resendLoading} className="w-full">
-                  Reenviar verificação
+                  {t('auth.verify.resend')}
                 </Button>
               </form>
             </div>
@@ -171,19 +181,18 @@ export function VerifyEmailPage() {
 
           {status === 'idle' && (
             <div>
-              <h1 className="text-xl font-bold text-gray-900 text-center">Verificar email</h1>
-              <p className="mt-2 text-sm text-gray-600 text-center">
-                Não encontrou o email de verificação? Indique o endereço da conta e enviamos-lhe um
-                novo link.
-              </p>
+              <h1 className="text-xl font-bold text-gray-900 text-center">
+                {t('auth.verify.idleTitle')}
+              </h1>
+              <p className="mt-2 text-sm text-gray-600 text-center">{t('auth.verify.idleBody')}</p>
 
               <form onSubmit={handleResend} className="mt-6 space-y-3">
                 <Input
-                  label="Email"
+                  label={t('auth.email')}
                   type="email"
                   value={resendEmail}
                   onChange={(e) => setResendEmail(e.target.value)}
-                  placeholder="seu@email.pt"
+                  placeholder={t('auth.emailPlaceholder')}
                   required
                 />
                 {resendMessage && (
@@ -192,7 +201,7 @@ export function VerifyEmailPage() {
                   </div>
                 )}
                 <Button type="submit" loading={resendLoading} className="w-full">
-                  Reenviar verificação
+                  {t('auth.verify.resend')}
                 </Button>
               </form>
             </div>

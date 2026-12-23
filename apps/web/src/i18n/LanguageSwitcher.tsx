@@ -1,6 +1,8 @@
 import { Link as RouterLink } from 'react-router-dom'
 import { useLocale } from './LocaleContext'
 import { rememberLocale, type Locale } from './routes'
+import { useAuth } from '../hooks/useAuth'
+import { api } from '../lib/api'
 
 interface LanguageSwitcherProps {
   className?: string
@@ -10,15 +12,24 @@ interface LanguageSwitcherProps {
  * Switcher "PT | EN". Navega para a rota equivalente no outro idioma
  * preservando query string e hash; persiste a preferência em localStorage
  * (não força redirect automático no `/`).
+ *
+ * Com sessão iniciada, sincroniza também `User.locale` na API
+ * (`PATCH /api/users/me`) para que os emails transaccionais saiam no idioma
+ * escolhido (best-effort: uma falha de rede não bloqueia a navegação).
  */
 export function LanguageSwitcher({ className = '' }: LanguageSwitcherProps) {
   const { locale, t, switchLocalePath } = useLocale()
+  const { user, updateUser } = useAuth()
 
   const itemClass = (target: Locale) =>
     `px-1 transition-colors ${locale === target ? 'text-caramel-500' : 'text-muted hover:text-ink'}`
 
   function handleClick(target: Locale) {
     rememberLocale(target)
+    if (user && target !== locale) {
+      updateUser({ ...user, locale: target })
+      void api.patch('/users/me', { locale: target }).catch(() => undefined)
+    }
     // Se já estamos no locale pedido, apenas voltar ao topo.
     if (target === locale) {
       const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches

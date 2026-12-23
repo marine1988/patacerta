@@ -18,6 +18,7 @@ const USER_SELECT = {
   lastName: true,
   role: true,
   phone: true,
+  locale: true,
   avatarUrl: true,
   createdAt: true,
 }
@@ -35,12 +36,14 @@ export const getMe = asyncHandler(async (req, res) => {
 })
 
 export const updateMe = asyncHandler(async (req, res) => {
-  const { firstName, lastName, phone, currentPassword, newPassword } = req.body
+  const { firstName, lastName, phone, locale, currentPassword, newPassword } = req.body
 
   const updateData: Record<string, unknown> = {}
   if (firstName) updateData.firstName = firstName
   if (lastName) updateData.lastName = lastName
   if (phone !== undefined) updateData.phone = phone || null
+  // Preferência de idioma (PT/EN) — validada pelo `updateUserSchema`.
+  if (locale !== undefined) updateData.locale = locale === 'en' ? 'en' : 'pt'
 
   let passwordChanged = false
 

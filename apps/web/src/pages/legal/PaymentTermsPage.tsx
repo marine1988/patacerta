@@ -1,21 +1,43 @@
 import { Card } from '../../components/ui'
 import { Link } from '../../i18n/LocalizedLink'
+import { useLocale } from '../../i18n/LocaleContext'
 import { usePageMeta } from '../../hooks/usePageMeta'
 import { breadcrumbListJsonLd } from '../../lib/jsonld'
 import { Breadcrumbs, type BreadcrumbItem } from '../../components/shared/Breadcrumbs'
+import { LegalBreadcrumbsEn, PaymentTermsEnContent } from './legalEn'
 
 export function PaymentTermsPage() {
-  const breadcrumbs: BreadcrumbItem[] = [
-    { name: 'Início', path: '/' },
-    { name: 'Termos de Pagamento', path: '/termos-pagamento' },
-  ]
+  const { locale } = useLocale()
+  const breadcrumbs: BreadcrumbItem[] =
+    locale === 'en'
+      ? LegalBreadcrumbsEn({ label: 'Payment Terms', path: '/termos-pagamento' })
+      : [
+          { name: 'Início', path: '/' },
+          { name: 'Termos de Pagamento', path: '/termos-pagamento' },
+        ]
   usePageMeta({
-    title: 'Termos de Pagamento — Destaques no Simulador',
+    title:
+      locale === 'en'
+        ? 'Payment Terms — Featured Slots in the Simulator'
+        : 'Termos de Pagamento — Destaques no Simulador',
     description:
-      'Condições comerciais dos destaques no simulador da PataCerta: preço, duração, métodos de pagamento, política de reembolso e IVA.',
+      locale === 'en'
+        ? 'Commercial terms for featured slots in the PataCerta simulator: price, duration, payment methods, refund policy and VAT.'
+        : 'Condições comerciais dos destaques no simulador da PataCerta: preço, duração, métodos de pagamento, política de reembolso e IVA.',
     canonicalPath: '/termos-pagamento',
     jsonLd: breadcrumbListJsonLd(breadcrumbs),
   })
+
+  if (locale === 'en') {
+    return (
+      <div className="page-container">
+        <Breadcrumbs items={breadcrumbs} className="mx-auto mb-6 max-w-3xl" />
+        <Card className="mx-auto max-w-3xl p-5 sm:p-8">
+          <PaymentTermsEnContent />
+        </Card>
+      </div>
+    )
+  }
 
   return (
     <div className="page-container">
