@@ -517,7 +517,7 @@ function HomeReviewsSection({
                 <blockquote className="mt-4 flex-1 break-words text-sm leading-relaxed text-ink">
                   «{review.text}»
                 </blockquote>
-                <footer className="mt-5 border-t border-line pt-4">
+                <div className="mt-5 border-t border-line pt-4">
                   <p className="text-sm font-medium text-ink">{review.authorFirstName}</p>
                   <Link
                     to={
@@ -529,7 +529,7 @@ function HomeReviewsSection({
                   >
                     {review.targetType === 'breeder' ? 'Criador' : 'Serviço'}: {review.targetName}
                   </Link>
-                </footer>
+                </div>
               </article>
             </li>
           ))}
