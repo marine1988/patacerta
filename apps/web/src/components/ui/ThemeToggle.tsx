@@ -1,6 +1,8 @@
 import { useTheme } from '../../contexts/ThemeContext'
+import { useLocale } from '../../i18n/LocaleContext'
 
 export function ThemeToggle({ className = '' }: { className?: string }) {
+  const { t } = useLocale()
   const { theme, toggleTheme } = useTheme()
   const isDark = theme === 'dark'
   return (
@@ -8,8 +10,8 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
       type="button"
       onClick={toggleTheme}
       className={`btn-icon ${className}`}
-      aria-label={isDark ? 'Activar modo claro' : 'Activar modo escuro'}
-      title={isDark ? 'Modo claro' : 'Modo escuro'}
+      aria-label={isDark ? t('theme.activateLight') : t('theme.activateDark')}
+      title={isDark ? t('theme.light') : t('theme.dark')}
     >
       {isDark ? (
         // Sun icon
