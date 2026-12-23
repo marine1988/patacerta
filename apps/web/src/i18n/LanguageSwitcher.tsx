@@ -26,38 +26,50 @@ export function LanguageSwitcher({ className = '' }: LanguageSwitcherProps) {
     }
   }
 
+  const renderItem = (target: Locale, hreflang: string, label: string, ariaKey: string) => {
+    const content = <span lang={hreflang}>{label}</span>
+    // O idioma activo é um botão (não um link para o mesmo URL): evita
+    // duplicar `a[href="/rota"]` no header/footer (specs de blog/feedback
+    // usam esse locator) e não é uma navegação.
+    if (locale === target) {
+      return (
+        <button
+          type="button"
+          onClick={() => handleClick(target)}
+          aria-label={t(ariaKey)}
+          aria-pressed="true"
+          data-testid={`lang-switcher-${target}`}
+          className={itemClass(target)}
+        >
+          {content}
+        </button>
+      )
+    }
+    return (
+      <RouterLink
+        to={switchLocalePath(target)}
+        hrefLang={hreflang}
+        lang={hreflang}
+        aria-label={t(ariaKey)}
+        onClick={() => handleClick(target)}
+        className={itemClass(target)}
+        data-testid={`lang-switcher-${target}`}
+      >
+        {content}
+      </RouterLink>
+    )
+  }
+
   return (
     <nav
       aria-label={t('lang.switcherLabel')}
       className={`flex items-center gap-1 text-[11px] font-medium uppercase tracking-caps ${className}`}
     >
-      <RouterLink
-        to={switchLocalePath('pt')}
-        hrefLang="pt-PT"
-        lang="pt-PT"
-        aria-label={t('lang.ptAria')}
-        aria-current={locale === 'pt' ? 'true' : undefined}
-        onClick={() => handleClick('pt')}
-        className={itemClass('pt')}
-        data-testid="lang-switcher-pt"
-      >
-        PT
-      </RouterLink>
+      {renderItem('pt', 'pt-PT', 'PT', 'lang.ptAria')}
       <span aria-hidden="true" className="text-line">
         |
       </span>
-      <RouterLink
-        to={switchLocalePath('en')}
-        hrefLang="en"
-        lang="en"
-        aria-label={t('lang.enAria')}
-        aria-current={locale === 'en' ? 'true' : undefined}
-        onClick={() => handleClick('en')}
-        className={itemClass('en')}
-        data-testid="lang-switcher-en"
-      >
-        EN
-      </RouterLink>
+      {renderItem('en', 'en', 'EN', 'lang.enAria')}
     </nav>
   )
 }

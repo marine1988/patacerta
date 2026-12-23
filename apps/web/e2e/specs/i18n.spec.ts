@@ -22,7 +22,11 @@ const HEAD_TIMEOUT = 20_000
 function originMatcher(): (url: string) => string {
   return (url: string) => {
     if (EXPECTED_PUBLIC_URL) return EXPECTED_PUBLIC_URL
-    return new URL(url).origin
+    const u = new URL(url)
+    // Stack local (e2e.yml) sem VITE_PUBLIC_URL: o `seo.ts` usa o fallback
+    // de produção `https://patacerta.pt` — o canonical não aponta ao dev server.
+    if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') return 'https://patacerta.pt'
+    return u.origin
   }
 }
 
