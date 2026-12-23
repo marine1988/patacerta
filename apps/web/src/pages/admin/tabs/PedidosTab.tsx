@@ -180,8 +180,11 @@ export function PedidosTab() {
                         <span className="block text-xs text-muted">{item.district.namePt}</span>
                       </td>
                       <td className="px-3 py-2 text-ink">
-                        <span className="block">{item.contactName}</span>
-                        <a href={`mailto:${item.contactEmail}`} className="link-inline text-xs">
+                        {item.contactName}
+                        <a
+                          href={`mailto:${item.contactEmail}`}
+                          className="link-inline block text-xs break-all"
+                        >
                           {item.contactEmail}
                         </a>
                         {item.contactPhone && (
@@ -190,7 +193,6 @@ export function PedidosTab() {
                       </td>
                       <td className="px-3 py-2">
                         <Select
-                          label="Estado"
                           name={`service-request-status-${item.id}`}
                           aria-label={`Estado do pedido #${item.id}`}
                           value={item.status}
@@ -203,9 +205,6 @@ export function PedidosTab() {
                           }
                           options={STATUS_CHANGE_OPTIONS}
                         />
-                        <Badge variant={STATUS_VARIANTS[item.status]} title="Estado actual">
-                          {STATUS_LABELS[item.status]}
-                        </Badge>
                       </td>
                       <td className="px-3 py-2">
                         {isExpanded ? (
@@ -301,7 +300,6 @@ export function PedidosTab() {
                   </button>
                   <div className="mt-3">
                     <Select
-                      label="Estado"
                       name={`service-request-mobile-status-${item.id}`}
                       aria-label={`Estado do pedido #${item.id}`}
                       value={item.status}
