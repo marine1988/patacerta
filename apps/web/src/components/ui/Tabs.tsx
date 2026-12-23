@@ -51,7 +51,7 @@ export function Tabs({ tabs, defaultTab, onChange }: TabsProps) {
             Visivel sempre que houver overflow, independentemente do breakpoint. */}
         {hasOverflow && (
           <div
-            className="pointer-events-none absolute right-0 top-0 z-10 h-full w-6 bg-gradient-to-l from-bg to-transparent"
+            className="pointer-events-none absolute right-0 top-0 z-10 h-full w-6 bg-gradient-to-l from-bg to-transparent dark:from-bg-dark"
             aria-hidden="true"
           />
         )}
