@@ -177,7 +177,9 @@ export function BlogPostPage() {
           <header className="border-b border-line pb-8">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] uppercase tracking-caps text-subtle">
               <time dateTime={post.date}>{formatBlogDate(post.date)}</time>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true" className="hidden sm:inline">
+                ·
+              </span>
               <span>{post.readingMinutes} min de leitura</span>
             </div>
             <h1 className="mt-4 font-serif text-3xl leading-tight text-ink sm:text-4xl">

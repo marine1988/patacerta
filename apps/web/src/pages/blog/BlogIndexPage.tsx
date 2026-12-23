@@ -126,7 +126,9 @@ function BlogCard({ post }: { post: BlogPostMeta }) {
       <div className="flex flex-1 flex-col gap-3 p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] uppercase tracking-caps text-subtle">
           <time dateTime={post.date}>{formatBlogDate(post.date)}</time>
-          <span aria-hidden="true">·</span>
+          <span aria-hidden="true" className="hidden sm:inline">
+            ·
+          </span>
           <span>{post.readingMinutes} min de leitura</span>
         </div>
         <h2 className="font-serif text-xl leading-snug text-ink">
