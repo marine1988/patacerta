@@ -8,6 +8,7 @@ import type { PaginatedMeta } from '../../lib/pagination'
 import type { ServiceReviewItem } from '../../lib/reviews'
 import { useAuth } from '../../hooks/useAuth'
 import { usePageMeta } from '../../hooks/usePageMeta'
+import { serviceLandingPath, slugify } from '@patacerta/shared'
 import { serviceJsonLd, breadcrumbListJsonLd } from '../../lib/jsonld'
 import { buildServiceMetaDescription } from '../../lib/seo'
 import { formatDate } from '../../lib/dates'
@@ -638,6 +639,17 @@ export function ServiceDetailPage() {
                     <> · Desloca-se até {service.serviceRadiusKm} km</>
                   )}
                 </p>
+                <Link
+                  to={serviceLandingPath(
+                    service.category.nameSlug,
+                    slugify(service.district.namePt),
+                    slugify(service.municipality.namePt),
+                  )}
+                  data-testid="service-landing-link"
+                  className="mt-1 inline-block text-sm font-medium text-caramel-700 hover:underline"
+                >
+                  Ver mais {service.category.namePt} em {service.municipality.namePt}
+                </Link>
                 {service.coverageAreas && service.coverageAreas.length > 0 && (
                   <p className="mt-1 text-sm text-gray-500">
                     Também presta serviço em:{' '}

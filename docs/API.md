@@ -98,21 +98,46 @@ Content-Type: application/json
 
 ### Servicos
 
-| Metodo | Endpoint                | Auth | Descricao                     |
-| ------ | ----------------------- | ---- | ----------------------------- |
-| GET    | `/services`             | Nao  | Listar servicos (com filtros) |
-| GET    | `/services/map`         | Nao  | Servicos para mapa (lat/lng)  |
-| GET    | `/services/categories`  | Nao  | Categorias activas            |
-| GET    | `/services/:id`         | Nao  | Detalhe do servico            |
-| GET    | `/services/mine`        | Sim  | Meus servicos                 |
-| POST   | `/services`             | Sim  | Criar servico                 |
-| PATCH  | `/services/:id`         | Sim  | Editar servico                |
-| DELETE | `/services/:id`         | Sim  | Apagar servico                |
-| POST   | `/services/:id/publish` | Sim  | Publicar servico              |
-| POST   | `/services/:id/pause`   | Sim  | Pausar servico                |
-| POST   | `/services/:id/photos`  | Sim  | Upload fotos                  |
-| POST   | `/services/:id/contact` | Sim  | Iniciar conversa              |
-| POST   | `/services/:id/report`  | Sim  | Denunciar servico             |
+| Metodo | Endpoint                                             | Auth | Descricao                         |
+| ------ | ---------------------------------------------------- | ---- | --------------------------------- |
+| GET    | `/services`                                          | Nao  | Listar servicos (com filtros)     |
+| GET    | `/services/map`                                      | Nao  | Servicos para mapa (lat/lng)      |
+| GET    | `/services/categories`                               | Nao  | Categorias activas                |
+| GET    | `/services/landings/:categoria/:distrito`            | Nao  | Landing SEO categoria × distrito  |
+| GET    | `/services/landings/:categoria/:distrito/:municipio` | Nao  | Landing SEO categoria × município |
+| GET    | `/services/:id`                                      | Nao  | Detalhe do servico                |
+| GET    | `/services/mine`                                     | Sim  | Meus servicos                     |
+| POST   | `/services`                                          | Sim  | Criar servico                     |
+| PATCH  | `/services/:id`                                      | Sim  | Editar servico                    |
+| DELETE | `/services/:id`                                      | Sim  | Apagar servico                    |
+| POST   | `/services/:id/publish`                              | Sim  | Publicar servico                  |
+| POST   | `/services/:id/pause`                                | Sim  | Pausar servico                    |
+| POST   | `/services/:id/photos`                               | Sim  | Upload fotos                      |
+| POST   | `/services/:id/contact`                              | Sim  | Iniciar conversa                  |
+| POST   | `/services/:id/report`                               | Sim  | Denunciar servico                 |
+
+#### Landings SEO servico × localizacao
+
+`GET /api/services/landings/:categoria/:distrito` e `GET /api/services/landings/:categoria/:distrito/:municipio`
+
+- `categoria` e o `nameSlug` de uma `ServiceCategory.isActive`; distrito e
+  municipio sao o resultado de `slugify(namePt)` (minusculas, sem acentos —
+  `Évora` -> `evora`, `Guimarães` -> `guimaraes`; a mesma funcao de
+  `@patacerta/shared` usada pela Web e pela sitemap).
+- Categoria inactiva/desconhecida, distrito desconhecido ou municipio que nao
+  pertence ao distrito -> `404` (`LANDING_NOT_FOUND`).
+- Combinação valida sem servicos ACTIVE -> `200` com `services: []` e
+  `total: 0` (a pagina web mostra estado vazio e `noindex`; nunca entra na
+  sitemap).
+- `services` lista apenas servicos `ACTIVE` de providers activos e nao
+  suspensos, ordenados por `avgRating` desc (sem rating no fim) e
+  `publishedAt` desc, limitado a 60.
+- Response: `{ category, district, municipality, services, total,
+otherLocations, otherCategories }`. `otherLocations` sao outras
+  localizacoes da mesma categoria com servicos (outros distritos na landing
+  de distrito; concelhos irmaos na de municipio) e `otherCategories` sao as
+  outras categorias activas com servicos no mesmo local.
+- `Cache-Control: public, max-age=300`.
 
 #### Exemplo: Listar com Filtros
 

@@ -819,7 +819,7 @@ function latLngBoxFor(lat: number, lng: number, radiusKm: number) {
  * raio) continuam a usar a precisao plena vinda do DB ANTES desta
  * chamada.
  */
-function maskServiceCoords<T extends { latitude: number | null; longitude: number | null }>(
+export function maskServiceCoords<T extends { latitude: number | null; longitude: number | null }>(
   row: T,
 ): T {
   return {
@@ -829,7 +829,7 @@ function maskServiceCoords<T extends { latitude: number | null; longitude: numbe
   }
 }
 
-function publicServicePublicSelect() {
+export function publicServicePublicSelect() {
   return {
     id: true,
     slug: true,

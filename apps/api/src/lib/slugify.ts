@@ -1,39 +1,14 @@
+import { slugify as sharedSlugify } from '@patacerta/shared'
+
 /**
- * Slugify pt-PT. Estratégia:
- * 1. Lowercase + Unicode NFD para separar acentos dos caracteres base.
- * 2. Remover marcas de combinação (acentos) — ASCII fold.
- * 3. Substituir tudo o que não seja [a-z0-9] por hífen.
- * 4. Colapsar hífens consecutivos e remover dos extremos.
- * 5. Truncar a `maxLength` (default 100) cortando num hífen para não
- *    deixar palavras truncadas quando possível.
- *
- * Não tenta ser tão agressivo como `slugify` do npm (que tem mappings
- * para "ã -> a", "ç -> c") porque o NFD + replace cobre os casos
- * comuns para português europeu sem dependências.
- *
- * Exemplos:
- *   "Quinta do Monte"          -> "quinta-do-monte"
- *   "Canil São João — Lisboa"  -> "canil-sao-joao-lisboa"
- *   "  Açores & Ilhas  "        -> "acores-ilhas"
- *   ""                          -> ""  (caller deve validar e fallback)
+ * Slugify pt-PT — a implementação vive em `@patacerta/shared` (`slug.ts`)
+ * para que API e Web produzam exactamente o mesmo slug. Mantém-se este
+ * reexport para os helpers internos (`breeder-slug`, `service-slug`, jobs).
  */
 export function slugify(input: string, maxLength = 100): string {
-  if (!input) return ''
-  const normalized = input
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '') // remover acentos
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '')
-
-  if (normalized.length <= maxLength) return normalized
-  // Truncar mas tentar quebrar num hífen para evitar truncar palavras.
-  const truncated = normalized.slice(0, maxLength)
-  const lastDash = truncated.lastIndexOf('-')
-  // Se o hífen está nos últimos 20% da string, corta lá; senão usa truncado bruto.
-  if (lastDash > maxLength * 0.8) return truncated.slice(0, lastDash)
-  return truncated.replace(/-$/, '')
+  // Implementação única em `@patacerta/shared` (partilhada com a Web para
+  // que os slugs das landings SEO sejam idênticos dos dois lados).
+  return sharedSlugify(input, maxLength)
 }
 
 /**

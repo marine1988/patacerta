@@ -124,6 +124,11 @@ export const queryKeys = {
 
   // ── Services ──────────────────────────────────────────────────────
   services: {
+    landing: (
+      categorySlug: string,
+      districtSlug: string,
+      municipalitySlug: string | null | undefined,
+    ) => ['service-landing', categorySlug, districtSlug, municipalitySlug ?? null] as const,
     mine: () => ['services', 'mine'] as const,
     mineProbe: (userId: number | string | null | undefined) =>
       ['my-services-probe', userId ?? null] as const,

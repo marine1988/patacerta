@@ -2,6 +2,7 @@
 // PataCerta — Shared Package Barrel Export
 // ============================================
 
+export * from './slug.js'
 export * from './enums.js'
 export * from './constants.js'
 export * from './schemas/common.js'

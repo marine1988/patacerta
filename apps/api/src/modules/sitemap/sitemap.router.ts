@@ -4,6 +4,7 @@ import { asyncHandler } from '../../lib/helpers.js'
 import { getPublicBaseUrl } from '../../lib/env.js'
 import { cacheGetOrSet } from '../../lib/cache.js'
 import { getPublishedPosts, type BlogPost } from '../blog/blog.content.js'
+import { slugify } from '../../lib/slugify.js'
 
 export const sitemapRouter = Router()
 
@@ -182,7 +183,16 @@ async function buildSitemapXml(siteUrl: string): Promise<string> {
         status: 'ACTIVE',
         provider: { isActive: true, suspendedAt: null },
       },
-      select: { id: true, slug: true, updatedAt: true },
+      select: {
+        id: true,
+        slug: true,
+        updatedAt: true,
+        // Categoria + localização para derivar as landings SEO
+        // `/servicos/<cat>/<dist>[/<mun>]` sem queries extra.
+        category: { select: { nameSlug: true, isActive: true } },
+        district: { select: { namePt: true } },
+        municipality: { select: { namePt: true } },
+      },
       orderBy: { updatedAt: 'desc' },
       take: 10000,
     }),
@@ -205,6 +215,43 @@ async function buildSitemapXml(siteUrl: string): Promise<string> {
     priority: 0.7,
   }))
 
+  // Landings SEO serviço × localização: SÓ combinações com ≥1 serviço
+  // ACTIVE (de provider activo/não suspenso — o `where` acima) e categoria
+  // activa. Uma combinação vazia devolve 200 com estado vazio + noindex,
+  // logo nunca pode ser anunciada na sitemap (soft-404).
+  const landingDistrictLoc = new Map<string, SitemapEntry>()
+  const landingMunicipalityLoc = new Map<string, SitemapEntry>()
+  for (const s of services) {
+    if (!s.category?.isActive || !s.district?.namePt || !s.municipality?.namePt) continue
+    const categorySlug = s.category.nameSlug
+    const districtSlug = slugify(s.district.namePt)
+    const municipalitySlug = slugify(s.municipality.namePt)
+    if (!categorySlug || !districtSlug || !municipalitySlug) continue
+
+    const districtPath = `/servicos/${categorySlug}/${districtSlug}`
+    if (!landingDistrictLoc.has(districtPath)) {
+      landingDistrictLoc.set(districtPath, {
+        loc: `${siteUrl}${districtPath}`,
+        lastmod: now,
+        changefreq: 'weekly',
+        priority: 0.8,
+      })
+    }
+    const municipalityPath = `${districtPath}/${municipalitySlug}`
+    if (!landingMunicipalityLoc.has(municipalityPath)) {
+      landingMunicipalityLoc.set(municipalityPath, {
+        loc: `${siteUrl}${municipalityPath}`,
+        lastmod: now,
+        changefreq: 'weekly',
+        priority: 0.7,
+      })
+    }
+  }
+  const landingEntries: SitemapEntry[] = [
+    ...landingDistrictLoc.values(),
+    ...landingMunicipalityLoc.values(),
+  ]
+
   // Blog: conteúdo Markdown versionado no repo (mesmo parser do módulo blog).
   // Uma falha a ler o conteúdo nunca pode partir a sitemap inteira.
   let blogPosts: BlogPost[] = []
@@ -221,7 +268,13 @@ async function buildSitemapXml(siteUrl: string): Promise<string> {
     priority: 0.7,
   }))
 
-  return renderSitemap([...staticEntries, ...blogEntries, ...breederEntries, ...serviceEntries])
+  return renderSitemap([
+    ...staticEntries,
+    ...blogEntries,
+    ...breederEntries,
+    ...serviceEntries,
+    ...landingEntries,
+  ])
 }
 
 sitemapRouter.get(

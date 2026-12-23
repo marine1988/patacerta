@@ -38,6 +38,11 @@ const ServiceDetailPage = lazy(() =>
     default: m.ServiceDetailPage,
   })),
 )
+const ServiceLandingPage = lazy(() =>
+  import('./pages/service/ServiceLandingPage').then((m) => ({
+    default: m.ServiceLandingPage,
+  })),
+)
 const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage'))
 const PublicarPage = lazy(() =>
   import('./pages/publicar/PublicarPage').then((m) => ({ default: m.PublicarPage })),
@@ -156,6 +161,13 @@ export function App() {
           <Route path="/blog/:slug" element={<BlogPostPage />} />
           <Route path="/criador/:id" element={<BreederProfilePage />} />
           <Route path="/servicos/:id" element={<ServiceDetailPage />} />
+          {/* Landings SEO serviço × localização (2–3 segmentos, nunca colidem
+              com o detalhe de 1 segmento `/servicos/:id`). */}
+          <Route path="/servicos/:categoria/:distrito" element={<ServiceLandingPage />} />
+          <Route
+            path="/servicos/:categoria/:distrito/:municipio"
+            element={<ServiceLandingPage />}
+          />
           <Route path="/politica-privacidade" element={<PrivacyPolicyPage />} />
           <Route path="/termos" element={<TermsPage />} />
           <Route path="/termos-pagamento" element={<PaymentTermsPage />} />

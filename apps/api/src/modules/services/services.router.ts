@@ -50,6 +50,7 @@ import {
   contactService,
   reportService,
 } from './services.controller.js'
+import { getServiceLanding } from './services.landings.js'
 
 export const servicesRouter = Router()
 
@@ -59,6 +60,14 @@ export const servicesRouter = Router()
 servicesRouter.get('/categories', listActiveCategories)
 servicesRouter.get('/map', searchRateLimit, validate(mapServicesQuerySchema, 'query'), mapServices)
 servicesRouter.get('/', searchRateLimit, validate(listServicesQuerySchema, 'query'), listServices)
+// Landings SEO serviço × localização — antes de `/:serviceId` para o prefixo
+// estático nunca ser interpretado como id/slug de serviço.
+servicesRouter.get(
+  '/landings/:categorySlug/:districtSlug/:municipalitySlug',
+  searchRateLimit,
+  getServiceLanding,
+)
+servicesRouter.get('/landings/:categorySlug/:districtSlug', searchRateLimit, getServiceLanding)
 
 // ── Owner views (auth required) ──────────────────────────────────────
 servicesRouter.get('/mine', requireAuth, getMyServices)

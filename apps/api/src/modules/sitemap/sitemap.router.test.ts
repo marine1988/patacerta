@@ -70,7 +70,14 @@ beforeEach(async () => {
     { id: 1, slug: 'canil-do-norte', updatedAt: new Date('2026-01-02T03:04:05.000Z') },
   ])
   serviceFindMany.mockResolvedValue([
-    { id: 2, slug: 'passeios-da-dora', updatedAt: new Date('2026-01-02T03:04:05.000Z') },
+    {
+      id: 2,
+      slug: 'passeios-da-dora',
+      updatedAt: new Date('2026-01-02T03:04:05.000Z'),
+      category: { nameSlug: 'passeio', isActive: true },
+      district: { namePt: 'Lisboa' },
+      municipality: { namePt: 'Lisboa' },
+    },
   ])
 })
 
@@ -264,5 +271,121 @@ describe('GET /sitemap.xml — blog', () => {
       fs.rmSync(dir, { recursive: true, force: true })
       await cacheDelPrefix('blog:posts:')
     }
+  })
+})
+
+// ============================================
+// Landings SEO serviço × localização
+// ============================================
+//
+// A sitemap lista `/servicos/<cat>/<dist>` e `/servicos/<cat>/<dist>/<mun>`
+// apenas para combinações com ≥1 serviço ACTIVE (de provider activo) e
+// categoria activa. Combinações vazias ficam fora (a página existe mas é
+// `noindex`), e categorias inactivas também (a landing devolve 404).
+describe('GET /sitemap.xml — landings serviço × localização', () => {
+  it('inclui distrito e município só para combinações com serviços activos', async () => {
+    setEnv('PUBLIC_URL', 'https://landings.patacerta.test')
+    setEnv('FRONTEND_URL', undefined)
+    serviceFindMany.mockResolvedValue([
+      {
+        id: 2,
+        slug: 'passeios-lisboa',
+        updatedAt: new Date('2026-01-02T03:04:05.000Z'),
+        category: { nameSlug: 'passeio', isActive: true },
+        district: { namePt: 'Lisboa' },
+        municipality: { namePt: 'Lisboa' },
+      },
+      {
+        id: 3,
+        slug: 'passeios-sintra',
+        updatedAt: new Date('2026-01-03T03:04:05.000Z'),
+        category: { nameSlug: 'passeio', isActive: true },
+        district: { namePt: 'Lisboa' },
+        municipality: { namePt: 'Sintra' },
+      },
+      {
+        id: 4,
+        slug: 'passeios-braga',
+        updatedAt: new Date('2026-01-04T03:04:05.000Z'),
+        category: { nameSlug: 'passeio', isActive: true },
+        district: { namePt: 'Braga' },
+        municipality: { namePt: 'Guimarães' },
+      },
+      {
+        id: 5,
+        slug: 'pet-sitting-evora',
+        updatedAt: new Date('2026-01-05T03:04:05.000Z'),
+        category: { nameSlug: 'pet-sitting', isActive: true },
+        district: { namePt: 'Évora' },
+        municipality: { namePt: 'Évora' },
+      },
+    ])
+
+    const { status, locs, xml } = await getSitemap()
+
+    expect(status).toBe(200)
+    const landings = locs
+      .filter((l) => /\/servicos\/[^/]+\/[^/]+/.test(l))
+      .map((l) => l.replace('https://landings.patacerta.test', ''))
+      .sort()
+
+    expect(landings).toEqual(
+      [
+        '/servicos/passeio/lisboa',
+        '/servicos/passeio/lisboa/lisboa',
+        '/servicos/passeio/lisboa/sintra',
+        '/servicos/passeio/braga',
+        '/servicos/passeio/braga/guimaraes',
+        '/servicos/pet-sitting/evora',
+        '/servicos/pet-sitting/evora/evora',
+      ].sort(),
+    )
+
+    // Um só nó por combinação (2 serviços em Lisboa não duplicam a landing).
+    expect(locs.filter((l) => l.endsWith('/servicos/passeio/lisboa'))).toHaveLength(1)
+    // Slugs sem acentos (Évora → evora, Guimarães → guimaraes).
+    expect(locs.some((l) => /[^\x20-\x7e]/.test(l))).toBe(false)
+
+    // Estrutura: distrito priority 0.8, município 0.7, changefreq weekly.
+    const districtBlock = xml.split('<url>').find((b) => b.includes('/servicos/passeio/braga<'))!
+    expect(districtBlock).toContain('<changefreq>weekly</changefreq>')
+    expect(districtBlock).toContain('<priority>0.8</priority>')
+    const municipalityBlock = xml
+      .split('<url>')
+      .find((b) => b.includes('/servicos/passeio/braga/guimaraes'))!
+    expect(municipalityBlock).toContain('<priority>0.7</priority>')
+  })
+
+  it('exclui categorias inactivas e nunca inventa combinações sem serviços', async () => {
+    setEnv('PUBLIC_URL', 'https://landings-inactive.patacerta.test')
+    setEnv('FRONTEND_URL', undefined)
+    serviceFindMany.mockResolvedValue([
+      {
+        id: 6,
+        slug: 'tosquia-lisboa',
+        updatedAt: new Date('2026-01-02T03:04:05.000Z'),
+        category: { nameSlug: 'tosquia', isActive: false },
+        district: { namePt: 'Lisboa' },
+        municipality: { namePt: 'Lisboa' },
+      },
+      {
+        id: 7,
+        slug: 'passeio-porto',
+        updatedAt: new Date('2026-01-02T03:04:05.000Z'),
+        category: { nameSlug: 'passeio', isActive: true },
+        district: { namePt: 'Porto' },
+        municipality: { namePt: 'Porto' },
+      },
+    ])
+
+    const { locs } = await getSitemap()
+
+    expect(locs).toContain('https://landings-inactive.patacerta.test/servicos/passeio/porto')
+    expect(locs).toContain('https://landings-inactive.patacerta.test/servicos/passeio/porto/porto')
+    // Categoria inactiva → fora da sitemap.
+    expect(locs.some((l) => l.includes('/servicos/tosquia/'))).toBe(false)
+    // Sem serviços em Lisboa/Porto para a outra combinação → nada inventado.
+    expect(locs.some((l) => l.endsWith('/servicos/passeio/lisboa'))).toBe(false)
+    expect(locs.some((l) => l.endsWith('/servicos/pet-sitting/porto'))).toBe(false)
   })
 })
