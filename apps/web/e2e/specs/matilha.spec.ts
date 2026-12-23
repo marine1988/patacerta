@@ -14,6 +14,7 @@
  */
 
 import { test, expect, type Page } from '../fixtures/test'
+import type { Response } from '@playwright/test'
 import { loginViaApi, dismissConsentBanner } from '../fixtures/auth'
 import { API_BASE_URL, DEMO_CLIENT_EMAILS, DEMO_PASSWORD } from '../fixtures/demo-data'
 import { seedSkipReason } from '../fixtures/env'
@@ -90,10 +91,34 @@ async function createPetViaApi(
 
 /** Abre a tab "A minha matilha" com sessão do utilizador demo. */
 async function openMatilha(page: Page): Promise<string> {
-  const { accessToken } = await loginViaApi(page.context().request, page, CLIENT_EMAIL)
+  // O mount do AuthContext dispara `POST /api/auth/refresh` (rotação atómica
+  // do cookie). Navegar a meio desse pedido aborta-o DEPOIS de o servidor já
+  // ter rotacionado o token: o refresh seguinte é lido como reutilização e a
+  // cadeia é revogada → a app cai em /entrar e a tab nunca aparece.
+  // (Trace do flaky em stage: refresh -> -1 [abortado], goto, refresh -> 401.)
+  // Esperar pela resposta do refresh antes de navegar elimina a corrida.
+  let refreshDone!: () => void
+  const refresh = new Promise<void>((resolve) => {
+    refreshDone = resolve
+  })
+  const onResponse = (res: Response) => {
+    if (res.url().includes('/api/auth/refresh') && res.request().method() === 'POST') refreshDone()
+  }
+  page.on('response', onResponse)
+
+  let accessToken: string
+  try {
+    const login = await loginViaApi(page.context().request, page, CLIENT_EMAIL)
+    accessToken = login.accessToken
+    // Fallback curto: se o refresh não disparar, não bloquear o teste.
+    await Promise.race([refresh, page.waitForTimeout(5_000)])
+  } finally {
+    page.off('response', onResponse)
+  }
+
   await page.goto('/area-pessoal?tab=matilha')
   await expect(page.getByRole('heading', { name: 'A minha matilha' })).toBeVisible({
-    timeout: 20_000,
+    timeout: 30_000,
   })
   return accessToken
 }
