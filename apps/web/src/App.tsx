@@ -4,6 +4,7 @@ import { ErrorBoundary } from 'react-error-boundary'
 import { MainLayout } from './components/layout/MainLayout'
 import { ProtectedRoute } from './components/shared/ProtectedRoute'
 import { SiteJsonLd } from './components/shared/SiteJsonLd'
+import { useLocale } from './i18n/LocaleContext'
 
 // Lazy-loaded pages — code-split at route level
 const HomePage = lazy(() => import('./pages/home/HomePage').then((m) => ({ default: m.HomePage })))
@@ -96,8 +97,9 @@ const PedirServicoPage = lazy(() =>
 )
 
 /**
- * Redirige rotas legadas (/diretorio, /servicos, /mapa, /explorar) para /pesquisar
- * preservando a query string e injectando tipo/vista quando aplicavel.
+ * Redirige rotas legadas (/diretorio, /servicos, /mapa, /explorar) para
+ * /pesquisar preservando a query string e injectando tipo/vista quando
+ * aplicavel. O destino mantém o locale do URL actual (PT ou `/en/search`).
  */
 function RedirectToPesquisar({
   tipo,
@@ -107,11 +109,13 @@ function RedirectToPesquisar({
   vista?: 'lista' | 'mapa'
 }) {
   const [searchParams] = useSearchParams()
+  const { localizePath } = useLocale()
   const next = new URLSearchParams(searchParams)
   if (tipo === 'servicos' && !next.get('tipo')) next.set('tipo', 'servicos')
   if (vista === 'mapa' && !next.get('vista')) next.set('vista', 'mapa')
   const qs = next.toString()
-  return <Navigate to={qs ? `/pesquisar?${qs}` : '/pesquisar'} replace />
+  const target = localizePath('/pesquisar')
+  return <Navigate to={qs ? `${target}?${qs}` : target} replace />
 }
 
 /**
@@ -119,8 +123,10 @@ function RedirectToPesquisar({
  */
 function RedirectPainelToAreaPessoal() {
   const [searchParams] = useSearchParams()
+  const { localizePath } = useLocale()
   const qs = searchParams.toString()
-  return <Navigate to={qs ? `/area-pessoal?${qs}` : '/area-pessoal'} replace />
+  const target = localizePath('/area-pessoal')
+  return <Navigate to={qs ? `${target}?${qs}` : target} replace />
 }
 
 function ErrorFallback({
@@ -130,15 +136,15 @@ function ErrorFallback({
   error: unknown
   resetErrorBoundary: () => void
 }) {
-  const message =
-    error instanceof Error ? error.message : 'Ocorreu um erro inesperado. Tente novamente.'
+  const { t } = useLocale()
+  const message = error instanceof Error ? error.message : t('error.fallback')
 
   return (
     <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 px-4 text-center">
-      <h2 className="text-xl font-semibold text-red-700">Algo correu mal</h2>
+      <h2 className="text-xl font-semibold text-red-700">{t('error.title')}</h2>
       <p className="max-w-md text-muted">{message}</p>
       <button onClick={resetErrorBoundary} className="btn-primary btn-sm">
-        Tentar novamente
+        {t('error.retry')}
       </button>
     </div>
   )
@@ -150,7 +156,7 @@ export function App() {
       <SiteJsonLd />
       <Routes>
         <Route element={<MainLayout />}>
-          {/* Public */}
+          {/* Public — PT */}
           <Route path="/" element={<HomePage />} />
           <Route path="/entrar" element={<LoginPage />} />
           <Route path="/registar" element={<RegisterPage />} />
@@ -216,7 +222,7 @@ export function App() {
             element={<Navigate to="/area-pessoal?tab=criador" replace />}
           />
 
-          {/* Protected — admin only */}
+          {/* Protected — admin only (PT-only) */}
           <Route
             path="/admin"
             element={
@@ -241,6 +247,77 @@ export function App() {
               </ProtectedRoute>
             }
           />
+
+          {/* ============================================================
+              EN — versão inglesa (prefixo /en, caminhos ingleses)
+              As páginas interiores traduzem-se nas fases I18N-2/3/4.
+              ============================================================ */}
+          <Route path="/en" element={<HomePage />} />
+          <Route path="/en/login" element={<LoginPage />} />
+          <Route path="/en/register" element={<RegisterPage />} />
+          <Route path="/en/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/en/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/en/search" element={<PesquisarPage />} />
+          <Route path="/en/breed-simulator" element={<SimuladorRacaPage />} />
+          <Route path="/en/blog" element={<BlogIndexPage />} />
+          <Route path="/en/blog/:slug" element={<BlogPostPage />} />
+          <Route path="/en/breeder/:id" element={<BreederProfilePage />} />
+          <Route path="/en/services/:id" element={<ServiceDetailPage />} />
+          <Route path="/en/services/:categoria/:distrito" element={<ServiceLandingPage />} />
+          <Route
+            path="/en/services/:categoria/:distrito/:municipio"
+            element={<ServiceLandingPage />}
+          />
+          <Route path="/en/terms" element={<TermsPage />} />
+          <Route path="/en/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/en/payment-terms" element={<PaymentTermsPage />} />
+          <Route path="/en/faq" element={<FaqPage />} />
+          <Route path="/en/feedback" element={<FeedbackPage />} />
+          <Route path="/en/request-service" element={<PedirServicoPage />} />
+          <Route
+            path="/en/dashboard"
+            element={
+              <ProtectedRoute>
+                <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/en/publish"
+            element={
+              <ProtectedRoute>
+                <PublicarPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/en/publish/breeder"
+            element={<Navigate to="/en/dashboard?tab=criador" replace />}
+          />
+          <Route
+            path="/en/publish/service"
+            element={<Navigate to="/en/dashboard?tab=servicos&new=1" replace />}
+          />
+          <Route
+            path="/en/onboarding/breeder"
+            element={<Navigate to="/en/dashboard?tab=criador" replace />}
+          />
+
+          {/* Legacy / courtesy redirects em EN */}
+          <Route path="/en/services" element={<RedirectToPesquisar tipo="servicos" />} />
+          <Route path="/en/map" element={<RedirectToPesquisar vista="mapa" />} />
+          <Route path="/en/explore" element={<RedirectToPesquisar />} />
+          <Route path="/en/pesquisar" element={<RedirectToPesquisar />} />
+          <Route
+            path="/en/simulador-raca"
+            element={<Navigate to="/en/breed-simulator" replace />}
+          />
+          <Route path="/en/entrar" element={<Navigate to="/en/login" replace />} />
+          <Route path="/en/registar" element={<Navigate to="/en/register" replace />} />
+          <Route path="/en/area-pessoal" element={<Navigate to="/en/dashboard" replace />} />
+          {/* Admin é só PT (interno): /en/admin → /admin */}
+          <Route path="/en/admin" element={<Navigate to="/admin" replace />} />
+          <Route path="/en/admin/*" element={<Navigate to="/admin" replace />} />
 
           {/* 404 */}
           <Route path="*" element={<NotFoundPage />} />

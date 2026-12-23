@@ -12,7 +12,7 @@
 // distrito/espécie.
 
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from '../../i18n/LocalizedLink'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type { BreedMatchInput, BreedMatchResponse } from '@patacerta/shared'
 import { api } from '../../lib/api'

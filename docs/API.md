@@ -476,6 +476,18 @@ por pedido.
 - Erro do loader **nao** fica em cache (sem cache negativo): o pedido seguinte
   volta a consultar a DB.
 
+### `/sitemap.xml` — bilingue PT/EN (PATA-I18N-1)
+
+Cada pagina logica e emitida duas vezes (PT e EN, ex. `/pesquisar` e
+`/en/search`), cada `<url>` com `<xhtml:link rel="alternate">` para `pt-PT`,
+`en` e `x-default` (→ PT). Cobre estaticas EN (`/en`, `/en/search`,
+`/en/breed-simulator`, `/en/blog`, `/en/faq`, `/en/terms`, `/en/privacy`,
+`/en/payment-terms`, `/en/feedback`, `/en/request-service`) e entradas
+dinamicas EN equivalentes (`/en/breeder/:slug`, `/en/services/:slug`,
+landings `/en/services/:cat/:dist[/:mun]`, `/en/blog/:slug`). O `<urlset>`
+declara `xmlns:xhtml="http://www.w3.org/1999/xhtml"`. Mapa de rotas e
+detalhe em `docs/I18N.md`.
+
 ## Codigos de Erro
 
 | Codigo                | Significado                    |

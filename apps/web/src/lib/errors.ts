@@ -1,4 +1,6 @@
 import axios from 'axios'
+import { localeFromPath } from '../i18n/routes'
+import { translateApiError } from '../i18n/dictionary'
 
 // ----------------------------------------------------------------------------
 // Tipos do payload de erro da API
@@ -75,6 +77,15 @@ export function extractApiErrorInfo(err: unknown, fallback: string): ApiErrorInf
       message = first?.message ?? data.error ?? data.message ?? err.message ?? fallback
     } else {
       message = data.error ?? data.message ?? err.message ?? fallback
+    }
+
+    // Em EN, traduzir erros conhecidos pelo `code`; erros desconhecidos caiem
+    // na mensagem PT da API (fallback definido pelo produto).
+    if (typeof window !== 'undefined' && window.location?.pathname) {
+      if (localeFromPath(window.location.pathname) === 'en') {
+        const translated = translateApiError(code, 'en')
+        if (translated) message = translated
+      }
     }
 
     return {

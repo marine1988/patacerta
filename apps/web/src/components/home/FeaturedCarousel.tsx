@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect, type ReactNode } from 'react'
+import { useLocale } from '../../i18n/LocaleContext'
 
 interface FeaturedCarouselProps {
   eyebrow: string
@@ -28,7 +29,7 @@ interface FeaturedCarouselProps {
 export function FeaturedCarousel({
   eyebrow,
   title,
-  emptyMessage = 'Sem destaques de momento.',
+  emptyMessage,
   isLoading,
   errorMessage,
   onRetry,
@@ -36,6 +37,7 @@ export function FeaturedCarousel({
   skeletonCount = 4,
   skeleton,
 }: FeaturedCarouselProps) {
+  const { t } = useLocale()
   const scrollerRef = useRef<HTMLDivElement>(null)
   const [canLeft, setCanLeft] = useState(false)
   const [canRight, setCanRight] = useState(false)
@@ -84,7 +86,7 @@ export function FeaturedCarousel({
         <div className="hidden gap-2 sm:flex">
           <button
             type="button"
-            aria-label="Anterior"
+            aria-label={t('carousel.prev')}
             onClick={() => scrollBy(-1)}
             disabled={!canLeft}
             className="flex h-9 w-9 items-center justify-center border border-line bg-surface text-ink transition-colors hover:border-caramel-500 hover:text-caramel-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-caramel-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-line disabled:hover:text-ink"
@@ -103,7 +105,7 @@ export function FeaturedCarousel({
           </button>
           <button
             type="button"
-            aria-label="Seguinte"
+            aria-label={t('carousel.next')}
             onClick={() => scrollBy(1)}
             disabled={!canRight}
             className="flex h-9 w-9 items-center justify-center border border-line bg-surface text-ink transition-colors hover:border-caramel-500 hover:text-caramel-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-caramel-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-line disabled:hover:text-ink"
@@ -148,7 +150,7 @@ export function FeaturedCarousel({
                   onClick={onRetry}
                   className="text-xs font-medium uppercase tracking-caps text-caramel-700 underline-offset-4 hover:underline"
                 >
-                  Tentar novamente
+                  {t('carousel.retry')}
                 </button>
               )}
             </div>
@@ -156,7 +158,7 @@ export function FeaturedCarousel({
             children
           ) : (
             <div className="w-full py-8 text-center text-sm italic text-muted sm:py-12">
-              {emptyMessage}
+              {emptyMessage ?? t('carousel.empty')}
             </div>
           )}
         </div>
@@ -170,12 +172,13 @@ export function FeaturedCarousel({
  * dentro do card pelo consumidor.
  */
 export function FeaturedBadge() {
+  const { t } = useLocale()
   return (
     <span className="absolute left-2 top-2 z-10 inline-flex items-center gap-1 rounded-sm bg-caramel-700 px-2 py-0.5 text-[10px] font-medium uppercase tracking-caps text-white shadow-sm">
       <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20" aria-hidden>
         <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
       </svg>
-      Destaque
+      {t('carousel.badge')}
     </span>
   )
 }

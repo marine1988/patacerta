@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
+import { Link } from '../../i18n/LocalizedLink'
 import { api } from '../../lib/api'
 import { forgotPasswordSchema, resetPasswordSchema } from '@patacerta/shared'
 import { Button } from '../../components/ui/Button'

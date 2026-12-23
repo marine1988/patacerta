@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
+import { Link } from '../../i18n/LocalizedLink'
+import { useLocale, useLocalizedNavigate } from '../../i18n/LocaleContext'
 import { Button } from '../ui/Button'
 import { useBreeds, useDistricts } from '../../lib/useLookups'
 
@@ -16,14 +18,14 @@ export function SearchBar({
   showSearchType = false,
   idPrefix = 'searchbar',
 }: SearchBarProps) {
-  const navigate = useNavigate()
-  const location = useLocation()
+  const navigate = useLocalizedNavigate()
+  const { t, normalizedPathname } = useLocale()
   const [searchParams] = useSearchParams()
 
-  // Quando renderizamos dentro de `/pesquisar`, queremos hidratar os campos
-  // com os filtros activos. Em outras páginas (ex: home), os params estão
-  // vazios e os campos começam vazios — o comportamento é o mesmo.
-  const isOnSearch = location.pathname.startsWith('/pesquisar')
+  // Quando renderizamos dentro de `/pesquisar` (PT ou `/en/search`), queremos
+  // hidratar os campos com os filtros activos. Em outras páginas (ex: home),
+  // os params estão vazios e os campos começam vazios.
+  const isOnSearch = normalizedPathname.startsWith('/pesquisar')
   const [district, setDistrict] = useState(() =>
     isOnSearch ? (searchParams.get('districtId') ?? '') : '',
   )
@@ -78,14 +80,16 @@ export function SearchBar({
         <input
           type="text"
           className="h-11 min-w-0 flex-1 border border-line bg-surface px-3 text-sm text-ink placeholder:text-subtle focus:border-caramel-500 focus:outline-none"
-          placeholder={searchType === 'servicos' ? 'Pesquisar serviços…' : 'Pesquisar criadores…'}
+          placeholder={
+            searchType === 'servicos' ? t('search.compactServices') : t('search.compactBreeders')
+          }
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
         {showSearchType && (
           <div
             className="flex h-11 shrink-0 border border-line bg-surface p-0.5"
-            aria-label="Tipo de pesquisa"
+            aria-label={t('search.typeLabel')}
           >
             <button
               type="button"
@@ -97,7 +101,7 @@ export function SearchBar({
               }`}
               aria-pressed={searchType === 'criadores'}
             >
-              Criadores
+              {t('search.typeBreeders')}
             </button>
             <button
               type="button"
@@ -109,7 +113,7 @@ export function SearchBar({
               }`}
               aria-pressed={searchType === 'servicos'}
             >
-              Serviços
+              {t('search.typeServices')}
             </button>
           </div>
         )}
@@ -117,7 +121,7 @@ export function SearchBar({
           type="submit"
           variant="primary"
           className="h-11 w-11 shrink-0 px-0"
-          aria-label="Pesquisar"
+          aria-label={t('search.search')}
         >
           <svg
             className="h-5 w-5"
@@ -133,7 +137,7 @@ export function SearchBar({
               d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
             />
           </svg>
-          <span className="sr-only">Pesquisar</span>
+          <span className="sr-only">{t('search.search')}</span>
         </Button>
       </form>
     )
@@ -146,7 +150,7 @@ export function SearchBar({
     >
       {showSearchType && (
         <div className="mb-4 border-b border-line">
-          <div className="-mb-px flex gap-6" aria-label="Tipo de pesquisa">
+          <div className="-mb-px flex gap-6" aria-label={t('search.typeLabel')}>
             <button
               type="button"
               onClick={() => setSearchType('criadores')}
@@ -157,7 +161,7 @@ export function SearchBar({
               }`}
               aria-pressed={searchType === 'criadores'}
             >
-              Criadores
+              {t('search.typeBreeders')}
             </button>
             <button
               type="button"
@@ -169,7 +173,7 @@ export function SearchBar({
               }`}
               aria-pressed={searchType === 'servicos'}
             >
-              Serviços
+              {t('search.typeServices')}
             </button>
           </div>
         </div>
@@ -180,16 +184,16 @@ export function SearchBar({
       >
         <div>
           <label className="label" htmlFor={`${idPrefix}-district`}>
-            Distrito
+            {t('search.district')}
           </label>
           <select
             id={`${idPrefix}-district`}
             className="select searchbar-control"
-            aria-label="Distrito"
+            aria-label={t('search.district')}
             value={district}
             onChange={(e) => setDistrict(e.target.value)}
           >
-            <option value="">Todos os distritos</option>
+            <option value="">{t('search.allDistricts')}</option>
             {districtList.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.namePt}
@@ -201,16 +205,16 @@ export function SearchBar({
         {searchType === 'criadores' && (
           <div>
             <label className="label" htmlFor={`${idPrefix}-breed`}>
-              Raça
+              {t('search.breed')}
             </label>
             <select
               id={`${idPrefix}-breed`}
               className="select searchbar-control"
-              aria-label="Raça"
+              aria-label={t('search.breed')}
               value={breed}
               onChange={(e) => setBreed(e.target.value)}
             >
-              <option value="">Todas as raças</option>
+              <option value="">{t('search.allBreeds')}</option>
               {breedList.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.namePt}
@@ -222,13 +226,17 @@ export function SearchBar({
 
         <div>
           <label className="label" htmlFor={`${idPrefix}-query`}>
-            O que procura
+            {t('search.what')}
           </label>
           <input
             id={`${idPrefix}-query`}
             type="text"
             className="input searchbar-control"
-            placeholder={searchType === 'servicos' ? 'Serviço ou prestador…' : 'Nome do criador…'}
+            placeholder={
+              searchType === 'servicos'
+                ? t('search.placeholderServices')
+                : t('search.placeholderBreeders')
+            }
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -251,14 +259,14 @@ export function SearchBar({
                 d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
               />
             </svg>
-            Pesquisar
+            {t('search.search')}
           </Button>
         </div>
       </div>
       {showSearchType && (
         <div className="mt-4 flex justify-center border-t border-line pt-3">
           <Link to={advancedSearchPath} className="btn-secondary btn-sm">
-            Pesquisa avançada
+            {t('search.advanced')}
           </Link>
         </div>
       )}

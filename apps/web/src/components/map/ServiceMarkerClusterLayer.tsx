@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useMap } from 'react-leaflet'
-import { useNavigate } from 'react-router-dom'
+import { useLocale, useLocalizedNavigate } from '../../i18n/LocaleContext'
+import { localizePath } from '../../i18n/routes'
 import L from 'leaflet'
 import 'leaflet.markercluster'
 import { formatPrice } from '../../lib/format'
@@ -46,7 +47,8 @@ const serviceIcon = L.divIcon({
  */
 export function ServiceMarkerClusterLayer({ markers }: Props) {
   const map = useMap()
-  const navigate = useNavigate()
+  const navigate = useLocalizedNavigate()
+  const { locale } = useLocale()
 
   useEffect(() => {
     const cluster = L.markerClusterGroup({
@@ -58,12 +60,13 @@ export function ServiceMarkerClusterLayer({ markers }: Props) {
 
     markers.forEach((m) => {
       const marker = L.marker([m.lat, m.lng], { icon: serviceIcon })
+      const path = localizePath(`/servicos/${m.slug ?? m.id}`, locale)
       marker.bindPopup(
         `<div style="min-width:200px">
           <div style="font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em">${escapeHtml(m.categoryName)}</div>
           <div style="margin-top:2px;font-weight:600;font-size:14px;color:#111827">${escapeHtml(m.title)}</div>
-          <div style="margin-top:6px;font-size:13px;font-weight:600;color:#111827">${formatPrice(m.priceCents, m.priceUnit)}</div>
-          <a href="/servicos/${m.slug ?? m.id}" data-spa-link="/servicos/${m.slug ?? m.id}" style="display:inline-block;margin-top:10px;font-size:13px;font-weight:500;color:#A07548;text-decoration:none;cursor:pointer">Ver anúncio →</a>
+          <div style="margin-top:6px;font-size:13px;font-weight:600;color:#111827">${formatPrice(m.priceCents, m.priceUnit, locale)}</div>
+          <a href="${path}" data-spa-link="${path}" style="display:inline-block;margin-top:10px;font-size:13px;font-weight:500;color:#A07548;text-decoration:none;cursor:pointer">Ver anúncio →</a>
         </div>`,
         { closeButton: true, autoPan: true },
       )
@@ -91,7 +94,7 @@ export function ServiceMarkerClusterLayer({ markers }: Props) {
       map.off('popupopen', onPopupOpen)
       map.removeLayer(cluster)
     }
-  }, [map, markers, navigate])
+  }, [map, markers, navigate, locale])
 
   return null
 }

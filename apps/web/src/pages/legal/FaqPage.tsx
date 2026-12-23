@@ -1,5 +1,5 @@
 import { Card } from '../../components/ui'
-import { Link } from 'react-router-dom'
+import { Link } from '../../i18n/LocalizedLink'
 import { usePageMeta } from '../../hooks/usePageMeta'
 import { faqPageJsonLd, breadcrumbListJsonLd } from '../../lib/jsonld'
 import { Breadcrumbs, type BreadcrumbItem } from '../../components/shared/Breadcrumbs'

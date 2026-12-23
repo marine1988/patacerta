@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { Link } from '../../i18n/LocalizedLink'
+import { useLocalizedNavigate } from '../../i18n/LocaleContext'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { queryKeys } from '../../lib/queryKeys'
@@ -169,7 +171,7 @@ function formatRatingWithCount(value: number | string | null, reviewCount: numbe
 export function AdminUserDetailPage() {
   const { id } = useParams<{ id: string }>()
   const userId = id ? Number(id) : NaN
-  const navigate = useNavigate()
+  const navigate = useLocalizedNavigate()
   const queryClient = useQueryClient()
 
   const [suspendOpen, setSuspendOpen] = useState(false)

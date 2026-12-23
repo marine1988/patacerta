@@ -74,11 +74,18 @@ sitemapRouter.get(
   }),
 )
 
+interface SitemapAlternate {
+  hreflang: string
+  href: string
+}
+
 interface SitemapEntry {
   loc: string
   lastmod?: string
   changefreq?: 'daily' | 'weekly' | 'monthly' | 'yearly'
   priority?: number
+  /** hreflang alternates (`xhtml:link`) — PT, EN e x-default. */
+  alternates?: SitemapAlternate[]
 }
 
 function escapeXml(value: string): string {
@@ -94,13 +101,54 @@ function renderSitemap(entries: SitemapEntry[]): string {
   const urls = entries
     .map((e) => {
       const parts = [`    <loc>${escapeXml(e.loc)}</loc>`]
+      for (const alt of e.alternates ?? []) {
+        parts.push(
+          `    <xhtml:link rel="alternate" hreflang="${escapeXml(alt.hreflang)}" href="${escapeXml(alt.href)}"/>`,
+        )
+      }
       if (e.lastmod) parts.push(`    <lastmod>${e.lastmod}</lastmod>`)
       if (e.changefreq) parts.push(`    <changefreq>${e.changefreq}</changefreq>`)
       if (e.priority != null) parts.push(`    <priority>${e.priority.toFixed(1)}</priority>`)
       return `  <url>\n${parts.join('\n')}\n  </url>`
     })
     .join('\n')
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`
+}
+
+interface SitemapPageMeta {
+  lastmod?: string
+  changefreq?: 'daily' | 'weekly' | 'monthly' | 'yearly'
+  priority?: number
+}
+
+interface PairedPage extends SitemapPageMeta {
+  /** Caminho PT (com query string, se aplicável) relativo à origem. */
+  ptPath: string
+  /** Caminho EN equivalente. */
+  enPath: string
+}
+
+/**
+ * Emite duas entradas `<url>` (PT e EN) para a mesma página lógica, cada uma
+ * com os `<xhtml:link rel="alternate">` pt-PT, en e x-default (→ PT).
+ */
+function pairedEntries(siteUrl: string, page: PairedPage): SitemapEntry[] {
+  const ptLoc = `${siteUrl}${page.ptPath}`
+  const enLoc = `${siteUrl}${page.enPath}`
+  const alternates: SitemapAlternate[] = [
+    { hreflang: 'pt-PT', href: ptLoc },
+    { hreflang: 'en', href: enLoc },
+    { hreflang: 'x-default', href: ptLoc },
+  ]
+  const meta: SitemapPageMeta = {
+    lastmod: page.lastmod,
+    changefreq: page.changefreq,
+    priority: page.priority,
+  }
+  return [
+    { loc: ptLoc, alternates, ...meta },
+    { loc: enLoc, alternates, ...meta },
+  ]
 }
 
 /*
@@ -133,31 +181,68 @@ function sitemapCacheKey(siteUrl: string): string {
 async function buildSitemapXml(siteUrl: string): Promise<string> {
   const now = new Date().toISOString()
 
-  const staticEntries: SitemapEntry[] = [
-    { loc: `${siteUrl}/`, changefreq: 'daily', priority: 1.0, lastmod: now },
-    { loc: `${siteUrl}/pesquisar`, changefreq: 'daily', priority: 0.9, lastmod: now },
+  const staticPages: PairedPage[] = [
+    { ptPath: '/', enPath: '/en', changefreq: 'daily', priority: 1.0, lastmod: now },
     {
-      loc: `${siteUrl}/pesquisar?tipo=servicos`,
+      ptPath: '/pesquisar',
+      enPath: '/en/search',
       changefreq: 'daily',
       priority: 0.9,
       lastmod: now,
     },
-    { loc: `${siteUrl}/simulador-raca`, changefreq: 'monthly', priority: 0.7, lastmod: now },
-    { loc: `${siteUrl}/blog`, changefreq: 'monthly', priority: 0.7, lastmod: now },
     {
-      loc: `${siteUrl}/perguntas-frequentes`,
+      ptPath: '/pesquisar?tipo=servicos',
+      enPath: '/en/search?tipo=servicos',
+      changefreq: 'daily',
+      priority: 0.9,
+      lastmod: now,
+    },
+    {
+      ptPath: '/simulador-raca',
+      enPath: '/en/breed-simulator',
       changefreq: 'monthly',
       priority: 0.7,
       lastmod: now,
     },
-    { loc: `${siteUrl}/termos`, changefreq: 'yearly', priority: 0.3, lastmod: now },
+    { ptPath: '/blog', enPath: '/en/blog', changefreq: 'monthly', priority: 0.7, lastmod: now },
     {
-      loc: `${siteUrl}/politica-privacidade`,
+      ptPath: '/perguntas-frequentes',
+      enPath: '/en/faq',
+      changefreq: 'monthly',
+      priority: 0.7,
+      lastmod: now,
+    },
+    { ptPath: '/termos', enPath: '/en/terms', changefreq: 'yearly', priority: 0.3, lastmod: now },
+    {
+      ptPath: '/politica-privacidade',
+      enPath: '/en/privacy',
       changefreq: 'yearly',
       priority: 0.3,
       lastmod: now,
     },
+    {
+      ptPath: '/termos-pagamento',
+      enPath: '/en/payment-terms',
+      changefreq: 'yearly',
+      priority: 0.3,
+      lastmod: now,
+    },
+    {
+      ptPath: '/feedback',
+      enPath: '/en/feedback',
+      changefreq: 'monthly',
+      priority: 0.6,
+      lastmod: now,
+    },
+    {
+      ptPath: '/pedir-servico',
+      enPath: '/en/request-service',
+      changefreq: 'monthly',
+      priority: 0.6,
+      lastmod: now,
+    },
   ]
+  const staticEntries: SitemapEntry[] = staticPages.flatMap((p) => pairedEntries(siteUrl, p))
 
   const [breeders, services] = await Promise.all([
     prisma.breeder.findMany({
@@ -201,26 +286,32 @@ async function buildSitemapXml(siteUrl: string): Promise<string> {
   // Preferimos slug quando existe; fallback para id durante o
   // período de backfill. Quando o backfill estiver completo, todos
   // têm slug e o fallback nunca é exercido.
-  const breederEntries: SitemapEntry[] = breeders.map((b) => ({
-    loc: `${siteUrl}/criador/${b.slug ?? b.id}`,
-    lastmod: b.updatedAt.toISOString(),
-    changefreq: 'weekly',
-    priority: 0.8,
-  }))
+  const breederEntries: SitemapEntry[] = breeders.flatMap((b) =>
+    pairedEntries(siteUrl, {
+      ptPath: `/criador/${b.slug ?? b.id}`,
+      enPath: `/en/breeder/${b.slug ?? b.id}`,
+      lastmod: b.updatedAt.toISOString(),
+      changefreq: 'weekly',
+      priority: 0.8,
+    }),
+  )
 
-  const serviceEntries: SitemapEntry[] = services.map((s) => ({
-    loc: `${siteUrl}/servicos/${s.slug ?? s.id}`,
-    lastmod: s.updatedAt.toISOString(),
-    changefreq: 'weekly',
-    priority: 0.7,
-  }))
+  const serviceEntries: SitemapEntry[] = services.flatMap((s) =>
+    pairedEntries(siteUrl, {
+      ptPath: `/servicos/${s.slug ?? s.id}`,
+      enPath: `/en/services/${s.slug ?? s.id}`,
+      lastmod: s.updatedAt.toISOString(),
+      changefreq: 'weekly',
+      priority: 0.7,
+    }),
+  )
 
   // Landings SEO serviço × localização: SÓ combinações com ≥1 serviço
   // ACTIVE (de provider activo/não suspenso — o `where` acima) e categoria
   // activa. Uma combinação vazia devolve 200 com estado vazio + noindex,
   // logo nunca pode ser anunciada na sitemap (soft-404).
-  const landingDistrictLoc = new Map<string, SitemapEntry>()
-  const landingMunicipalityLoc = new Map<string, SitemapEntry>()
+  const landingDistrictLoc = new Map<string, PairedPage>()
+  const landingMunicipalityLoc = new Map<string, PairedPage>()
   for (const s of services) {
     if (!s.category?.isActive || !s.district?.namePt || !s.municipality?.namePt) continue
     const categorySlug = s.category.nameSlug
@@ -231,7 +322,8 @@ async function buildSitemapXml(siteUrl: string): Promise<string> {
     const districtPath = `/servicos/${categorySlug}/${districtSlug}`
     if (!landingDistrictLoc.has(districtPath)) {
       landingDistrictLoc.set(districtPath, {
-        loc: `${siteUrl}${districtPath}`,
+        ptPath: districtPath,
+        enPath: `/en/services/${categorySlug}/${districtSlug}`,
         lastmod: now,
         changefreq: 'weekly',
         priority: 0.8,
@@ -240,7 +332,8 @@ async function buildSitemapXml(siteUrl: string): Promise<string> {
     const municipalityPath = `${districtPath}/${municipalitySlug}`
     if (!landingMunicipalityLoc.has(municipalityPath)) {
       landingMunicipalityLoc.set(municipalityPath, {
-        loc: `${siteUrl}${municipalityPath}`,
+        ptPath: municipalityPath,
+        enPath: `/en/services/${categorySlug}/${districtSlug}/${municipalitySlug}`,
         lastmod: now,
         changefreq: 'weekly',
         priority: 0.7,
@@ -248,9 +341,9 @@ async function buildSitemapXml(siteUrl: string): Promise<string> {
     }
   }
   const landingEntries: SitemapEntry[] = [
-    ...landingDistrictLoc.values(),
-    ...landingMunicipalityLoc.values(),
-  ]
+    ...[...landingDistrictLoc.values()],
+    ...[...landingMunicipalityLoc.values()],
+  ].flatMap((p) => pairedEntries(siteUrl, p))
 
   // Blog: conteúdo Markdown versionado no repo (mesmo parser do módulo blog).
   // Uma falha a ler o conteúdo nunca pode partir a sitemap inteira.
@@ -261,12 +354,15 @@ async function buildSitemapXml(siteUrl: string): Promise<string> {
     console.error('[sitemap] erro a ler posts do blog:', err)
   }
 
-  const blogEntries: SitemapEntry[] = blogPosts.map((post) => ({
-    loc: `${siteUrl}/blog/${post.slug}`,
-    lastmod: post.date,
-    changefreq: 'monthly',
-    priority: 0.7,
-  }))
+  const blogEntries: SitemapEntry[] = blogPosts.flatMap((post) =>
+    pairedEntries(siteUrl, {
+      ptPath: `/blog/${post.slug}`,
+      enPath: `/en/blog/${post.slug}`,
+      lastmod: post.date,
+      changefreq: 'monthly',
+      priority: 0.7,
+    }),
+  )
 
   return renderSitemap([
     ...staticEntries,

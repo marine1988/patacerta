@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
+import { useLocale } from '../../i18n/LocaleContext'
 import { Spinner } from '../ui/Spinner'
 
 interface ProtectedRouteProps {
@@ -10,6 +11,7 @@ interface ProtectedRouteProps {
 export function ProtectedRoute({ children, roles }: ProtectedRouteProps) {
   const { isAuthenticated, isLoading, user } = useAuth()
   const location = useLocation()
+  const { localizePath } = useLocale()
 
   if (isLoading) {
     return (
@@ -20,11 +22,11 @@ export function ProtectedRoute({ children, roles }: ProtectedRouteProps) {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/entrar" state={{ from: location }} replace />
+    return <Navigate to={localizePath('/entrar')} state={{ from: location }} replace />
   }
 
   if (roles && user && !roles.includes(user.role)) {
-    return <Navigate to="/" replace />
+    return <Navigate to={localizePath('/')} replace />
   }
 
   return <>{children}</>

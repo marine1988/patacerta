@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
+import { useLocalizedNavigate } from '../../../i18n/LocaleContext'
 import { api } from '../../../lib/api'
 import { queryKeys } from '../../../lib/queryKeys'
 import { Card, Spinner, EmptyState } from '../../../components/ui'
 import type { AdminStats } from '../_shared'
 
 export function ResumoTab() {
-  const navigate = useNavigate()
+  const navigate = useLocalizedNavigate()
   const {
     data: stats,
     isLoading,

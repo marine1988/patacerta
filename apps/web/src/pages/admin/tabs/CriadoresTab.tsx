@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocalizedNavigate } from '../../../i18n/LocaleContext'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../lib/api'
 import { queryKeys } from '../../../lib/queryKeys'
@@ -13,7 +13,7 @@ import { FeatureToggle } from '../_components/FeatureToggle'
 
 export function CriadoresTab() {
   const queryClient = useQueryClient()
-  const navigate = useNavigate()
+  const navigate = useLocalizedNavigate()
   const [page, setPage] = useState(1)
   const [statusFilter, setStatusFilter] = useState('')
   const [actionError, setActionError] = useState<string | null>(null)

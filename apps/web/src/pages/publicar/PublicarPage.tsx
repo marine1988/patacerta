@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from '../../i18n/LocalizedLink'
 import type { ReactNode } from 'react'
 import { Card } from '../../components/ui/Card'
 import { usePageMeta } from '../../hooks/usePageMeta'

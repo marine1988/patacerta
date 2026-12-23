@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, type FormEvent, type ChangeEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocalizedNavigate } from '../../i18n/LocaleContext'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { extractApiError } from '../../lib/errors'
@@ -309,7 +309,7 @@ export function BreederTab() {
 
   // Eliminar perfil de criador (apenas quando status != VERIFIED).
   // Apaga em cascata fotos, documentos, raças, etc; user volta a OWNER.
-  const navigate = useNavigate()
+  const navigate = useLocalizedNavigate()
   const { user, updateUser } = useAuth()
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)

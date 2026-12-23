@@ -1,5 +1,7 @@
 import { useState, lazy, Suspense } from 'react'
-import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { Link } from '../../i18n/LocalizedLink'
+import { useLocalizedNavigate } from '../../i18n/LocaleContext'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { extractApiError } from '../../lib/errors'
@@ -199,7 +201,7 @@ function BreederDetailSkeleton() {
 export function BreederProfilePage() {
   const { id } = useParams<{ id: string }>()
   const { user } = useAuth()
-  const navigate = useNavigate()
+  const navigate = useLocalizedNavigate()
   const queryClient = useQueryClient()
 
   const [sort, setSort] = useState<SortOption>('recent')

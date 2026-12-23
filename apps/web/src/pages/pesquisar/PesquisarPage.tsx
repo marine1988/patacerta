@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect } from 'react'
-import { useSearchParams, Link } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
+import { Link } from '../../i18n/LocalizedLink'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { usePageMeta } from '../../hooks/usePageMeta'
 import { breadcrumbListJsonLd } from '../../lib/jsonld'

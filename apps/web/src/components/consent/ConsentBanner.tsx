@@ -11,10 +11,13 @@
 // Persistencia e audit trail tratados em lib/consent.ts.
 
 import { useEffect, useState } from 'react'
+import { Link } from '../../i18n/LocalizedLink'
+import { useLocale } from '../../i18n/LocaleContext'
 import { acceptAll, needsDecision, rejectOptional, subscribe } from '../../lib/consent'
 import { ConsentSettingsModal } from './ConsentSettingsModal'
 
 export function ConsentBanner() {
+  const { t } = useLocale()
   const [visible, setVisible] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -123,18 +126,17 @@ export function ConsentBanner() {
                 id="consent-banner-title"
                 className="text-[11px] uppercase tracking-caps text-subtle"
               >
-                ◆ Privacidade
+                {t('consent.eyebrow')}
               </p>
-              <h2 className="mt-1 font-serif text-lg text-ink">Cookies e privacidade</h2>
+              <h2 className="mt-1 font-serif text-lg text-ink">{t('consent.title')}</h2>
               <p id="consent-banner-desc" className="mt-1 text-sm leading-relaxed text-muted">
-                Usamos cookies essenciais para o funcionamento do site. Com a sua autorização,
-                também usamos cookies para estatísticas e publicidade personalizada.{' '}
-                <a
-                  href="/politica-privacidade"
+                {t('consent.desc')}{' '}
+                <Link
+                  to="/politica-privacidade"
                   className="underline underline-offset-2 hover:text-ink"
                 >
-                  Saber mais
-                </a>
+                  {t('consent.learnMore')}
+                </Link>
                 .
               </p>
             </div>
@@ -145,7 +147,7 @@ export function ConsentBanner() {
                 disabled={submitting}
                 className="btn-secondary min-w-0 flex-1 whitespace-nowrap px-2.5 py-2 text-[10px] sm:flex-none sm:px-4 sm:py-2.5 sm:text-sm"
               >
-                Personalizar
+                {t('consent.customize')}
               </button>
               <button
                 type="button"
@@ -153,7 +155,7 @@ export function ConsentBanner() {
                 disabled={submitting}
                 className="btn-secondary min-w-0 flex-1 whitespace-nowrap px-2.5 py-2 text-[10px] sm:flex-none sm:px-4 sm:py-2.5 sm:text-sm"
               >
-                Rejeitar opcionais
+                {t('consent.rejectOptional')}
               </button>
               <button
                 type="button"
@@ -161,7 +163,7 @@ export function ConsentBanner() {
                 disabled={submitting}
                 className="btn-primary min-w-0 flex-1 whitespace-nowrap px-2.5 py-2 text-[10px] sm:flex-none sm:px-4 sm:py-2.5 sm:text-sm"
               >
-                Aceitar todos
+                {t('consent.acceptAll')}
               </button>
             </div>
           </div>

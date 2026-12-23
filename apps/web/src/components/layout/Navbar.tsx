@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
+import { Link } from '../../i18n/LocalizedLink'
+import { useLocale } from '../../i18n/LocaleContext'
+import { LanguageSwitcher } from '../../i18n/LanguageSwitcher'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../hooks/useAuth'
 import { Avatar } from '../ui/Avatar'
@@ -15,6 +18,7 @@ import { pollingQueryDefaults } from '../../lib/queryDefaults'
 const BADGE_POLL_MS = 60_000
 
 function UnreadBadge({ className = '' }: { className?: string }) {
+  const { t } = useLocale()
   const { data } = useQuery({
     queryKey: queryKeys.messages.unreadCount(),
     queryFn: async () => {
@@ -28,7 +32,7 @@ function UnreadBadge({ className = '' }: { className?: string }) {
   return (
     <span
       className={`inline-flex min-w-[1rem] items-center justify-center bg-caramel-500 px-1 text-[9px] font-semibold leading-none text-white ${className}`}
-      aria-label={count === 1 ? '1 mensagem não lida' : `${count} mensagens não lidas`}
+      aria-label={count === 1 ? t('badge.unreadOne') : t('badge.unreadMany', { count })}
     >
       {count > 99 ? '99+' : count}
     </span>
@@ -91,6 +95,7 @@ function UserMenuAggregateBadge({
   isAdmin: boolean
   className?: string
 }) {
+  const { t } = useLocale()
   const { data: unread } = useQuery({
     queryKey: queryKeys.messages.unreadCount(),
     queryFn: async () => {
@@ -113,7 +118,9 @@ function UserMenuAggregateBadge({
   return (
     <span
       className={`inline-flex min-w-[1rem] items-center justify-center bg-caramel-500 px-1 text-[9px] font-semibold leading-none text-white ${className}`}
-      aria-label={total === 1 ? '1 item por tratar' : `${total} itens por tratar`}
+      aria-label={
+        total === 1 ? t('badge.aggregateOne') : t('badge.aggregateMany', { count: total })
+      }
     >
       {total > 99 ? '99+' : total}
     </span>
@@ -122,18 +129,19 @@ function UserMenuAggregateBadge({
 
 export function Navbar() {
   const { isAuthenticated, user, logout } = useAuth()
+  const { t, normalizedPathname } = useLocale()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const userMenuRef = useRef<HTMLDivElement>(null)
   const location = useLocation()
   const currentTab = new URLSearchParams(location.search).get('tab')
-  const isMessagesActive = location.pathname === '/area-pessoal' && currentTab === 'mensagens'
-  const isDashboardActive = location.pathname === '/area-pessoal' && currentTab !== 'mensagens'
+  const isMessagesActive = normalizedPathname === '/area-pessoal' && currentTab === 'mensagens'
+  const isDashboardActive = normalizedPathname === '/area-pessoal' && currentTab !== 'mensagens'
 
-  const isActive = (path: string) => location.pathname === path
+  const isActive = (path: string) => normalizedPathname === path
 
-  const isPesquisar = location.pathname === '/pesquisar'
-  const isBlog = location.pathname === '/blog' || location.pathname.startsWith('/blog/')
+  const isPesquisar = normalizedPathname === '/pesquisar'
+  const isBlog = normalizedPathname === '/blog' || normalizedPathname.startsWith('/blog/')
 
   // Fecha o dropdown do utilizador ao clicar fora ou navegar para outra rota.
   useEffect(() => {
@@ -177,7 +185,7 @@ export function Navbar() {
               isPesquisar ? 'text-caramel-500' : 'text-muted hover:text-ink'
             }`}
           >
-            Pesquisar
+            {t('nav.search')}
           </Link>
           <Link
             to="/blog"
@@ -185,7 +193,7 @@ export function Navbar() {
               isBlog ? 'text-caramel-500' : 'text-muted hover:text-ink'
             }`}
           >
-            Blog
+            {t('nav.blog')}
           </Link>
           <Link
             to="/simulador-raca"
@@ -193,17 +201,18 @@ export function Navbar() {
               isActive('/simulador-raca') ? 'text-caramel-500' : 'text-muted hover:text-ink'
             }`}
           >
-            <span className="block">Companheiro</span>
-            <span className="block">ideal</span>
+            <span className="block">{t('nav.simulatorTop')}</span>
+            <span className="block">{t('nav.simulatorBottom')}</span>
           </Link>
 
           {isAuthenticated ? (
             <div className="flex items-center gap-6">
               {user?.role !== 'ADMIN' && (
                 <Link to="/publicar" className="btn-primary btn-sm">
-                  Publicar
+                  {t('nav.publish')}
                 </Link>
               )}
+              <LanguageSwitcher />
               <ThemeToggle />
               {/* Dropdown do utilizador — Mensagens, Area pessoal, Admin
                   e Sair vivem aqui dentro para libertar espaco no topo
@@ -269,7 +278,7 @@ export function Navbar() {
                             d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"
                           />
                         </svg>
-                        Mensagens
+                        {t('nav.messages')}
                       </span>
                       <UnreadBadge />
                     </Link>
@@ -280,7 +289,7 @@ export function Navbar() {
                       }`}
                       role="menuitem"
                     >
-                      Área pessoal
+                      {t('nav.dashboard')}
                     </Link>
                     {user?.role === 'ADMIN' && (
                       <Link
@@ -290,7 +299,7 @@ export function Navbar() {
                         }`}
                         role="menuitem"
                       >
-                        Admin
+                        {t('nav.admin')}
                         <AdminPendingBadge />
                       </Link>
                     )}
@@ -316,7 +325,7 @@ export function Navbar() {
                           d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"
                         />
                       </svg>
-                      Sair
+                      {t('nav.logout')}
                     </button>
                   </div>
                 )}
@@ -324,15 +333,16 @@ export function Navbar() {
             </div>
           ) : (
             <div className="flex items-center gap-5">
+              <LanguageSwitcher />
               <ThemeToggle />
               <Link
                 to="/entrar"
                 className="text-[11px] font-medium uppercase tracking-caps text-ink hover:text-caramel-500"
               >
-                Entrar
+                {t('nav.login')}
               </Link>
               <Link to="/registar" className="btn-primary btn-sm">
-                Juntar-me
+                {t('nav.register')}
               </Link>
             </div>
           )}
@@ -340,11 +350,12 @@ export function Navbar() {
 
         {/* Mobile */}
         <div className="flex items-center gap-2 md:hidden">
+          <LanguageSwitcher />
           <ThemeToggle />
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="btn-icon"
-            aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
+            aria-label={mobileMenuOpen ? t('nav.closeMenu') : t('nav.openMenu')}
             aria-expanded={mobileMenuOpen}
           >
             {mobileMenuOpen ? (
@@ -385,22 +396,22 @@ export function Navbar() {
               onClick={() => setMobileMenuOpen(false)}
               className="px-2 py-3 text-[11px] font-medium uppercase tracking-caps text-ink"
             >
-              Pesquisar
+              {t('nav.search')}
             </Link>
             <Link
               to="/blog"
               onClick={() => setMobileMenuOpen(false)}
               className="px-2 py-3 text-[11px] font-medium uppercase tracking-caps text-ink"
             >
-              Blog
+              {t('nav.blog')}
             </Link>
             <Link
               to="/simulador-raca"
               onClick={() => setMobileMenuOpen(false)}
               className="px-2 py-3 text-[11px] font-medium uppercase leading-tight tracking-caps text-ink"
             >
-              <span className="block">Companheiro</span>
-              <span className="block">ideal</span>
+              <span className="block">{t('nav.simulatorTop')}</span>
+              <span className="block">{t('nav.simulatorBottom')}</span>
             </Link>
 
             {isAuthenticated ? (
@@ -409,7 +420,7 @@ export function Navbar() {
                   to="/area-pessoal?tab=mensagens"
                   onClick={() => setMobileMenuOpen(false)}
                   className="inline-flex items-center gap-2 px-2 py-3 text-[11px] font-medium uppercase tracking-caps text-ink"
-                  aria-label="Mensagens"
+                  aria-label={t('nav.messages')}
                 >
                   <svg
                     className="h-4 w-4"
@@ -424,7 +435,7 @@ export function Navbar() {
                       d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"
                     />
                   </svg>
-                  Mensagens
+                  {t('nav.messages')}
                   <UnreadBadge />
                 </Link>
                 <Link
@@ -432,7 +443,7 @@ export function Navbar() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="inline-flex items-center gap-2 px-2 py-3 text-[11px] font-medium uppercase tracking-caps text-ink"
                 >
-                  Área pessoal
+                  {t('nav.dashboard')}
                 </Link>
                 {user?.role !== 'ADMIN' && (
                   <Link
@@ -440,7 +451,7 @@ export function Navbar() {
                     onClick={() => setMobileMenuOpen(false)}
                     className="btn-primary mt-2 w-full"
                   >
-                    Publicar
+                    {t('nav.publish')}
                   </Link>
                 )}
                 {user?.role === 'ADMIN' && (
@@ -449,7 +460,7 @@ export function Navbar() {
                     onClick={() => setMobileMenuOpen(false)}
                     className="inline-flex items-center gap-2 px-2 py-3 text-[11px] font-medium uppercase tracking-caps text-ink"
                   >
-                    Admin
+                    {t('nav.admin')}
                     <AdminPendingBadge />
                   </Link>
                 )}
@@ -470,7 +481,7 @@ export function Navbar() {
                     }}
                     className="mt-2 w-full text-left px-2 py-3 text-[11px] font-medium uppercase tracking-caps text-caramel-500"
                   >
-                    Sair
+                    {t('nav.logout')}
                   </button>
                 </div>
               </>
@@ -481,14 +492,14 @@ export function Navbar() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="btn-secondary w-full"
                 >
-                  Entrar
+                  {t('nav.login')}
                 </Link>
                 <Link
                   to="/registar"
                   onClick={() => setMobileMenuOpen(false)}
                   className="btn-primary w-full"
                 >
-                  Juntar-me
+                  {t('nav.register')}
                 </Link>
               </div>
             )}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from '../../i18n/LocalizedLink'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { SearchBar } from '../../components/shared/SearchBar'
@@ -10,6 +10,7 @@ import { ImageFallback } from '../../components/ui/ImageFallback'
 import { StarRating } from '../../components/shared/StarRating'
 import { formatPrice, type ServicePriceUnit } from '../../lib/format'
 import { usePageMeta } from '../../hooks/usePageMeta'
+import { useLocale } from '../../i18n/LocaleContext'
 
 interface FeaturedService {
   id: number
@@ -63,6 +64,7 @@ interface HomeReviewsResponse {
 }
 
 export function HomePage() {
+  const { t } = useLocale()
   const [showStickySearch, setShowStickySearch] = useState(false)
   const [stickySearchTop, setStickySearchTop] = useState<number | null>(null)
   const searchSectionRef = useRef<HTMLElement>(null)
@@ -97,9 +99,8 @@ export function HomePage() {
   }, [])
 
   usePageMeta({
-    title: 'Criadores Verificados e Serviços para Cães em Portugal',
-    description:
-      'Directório de criadores de cães verificados (DGAV/LOP) e serviços para cães em Portugal. Simulador de raça, perfis transparentes e avaliações reais de tutores.',
+    title: t('home.metaTitle'),
+    description: t('home.metaDescription'),
     canonicalPath: '/',
     // Organization + WebSite JSON-LD são injectados globalmente em <SiteJsonLd />
     // (App.tsx). Não duplicar aqui.
@@ -133,43 +134,40 @@ export function HomePage() {
        * ============================================================ */}
       <section className="relative overflow-hidden border-b border-line">
         <div className="mx-auto max-w-[72rem] px-4 pb-6 pt-7 sm:px-6 lg:px-8 lg:pb-8 lg:pt-8">
-          <p className="eyebrow mb-3 sm:mb-4">◆ Criadores e Serviços · Portugal</p>
+          <p className="eyebrow mb-3 sm:mb-4">{t('home.heroEyebrow')}</p>
 
           <div className="grid gap-7 lg:grid-cols-[1.3fr_1fr] lg:items-end lg:gap-10">
             <div>
               <h1 className="font-serif text-[2.15rem] leading-[1.06] sm:text-[4.25rem] lg:text-[3.75rem]">
-                O portal dos
-                <br />
-                <em className="text-caramel-500">patudos</em> em Portugal.
+                {t('home.heroTitleLine1')} <br />
+                <em className="text-caramel-500">{t('home.heroTitleEm')}</em>{' '}
+                {t('home.heroTitleLine2')}
               </h1>
               <p className="mt-3 max-w-lg text-base leading-relaxed text-muted sm:mt-4 lg:mt-5 lg:text-lg">
-                Encontre criadores verificados ou serviços de confiança para o seu cão — passeios,
-                pet-sitting, treino e muito mais. Curadoria rigorosa, contacto directo e informação
-                clara para decidir bem.
+                {t('home.heroDesc')}
               </p>
 
               <div className="mt-5 flex flex-wrap items-center gap-3 lg:mt-6 lg:gap-4">
                 <Link to="/pesquisar" className="btn-primary">
-                  Pesquisar criadores
+                  {t('home.heroCtaSearch')}
                 </Link>
                 <Link to="/pesquisar?tipo=servicos" className="btn-secondary">
-                  Ver serviços
+                  {t('home.heroCtaServices')}
                 </Link>
                 <Link to="/pedir-servico" className="btn-secondary">
-                  Pedir um serviço
+                  {t('home.heroCtaRequest')}
                 </Link>
               </div>
               <p className="mt-4 text-xs leading-relaxed text-muted sm:mt-5">
-                Criadores verificados DGAV/LOP · Avaliações reais · Contacto directo
+                {t('home.heroTrust')}
               </p>
             </div>
 
             <aside className="hidden border-l border-line pl-8 lg:block">
-              <img src="/malinois-hero.png" alt="Pastor Belga Malinois" className="mb-4 w-full" />
-              <p className="eyebrow-muted mb-4">— Manifesto</p>
+              <img src="/malinois-hero.png" alt={t('home.manifestoAlt')} className="mb-4 w-full" />
+              <p className="eyebrow-muted mb-4">{t('home.manifestoEyebrow')}</p>
               <p className="font-serif text-xl italic leading-snug text-ink">
-                «Acreditamos que cuidar bem de um patudo começa em escolher bem — quem o cria, quem
-                o passeia, quem o acompanha. Rigor, transparência e cuidado em cada passo.»
+                {t('home.manifestoQuote')}
               </p>
             </aside>
           </div>
@@ -181,7 +179,7 @@ export function HomePage() {
        * ============================================================ */}
       <section
         ref={searchSectionRef}
-        aria-label="Pesquisar criadores e serviços"
+        aria-label={t('home.searchAria')}
         data-testid="home-search"
         className="border-b border-line"
       >
@@ -196,14 +194,12 @@ export function HomePage() {
       <section data-testid="home-featured-services" className="border-t border-line">
         <div className="mx-auto max-w-[72rem] px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-8">
           <FeaturedCarousel
-            eyebrow="◆ Destaques · Serviços"
-            title="Serviços em foco"
+            eyebrow={t('home.featuredServicesEyebrow')}
+            title={t('home.featuredServicesTitle')}
             isLoading={featuredLoading}
-            errorMessage={
-              featuredError ? 'Não foi possível carregar os serviços em destaque.' : null
-            }
+            errorMessage={featuredError ? t('home.featuredServicesError') : null}
             onRetry={() => refetchFeatured()}
-            emptyMessage="Sem serviços em destaque de momento."
+            emptyMessage={t('home.featuredServicesEmpty')}
             skeleton={<FeaturedServiceSkeleton />}
           >
             {featured?.services.map((s) => (
@@ -212,7 +208,7 @@ export function HomePage() {
           </FeaturedCarousel>
           <div className="mt-6 text-center sm:mt-8">
             <Link to="/pesquisar?tipo=servicos" className="btn-secondary">
-              Ver todos os serviços
+              {t('home.featuredServicesAll')}
             </Link>
           </div>
         </div>
@@ -222,20 +218,18 @@ export function HomePage() {
        * CRIADORES EM FOCO — quarto elemento.
        * ============================================================ */}
       <section
-        aria-label="Criadores em foco"
+        aria-label={t('home.featuredBreedersAria')}
         data-testid="home-featured-breeders"
         className="border-b border-line"
       >
         <div className="mx-auto max-w-[72rem] px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
           <FeaturedCarousel
-            eyebrow="◆ Destaques · Criadores"
-            title="Criadores em foco"
+            eyebrow={t('home.featuredBreedersEyebrow')}
+            title={t('home.featuredBreedersTitle')}
             isLoading={featuredLoading}
-            errorMessage={
-              featuredError ? 'Não foi possível carregar os criadores em destaque.' : null
-            }
+            errorMessage={featuredError ? t('home.featuredBreedersError') : null}
             onRetry={() => refetchFeatured()}
-            emptyMessage="Sem criadores em destaque de momento."
+            emptyMessage={t('home.featuredBreedersEmpty')}
             skeleton={<FeaturedBreederSkeleton />}
           >
             {featured?.breeders.map((b) => (
@@ -244,7 +238,7 @@ export function HomePage() {
           </FeaturedCarousel>
           <div className="mt-6 text-center sm:mt-8">
             <Link to="/pesquisar" className="btn-secondary">
-              Ver todos os criadores
+              {t('home.featuredBreedersAll')}
             </Link>
           </div>
         </div>
@@ -263,33 +257,35 @@ export function HomePage() {
         <div className="mx-auto max-w-[72rem] px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
           <div className="grid items-center gap-8 lg:grid-cols-[1.2fr_1fr] lg:gap-12">
             <div>
-              <p className="eyebrow mb-3 sm:mb-4">◆ Simulador de raça</p>
+              <p className="eyebrow mb-3 sm:mb-4">{t('home.simulatorEyebrow')}</p>
               <h2
                 id="home-simulator-title"
                 className="font-serif text-2xl leading-tight text-ink sm:text-3xl lg:text-4xl"
               >
-                Quer saber qual a raça{' '}
-                <em className="italic text-caramel-500">mais compatível consigo</em>?
+                {t('home.simulatorTitleBefore')}{' '}
+                <em className="italic text-caramel-500">{t('home.simulatorTitleEm')}</em>
+                {t('home.simulatorTitleAfter')}
               </h2>
               <p className="mt-3 max-w-lg text-base leading-relaxed text-muted sm:mt-4">
-                Responda a 5 perguntas rápidas e descubra as raças que melhor encaixam no seu estilo
-                de vida, espaço e rotina.
+                {t('home.simulatorDesc')}
               </p>
               <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted sm:mt-6">
                 <li className="flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-caramel-500" />5 perguntas simples
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-caramel-500" />2 minutos
+                  <span className="h-1.5 w-1.5 rounded-full bg-caramel-500" />
+                  {t('home.simulatorBullet1')}
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="h-1.5 w-1.5 rounded-full bg-caramel-500" />
-                  Gratuito, sem registo
+                  {t('home.simulatorBullet2')}
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="h-1.5 w-1.5 rounded-full bg-caramel-500" />
+                  {t('home.simulatorBullet3')}
                 </li>
               </ul>
               <div className="mt-6 sm:mt-8">
                 <Link to="/simulador-raca" className="btn-primary">
-                  Começar simulador →
+                  {t('home.simulatorCta')}
                 </Link>
               </div>
             </div>
@@ -303,9 +299,8 @@ export function HomePage() {
         data-testid="home-simulator-note"
         className="mx-auto max-w-[72rem] px-4 py-3 text-xs leading-relaxed text-muted sm:px-6 sm:py-4 lg:px-8"
       >
-        <em className="not-italic font-medium">Nota:</em> o simulador é apenas uma ferramenta de
-        orientação. Cada cão é único e a escolha final deve ser feita em conjunto com criadores,
-        veterinários ou associações de adopção.
+        <em className="not-italic font-medium">{t('home.simulatorNoteLabel')}</em>{' '}
+        {t('home.simulatorNote')}
       </p>
 
       {/* ============================================================
@@ -334,28 +329,29 @@ export function HomePage() {
       <section className="border-t border-line bg-surface-alt">
         <div className="mx-auto max-w-[72rem] px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
           <div className="mb-6 max-w-2xl sm:mb-8">
-            <p className="eyebrow mb-4 sm:mb-6">— O que nos distingue</p>
+            <p className="eyebrow mb-4 sm:mb-6">{t('home.pillarsEyebrow')}</p>
             <h2 className="font-serif text-2xl leading-tight text-ink sm:text-3xl lg:text-4xl">
-              Três princípios que nos guiam em{' '}
-              <em className="italic text-caramel-500">cada verificação</em>.
+              {t('home.pillarsTitleBefore')}{' '}
+              <em className="italic text-caramel-500">{t('home.pillarsTitleEm')}</em>
+              {t('home.pillarsTitleAfter')}
             </h2>
           </div>
 
           <div className="grid gap-6 md:grid-cols-3 lg:gap-8">
             <Pillar
               number="01"
-              title="Verificação documental"
-              description="Confirmamos registo DGAV, NIF e documentação de cada criador antes de aprovar o perfil. Sem exceções."
+              title={t('home.pillar1Title')}
+              description={t('home.pillar1Desc')}
             />
             <Pillar
               number="02"
-              title="Transparência de linhagem"
-              description="Progenitores identificados, histórico de ninhadas e testes de saúde visíveis para quem está interessado."
+              title={t('home.pillar2Title')}
+              description={t('home.pillar2Desc')}
             />
             <Pillar
               number="03"
-              title="Comunicação directa"
-              description="Mensagens privadas entre famílias e criadores, com moderação e respeito pelo bem-estar animal."
+              title={t('home.pillar3Title')}
+              description={t('home.pillar3Desc')}
             />
           </div>
         </div>
@@ -367,61 +363,60 @@ export function HomePage() {
       <section className="border-t border-line">
         <div className="mx-auto max-w-[72rem] px-6 py-10 sm:py-14 lg:px-8 lg:py-14">
           <div className="mb-8 max-w-2xl sm:mb-8">
-            <p className="eyebrow mb-4 sm:mb-6">◆ Serviços para patudos</p>
+            <p className="eyebrow mb-4 sm:mb-6">{t('home.servicesEyebrow')}</p>
             <h2 className="font-serif text-2xl leading-tight text-ink sm:text-3xl lg:text-4xl">
-              Profissionais de confiança, <em className="italic text-caramel-500">perto de si</em>.
+              {t('home.servicesTitleBefore')}{' '}
+              <em className="italic text-caramel-500">{t('home.servicesTitleEm')}</em>
+              {t('home.servicesTitleAfter')}
             </h2>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-muted sm:mt-6">
-              Anúncios de prestadores verificados em Portugal. Pesquise por categoria, distrito ou
-              proximidade — e fale directamente com quem vai cuidar do seu animal.
+              {t('home.servicesDesc')}
             </p>
           </div>
 
           <div className="grid gap-6 md:grid-cols-3 lg:gap-6">
             <ServiceCategoryCard
               eyebrow="01"
-              title="Passeios"
-              description="Passeadores experientes para o dia-a-dia ou ocasiões pontuais. Horários flexíveis, encontros presenciais antes de começar."
+              title={t('home.category1Title')}
+              description={t('home.category1Desc')}
               href="/pesquisar?tipo=servicos&categoria=passeio"
             />
             <ServiceCategoryCard
               eyebrow="02"
-              title="Pet-sitting"
-              description="Acompanhamento ao domicílio enquanto está fora. Alimentação, medicação, companhia — sem o stress de um canil."
+              title={t('home.category2Title')}
+              description={t('home.category2Desc')}
               href="/pesquisar?tipo=servicos&categoria=pet-sitting"
             />
             <ServiceCategoryCard
               eyebrow="03"
-              title="Treino"
-              description="Treinadores que trabalham obediência, comportamento e socialização — métodos de reforço positivo, sessões individuais ou em grupo."
+              title={t('home.category3Title')}
+              description={t('home.category3Desc')}
               href="/pesquisar?tipo=servicos&categoria=treino"
             />
             <ServiceCategoryCard
               eyebrow="04"
-              title="Tosquia"
-              description="Banhos, tosquias e cuidados de pelagem em salão ou ao domicílio. Profissionais que respeitam o ritmo do cão e explicam cada passo."
+              title={t('home.category4Title')}
+              description={t('home.category4Desc')}
               href="/pesquisar?tipo=servicos&categoria=tosquia"
             />
             <ServiceCategoryCard
               eyebrow="05"
-              title="Pet hotel"
-              description="Alojamento com supervisão enquanto está de viagem. Espaço próprio, rotina próxima da de casa e actualizações durante a estadia."
+              title={t('home.category5Title')}
+              description={t('home.category5Desc')}
               href="/pesquisar?tipo=servicos&categoria=pet-hotel"
             />
             <ServiceCategoryCard
               eyebrow="06"
-              title="Visitas diárias"
-              description="Visitas ao seu domicílio para alimentar, passear e fazer companhia — ideal para dias longos ou viagens curtas."
+              title={t('home.category6Title')}
+              description={t('home.category6Desc')}
               href="/pesquisar?tipo=servicos&categoria=visitas-diarias"
             />
           </div>
 
           <div className="mt-8 flex flex-col items-start gap-5 border-t border-line pt-6 sm:mt-10 sm:flex-row sm:items-center sm:justify-between sm:pt-8">
-            <p className="font-serif text-lg italic text-muted">
-              Em breve: veterinária, transporte e fotografia.
-            </p>
+            <p className="font-serif text-lg italic text-muted">{t('home.servicesSoon')}</p>
             <Link to="/pesquisar?tipo=servicos" className="btn-primary">
-              Ver todos os serviços
+              {t('home.servicesAll')}
             </Link>
           </div>
         </div>
@@ -432,20 +427,21 @@ export function HomePage() {
        * ============================================================ */}
       <section className="border-t border-line bg-surface-alt">
         <div className="mx-auto max-w-[72rem] px-6 py-10 text-center sm:py-14 lg:px-8 lg:py-14">
-          <p className="eyebrow mb-4 sm:mb-6">◆ Criadores e prestadores de serviços</p>
+          <p className="eyebrow mb-4 sm:mb-6">{t('home.ctaEyebrow')}</p>
           <h2 className="font-serif mx-auto max-w-2xl text-2xl leading-tight text-ink sm:text-3xl lg:text-4xl">
-            Faça parte de uma rede <em className="italic text-caramel-500">criteriosa</em> de
-            profissionais portugueses.
+            {t('home.ctaTitleBefore')}{' '}
+            <em className="italic text-caramel-500">{t('home.ctaTitleEm')}</em>{' '}
+            {t('home.ctaTitleAfter')}
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-muted sm:mt-6">
-            Visibilidade junto de famílias que procuram rigor, perfil curado e adesão gratuita.
+            {t('home.ctaDesc')}
           </p>
           <div className="mt-7 flex flex-col items-center justify-center gap-5 sm:mt-10 sm:flex-row sm:gap-6">
             <Link to="/registar" className="btn-primary btn-lg">
-              Juntar-me à PataCerta
+              {t('home.ctaJoin')}
             </Link>
             <Link to="/area-pessoal?tab=servicos" className="link-editorial">
-              Oferecer serviços →
+              {t('home.ctaOffer')}
             </Link>
           </div>
         </div>
@@ -464,6 +460,7 @@ function HomeReviewsSection({
   summary: HomeReviewsResponse['summary']
   items: HomeReviewItem[]
 }) {
+  const { t } = useLocale()
   const avgValue = summary.avgRating
   const avgLabel =
     avgValue == null || !Number.isFinite(avgValue) || avgValue <= 0
@@ -478,12 +475,13 @@ function HomeReviewsSection({
     >
       <div className="mx-auto max-w-[72rem] px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
         <div className="mb-8 max-w-2xl sm:mb-10">
-          <p className="eyebrow mb-4 sm:mb-6">◆ Prova social · Avaliações reais</p>
+          <p className="eyebrow mb-4 sm:mb-6">{t('home.reviewsEyebrow')}</p>
           <h2
             id="home-reviews-title"
             className="font-serif text-2xl leading-tight text-ink sm:text-3xl lg:text-4xl"
           >
-            Avaliações de quem já usou o <em className="italic text-caramel-500">PataCerta</em>
+            {t('home.reviewsTitleBefore')}{' '}
+            <em className="italic text-caramel-500">{t('home.reviewsTitleEm')}</em>
           </h2>
           {avgLabel && summary.count > 0 && (
             <p
@@ -493,13 +491,16 @@ function HomeReviewsSection({
               <StarRating
                 rating={Math.round(summary.avgRating ?? 0)}
                 size="sm"
-                label={`Média de ${avgLabel} de 5 estrelas`}
+                label={t('home.reviewsAvgLabel', { avg: avgLabel })}
               />
-              <span className="font-semibold text-ink">{avgLabel} de 5</span>
+              <span className="font-semibold text-ink">
+                {t('home.reviewsAvgText', { avg: avgLabel })}
+              </span>
               <span aria-hidden="true">·</span>
               <span>
-                {summary.count} {summary.count === 1 ? 'avaliação' : 'avaliações'} de criadores e
-                serviços
+                {summary.count === 1
+                  ? t('home.reviewsCountOne')
+                  : t('home.reviewsCountMany', { count: summary.count })}
               </span>
             </p>
           )}
@@ -512,7 +513,7 @@ function HomeReviewsSection({
                 <StarRating
                   rating={review.rating}
                   size="sm"
-                  label={`Avaliação ${review.rating} de 5 estrelas`}
+                  label={t('home.reviewsStarLabel', { rating: review.rating })}
                 />
                 <blockquote className="mt-4 flex-1 break-words text-sm leading-relaxed text-ink">
                   «{review.text}»
@@ -527,7 +528,10 @@ function HomeReviewsSection({
                     }
                     className="mt-1 inline-block break-words text-xs font-medium text-caramel-700 underline-offset-2 hover:underline dark:text-caramel-300"
                   >
-                    {review.targetType === 'breeder' ? 'Criador' : 'Serviço'}: {review.targetName}
+                    {review.targetType === 'breeder'
+                      ? t('home.reviewsTargetBreeder')
+                      : t('home.reviewsTargetService')}
+                    : {review.targetName}
                   </Link>
                 </div>
               </article>
@@ -569,6 +573,7 @@ function ServiceCategoryCard({
   description: string
   href: string
 }) {
+  const { t } = useLocale()
   return (
     <Link
       to={href}
@@ -579,7 +584,7 @@ function ServiceCategoryCard({
       <p className="mt-3 text-sm leading-relaxed text-muted sm:mt-4">{description}</p>
       <div className="mt-6 flex items-center gap-3 sm:mt-8">
         <span className="text-[11px] font-medium uppercase tracking-caps text-caramel-500 transition-colors group-hover:text-caramel-700">
-          Pesquisar
+          {t('home.categorySearch')}
         </span>
         <span className="h-px w-12 bg-caramel-500 transition-all duration-300 group-hover:w-24" />
       </div>
@@ -601,6 +606,7 @@ function formatRating(value: number | string | null | undefined): string | null 
 }
 
 function FeaturedServiceItem({ service: s }: { service: FeaturedService }) {
+  const { t, locale } = useLocale()
   const cover = s.photos[0]?.url ?? null
   const isPromoted = s.featuredUntil != null && new Date(s.featuredUntil) > new Date()
   const rating = formatRating(s.avgRating)
@@ -615,7 +621,7 @@ function FeaturedServiceItem({ service: s }: { service: FeaturedService }) {
           src={cover}
           alt={s.title}
           variant="service"
-          label="Sem fotografia"
+          label={t('home.cardNoPhoto')}
           className="h-full w-full"
         />
         {isPromoted && <FeaturedBadge />}
@@ -624,7 +630,7 @@ function FeaturedServiceItem({ service: s }: { service: FeaturedService }) {
         <div className="flex items-start justify-between gap-2">
           <Badge variant="blue">{s.category.namePt}</Badge>
           <span className="whitespace-nowrap text-sm font-semibold text-ink">
-            {formatPrice(s.priceCents, s.priceUnit)}
+            {formatPrice(s.priceCents, s.priceUnit, locale)}
           </span>
         </div>
         <h3 className="mt-3 line-clamp-2 font-serif text-base text-ink">{s.title}</h3>
@@ -634,8 +640,9 @@ function FeaturedServiceItem({ service: s }: { service: FeaturedService }) {
         {rating && s.reviewCount > 0 && (
           <div className="mt-2 flex items-center gap-1.5 text-xs">
             <span className="sr-only">
-              Avaliação {rating} de 5, {s.reviewCount}{' '}
-              {s.reviewCount === 1 ? 'avaliação' : 'avaliações'}
+              {s.reviewCount === 1
+                ? t('home.cardRatingSrOne', { rating, count: s.reviewCount })
+                : t('home.cardRatingSrMany', { rating, count: s.reviewCount })}
             </span>
             <span aria-hidden="true" className="font-semibold text-yellow-600">
               {rating}
@@ -660,6 +667,7 @@ function FeaturedServiceItem({ service: s }: { service: FeaturedService }) {
 }
 
 function FeaturedBreederItem({ breeder: b }: { breeder: FeaturedBreeder }) {
+  const { t } = useLocale()
   const cover = b.photos[0]?.url ?? null
   const isPromoted = b.featuredUntil != null && new Date(b.featuredUntil) > new Date()
   const rating = formatRating(b.avgRating)
@@ -674,7 +682,7 @@ function FeaturedBreederItem({ breeder: b }: { breeder: FeaturedBreeder }) {
           src={cover}
           alt={b.businessName}
           variant="breeder"
-          label="Sem fotografia"
+          label={t('home.cardNoPhoto')}
           className="h-full w-full"
         />
         {isPromoted && <FeaturedBadge />}
@@ -687,8 +695,9 @@ function FeaturedBreederItem({ breeder: b }: { breeder: FeaturedBreeder }) {
         {rating && b.reviewCount > 0 && (
           <div className="mt-2 flex items-center gap-1.5 text-xs">
             <span className="sr-only">
-              Avaliação {rating} de 5, {b.reviewCount}{' '}
-              {b.reviewCount === 1 ? 'avaliação' : 'avaliações'}
+              {b.reviewCount === 1
+                ? t('home.cardRatingSrOne', { rating, count: b.reviewCount })
+                : t('home.cardRatingSrMany', { rating, count: b.reviewCount })}
             </span>
             <span aria-hidden="true" className="font-semibold text-yellow-600">
               {rating}

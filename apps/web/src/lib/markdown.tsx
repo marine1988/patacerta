@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from '../i18n/LocalizedLink'
 
 /**
  * Renderer Markdown mínimo e seguro para os artigos do blog.

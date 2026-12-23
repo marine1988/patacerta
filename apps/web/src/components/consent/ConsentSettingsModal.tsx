@@ -8,6 +8,7 @@
 
 import { useEffect, useState } from 'react'
 import { Modal } from '../ui/Modal'
+import { useLocale } from '../../i18n/LocaleContext'
 import { getConsent, saveConsent, type ConsentDecision } from '../../lib/consent'
 
 interface ConsentSettingsModalProps {
@@ -16,6 +17,7 @@ interface ConsentSettingsModalProps {
 }
 
 export function ConsentSettingsModal({ isOpen, onClose }: ConsentSettingsModalProps) {
+  const { t } = useLocale()
   const [analytics, setAnalytics] = useState(false)
   const [marketing, setMarketing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -44,30 +46,27 @@ export function ConsentSettingsModal({ isOpen, onClose }: ConsentSettingsModalPr
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Definições de cookies" size="lg">
+    <Modal isOpen={isOpen} onClose={onClose} title={t('consent.modalTitle')} size="lg">
       <div className="space-y-4">
-        <p className="text-sm leading-relaxed text-muted">
-          Escolha que tipos de cookies quer permitir. Pode mudar esta decisão a qualquer momento no
-          rodapé do site.
-        </p>
+        <p className="text-sm leading-relaxed text-muted">{t('consent.modalIntro')}</p>
 
         <CategoryRow
-          title="Estritamente necessárias"
-          description="Cookies essenciais para o funcionamento do site (sessão, segurança, preferências de idioma). Não podem ser desactivadas."
+          title={t('consent.catNecessaryTitle')}
+          description={t('consent.catNecessaryDesc')}
           checked
           locked
         />
 
         <CategoryRow
-          title="Estatísticas"
-          description="Ajudam-nos a perceber como o site é usado, de forma agregada e anónima. Não identificam o utilizador individualmente."
+          title={t('consent.catAnalyticsTitle')}
+          description={t('consent.catAnalyticsDesc')}
           checked={analytics}
           onChange={setAnalytics}
         />
 
         <CategoryRow
-          title="Marketing e publicidade"
-          description="Permitem mostrar anúncios mais relevantes através do Google AdSense. Sem o seu consentimento, mostramos apenas anúncios genéricos."
+          title={t('consent.catMarketingTitle')}
+          description={t('consent.catMarketingDesc')}
           checked={marketing}
           onChange={setMarketing}
         />
@@ -79,7 +78,7 @@ export function ConsentSettingsModal({ isOpen, onClose }: ConsentSettingsModalPr
             disabled={submitting}
             className="btn-secondary text-sm"
           >
-            Cancelar
+            {t('consent.cancel')}
           </button>
           <button
             type="button"
@@ -87,7 +86,7 @@ export function ConsentSettingsModal({ isOpen, onClose }: ConsentSettingsModalPr
             disabled={submitting}
             className="btn-primary text-sm"
           >
-            Guardar preferências
+            {t('consent.save')}
           </button>
         </div>
       </div>

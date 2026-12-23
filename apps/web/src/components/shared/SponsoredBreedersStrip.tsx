@@ -8,7 +8,7 @@
 // POST /api/sponsored-slots/:slotId/click — best-effort, não bloqueia
 // a navegação.
 
-import { Link } from 'react-router-dom'
+import { Link } from '../../i18n/LocalizedLink'
 import type { SponsoredBreederMini } from '@patacerta/shared'
 import { api } from '../../lib/api'
 import { ImageFallback } from '../ui/ImageFallback'

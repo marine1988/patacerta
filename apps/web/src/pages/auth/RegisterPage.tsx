@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from '../../i18n/LocalizedLink'
+import { useLocalizedNavigate } from '../../i18n/LocaleContext'
 import { useAuth } from '../../hooks/useAuth'
 import { registerSchema } from '@patacerta/shared'
 import { Button } from '../../components/ui/Button'
@@ -45,7 +46,7 @@ export function RegisterPage() {
   const [successEmail, setSuccessEmail] = useState<string | null>(null)
   const [successVerificationSent, setSuccessVerificationSent] = useState(true)
   const { register } = useAuth()
-  const navigate = useNavigate()
+  const navigate = useLocalizedNavigate()
 
   function update(field: string, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }))

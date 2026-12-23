@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useMap } from 'react-leaflet'
-import { useNavigate } from 'react-router-dom'
+import { useLocale, useLocalizedNavigate } from '../../i18n/LocaleContext'
+import { localizePath } from '../../i18n/routes'
 import L from 'leaflet'
 import 'leaflet.markercluster'
 
@@ -33,7 +34,8 @@ interface MarkerClusterProps {
  */
 export function MarkerClusterLayer({ markers, onMarkerClick }: MarkerClusterProps) {
   const map = useMap()
-  const navigate = useNavigate()
+  const navigate = useLocalizedNavigate()
+  const { locale } = useLocale()
 
   useEffect(() => {
     // markerClusterGroup is augmented onto L by the leaflet.markercluster plugin
@@ -50,7 +52,7 @@ export function MarkerClusterLayer({ markers, onMarkerClick }: MarkerClusterProp
         m.avgRating !== null
           ? `<div style="margin-top:4px;font-size:12px;color:#6b7280">★ ${m.avgRating.toFixed(1)} (${m.reviewCount} avaliações)</div>`
           : `<div style="margin-top:4px;font-size:12px;color:#9ca3af">Sem avaliações</div>`
-      const path = `/criador/${m.slug ?? m.id}`
+      const path = localizePath(`/criador/${m.slug ?? m.id}`, locale)
       marker.bindPopup(
         `<div style="min-width:200px">
           <div style="font-weight:600;font-size:14px;color:#111827">${escapeHtml(m.businessName)}</div>
@@ -87,7 +89,7 @@ export function MarkerClusterLayer({ markers, onMarkerClick }: MarkerClusterProp
       map.off('popupopen', onPopupOpen)
       map.removeLayer(cluster)
     }
-  }, [map, markers, onMarkerClick, navigate])
+  }, [map, markers, onMarkerClick, navigate, locale])
 
   return null
 }

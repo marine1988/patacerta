@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { ImageFallback } from '../ui/ImageFallback'
+import { useLocale } from '../../i18n/LocaleContext'
 
 // ─── Dados dos slides ──────────────────────────────────────────────
 // Raças populares e reconhecíveis, todas com imagem em /public/breeds/.
@@ -25,6 +26,7 @@ const RESUME_DELAY_MS = 10_000
 // ─── Componente ────────────────────────────────────────────────────
 
 export function BreedSlider() {
+  const { t } = useLocale()
   const [active, setActive] = useState(0)
   const [hoverPaused, setHoverPaused] = useState(false)
   const [interactionPaused, setInteractionPaused] = useState(false)
@@ -76,8 +78,8 @@ export function BreedSlider() {
   return (
     <div
       role="region"
-      aria-roledescription="carrossel"
-      aria-label="Exemplos de raças compatíveis"
+      aria-roledescription={t('slider.roleDescription')}
+      aria-label={t('slider.regionLabel')}
       data-testid="breed-slider"
       className="group relative"
       onMouseEnter={() => setHoverPaused(true)}
@@ -112,10 +114,10 @@ export function BreedSlider() {
           aria-atomic="true"
         >
           <p className="text-[11px] font-medium uppercase tracking-caps text-muted">
-            Exemplo de resultado
+            {t('slider.resultLabel')}
           </p>
           <p className="mt-1 font-serif text-sm text-ink">
-            {current.name} · {current.match}% de compatibilidade
+            {t('slider.match', { name: current.name, match: current.match })}
           </p>
         </div>
       </div>
@@ -127,7 +129,7 @@ export function BreedSlider() {
           handleUserInteraction()
           goPrev()
         }}
-        aria-label="Raça anterior"
+        aria-label={t('slider.prev')}
         className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full border border-line bg-bg/90 p-2 text-ink opacity-0 shadow-sm backdrop-blur-sm transition-opacity hover:border-caramel-500 hover:text-caramel-500 focus-visible:opacity-100 group-hover:opacity-100"
       >
         <svg
@@ -146,7 +148,7 @@ export function BreedSlider() {
           handleUserInteraction()
           goNext()
         }}
-        aria-label="Raça seguinte"
+        aria-label={t('slider.next')}
         className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full border border-line bg-bg/90 p-2 text-ink opacity-0 shadow-sm backdrop-blur-sm transition-opacity hover:border-caramel-500 hover:text-caramel-500 focus-visible:opacity-100 group-hover:opacity-100"
       >
         <svg
@@ -164,7 +166,7 @@ export function BreedSlider() {
       <div
         className="mt-3 flex items-center justify-center gap-2"
         role="tablist"
-        aria-label="Seleccionar raça"
+        aria-label={t('slider.tablist')}
       >
         {BREED_SLIDES.map((slide, idx) => (
           <button
@@ -172,7 +174,7 @@ export function BreedSlider() {
             type="button"
             role="tab"
             aria-selected={idx === active}
-            aria-label={`Ver ${slide.name}`}
+            aria-label={t('slider.view', { name: slide.name })}
             onClick={() => {
               handleUserInteraction()
               goTo(idx)

@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
+import { LocaleProvider } from './i18n/LocaleContext'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider } from './contexts/AuthContext'
 import { ThemeProvider } from './contexts/ThemeContext'
@@ -44,7 +45,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <MaintenanceProvider>
           <AuthProvider>
             <BrowserRouter>
-              <AppWithMaintenance />
+              <LocaleProvider>
+                <AppWithMaintenance />
+              </LocaleProvider>
             </BrowserRouter>
           </AuthProvider>
         </MaintenanceProvider>

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from '../../i18n/LocalizedLink'
 import { Badge } from '../ui/Badge'
 import { ImageFallback } from '../ui/ImageFallback'
 

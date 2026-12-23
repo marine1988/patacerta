@@ -1,8 +1,12 @@
-import { Link, useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
+import { Link } from '../../i18n/LocalizedLink'
+import { useLocale } from '../../i18n/LocaleContext'
+import { LanguageSwitcher } from '../../i18n/LanguageSwitcher'
 import { LogoMark } from '@/components/shared/LogoMark'
 import { SOCIAL_LINKS, type SocialLink } from '@/lib/social'
 
 export function Footer() {
+  const { t } = useLocale()
   return (
     <>
       <ResponsibleAdoption />
@@ -12,7 +16,7 @@ export function Footer() {
           <div className="mb-6 flex items-baseline gap-3 sm:mb-8">
             <span className="eyebrow">◆ PataCerta</span>
             <span className="h-px flex-1 bg-line" />
-            <span className="eyebrow-muted">Est. 2025 · Portugal</span>
+            <span className="eyebrow-muted">{t('footer.established')}</span>
           </div>
 
           {/* Card de destaque — feedback da comunidade */}
@@ -21,17 +25,17 @@ export function Footer() {
             className="card card-hover group mb-6 flex flex-col gap-4 p-5 no-underline sm:mb-8 sm:flex-row sm:items-center sm:justify-between sm:gap-8 md:p-6"
           >
             <div className="min-w-0">
-              <span className="eyebrow">◆ A sua opinião</span>
+              <span className="eyebrow">{t('footer.feedbackEyebrow')}</span>
               <h3 className="mt-2 font-serif text-xl leading-snug text-ink sm:text-2xl">
-                Feedback &amp; <em className="italic text-caramel-500">sugestões</em>
+                {t('footer.feedbackTitleA')}{' '}
+                <em className="italic text-caramel-500">{t('footer.feedbackTitleEm')}</em>
               </h3>
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
-                Reporte problemas, sugira melhorias ou deixe uma ideia. Cada mensagem é privada: só
-                o autor e a equipa a podem ler.
+                {t('footer.feedbackDesc')}
               </p>
             </div>
             <span className="inline-flex shrink-0 items-center gap-2 self-start border border-caramel-500 px-4 py-2.5 text-[10px] font-medium uppercase tracking-caps text-caramel-500 transition-colors group-hover:bg-caramel-500 group-hover:text-white sm:self-auto">
-              Dar feedback <span aria-hidden="true">→</span>
+              {t('footer.feedbackCta')} <span aria-hidden="true">→</span>
             </span>
           </Link>
 
@@ -48,32 +52,33 @@ export function Footer() {
                 </span>
               </Link>
               <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
-                O portal dos patudos em Portugal — criadores éticos verificados e serviços de
-                confiança, com rigor e transparência.
+                {t('footer.brandDesc')}
               </p>
             </div>
 
             {/* Plataforma */}
             <div>
-              <h3 className="eyebrow mb-4 sm:mb-5">— Plataforma</h3>
+              <h3 className="eyebrow mb-4 sm:mb-5">{t('footer.colPlatform')}</h3>
               <ul className="space-y-2">
-                <FooterLink to="/pesquisar">Criadores</FooterLink>
-                <FooterLink to="/pesquisar?tipo=servicos">Serviços</FooterLink>
-                <FooterLink to="/pedir-servico">Pedir um serviço</FooterLink>
-                <FooterLink to="/blog">Blog</FooterLink>
-                <FooterLink to="/pesquisar?vista=mapa">Mapa</FooterLink>
-                <FooterLink to="/registar">Juntar-me como criador</FooterLink>
-                <FooterLink to="/area-pessoal?tab=servicos">Oferecer serviços</FooterLink>
+                <FooterLink to="/pesquisar">{t('footer.linkBreeders')}</FooterLink>
+                <FooterLink to="/pesquisar?tipo=servicos">{t('footer.linkServices')}</FooterLink>
+                <FooterLink to="/pedir-servico">{t('footer.linkRequestService')}</FooterLink>
+                <FooterLink to="/blog">{t('footer.linkBlog')}</FooterLink>
+                <FooterLink to="/pesquisar?vista=mapa">{t('footer.linkMap')}</FooterLink>
+                <FooterLink to="/registar">{t('footer.linkJoinBreeder')}</FooterLink>
+                <FooterLink to="/area-pessoal?tab=servicos">
+                  {t('footer.linkOfferServices')}
+                </FooterLink>
               </ul>
             </div>
 
             {/* Legal */}
             <div>
-              <h3 className="eyebrow mb-4 sm:mb-5">— Legal</h3>
+              <h3 className="eyebrow mb-4 sm:mb-5">{t('footer.colLegal')}</h3>
               <ul className="space-y-2">
-                <FooterLink to="/politica-privacidade">Política de Privacidade</FooterLink>
-                <FooterLink to="/termos">Termos de Utilização</FooterLink>
-                <FooterLink to="/termos-pagamento">Termos de Pagamento</FooterLink>
+                <FooterLink to="/politica-privacidade">{t('footer.linkPrivacy')}</FooterLink>
+                <FooterLink to="/termos">{t('footer.linkTerms')}</FooterLink>
+                <FooterLink to="/termos-pagamento">{t('footer.linkPaymentTerms')}</FooterLink>
                 <li>
                   <button
                     type="button"
@@ -86,7 +91,7 @@ export function Footer() {
                     // na coluna estreita.
                     className="text-left text-sm text-ink underline decoration-caramel-500/40 underline-offset-4 transition-colors hover:text-caramel-500 hover:decoration-caramel-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-caramel-500 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                   >
-                    Definições de cookies
+                    {t('footer.linkCookieSettings')}
                   </button>
                 </li>
               </ul>
@@ -94,7 +99,7 @@ export function Footer() {
 
             {/* Contacto */}
             <div>
-              <h3 className="eyebrow mb-4 sm:mb-5">— Contacto</h3>
+              <h3 className="eyebrow mb-4 sm:mb-5">{t('footer.colContact')}</h3>
               <ul className="space-y-2">
                 <li>
                   {/* O email é accionável, por isso leva a mesma affordance dos
@@ -107,12 +112,16 @@ export function Footer() {
                     info@patacerta.pt
                   </a>
                 </li>
-                <li className="text-sm text-muted">Lisboa, Portugal</li>
+                <li className="text-sm text-muted">{t('footer.location')}</li>
               </ul>
 
               {/* Redes sociais — fonte única em `lib/social.ts` */}
-              <nav aria-label="Redes sociais" data-testid="footer-social" className="mt-5 sm:mt-6">
-                <p className="eyebrow-muted mb-3">Redes</p>
+              <nav
+                aria-label={t('footer.socialNavLabel')}
+                data-testid="footer-social"
+                className="mt-5 sm:mt-6"
+              >
+                <p className="eyebrow-muted mb-3">{t('footer.socialHeading')}</p>
                 <ul className="space-y-2">
                   {SOCIAL_LINKS.map((social) => (
                     <li key={social.id}>
@@ -120,7 +129,10 @@ export function Footer() {
                         href={social.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        aria-label={`PataCerta no ${social.network} — ${social.handle}`}
+                        aria-label={t('footer.socialAria', {
+                          network: social.network,
+                          handle: social.handle,
+                        })}
                         title={social.handle}
                         data-testid={`social-link-${social.id}`}
                         className="inline-flex items-center gap-2 text-sm text-ink underline decoration-caramel-500/40 underline-offset-4 transition-colors hover:text-caramel-500 hover:decoration-caramel-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-caramel-500 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
@@ -136,12 +148,13 @@ export function Footer() {
           </div>
 
           <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-line pt-5 sm:mt-12 sm:flex-row sm:items-center sm:pt-6">
-            <p className="text-[11px] uppercase tracking-caps text-subtle">
-              © {new Date().getFullYear()} PataCerta — Todos os direitos reservados.
-            </p>
-            <p className="text-[11px] uppercase tracking-caps text-subtle">
-              Design editorial · Feito em Portugal
-            </p>
+            <div className="flex flex-wrap items-center gap-4">
+              <p className="text-[11px] uppercase tracking-caps text-subtle">
+                {t('footer.copyright', { year: new Date().getFullYear() })}
+              </p>
+              <LanguageSwitcher />
+            </div>
+            <p className="text-[11px] uppercase tracking-caps text-subtle">{t('footer.credit')}</p>
           </div>
         </div>
       </footer>
@@ -174,6 +187,7 @@ function SocialIcon({ id }: { id: SocialLink['id'] }) {
 }
 
 function ResponsibleAdoption() {
+  const { t } = useLocale()
   return (
     <section
       className="mt-10 border-t border-line bg-bg sm:mt-16 lg:mt-16"
@@ -183,19 +197,16 @@ function ResponsibleAdoption() {
         <div className="grid gap-6 md:grid-cols-[1fr_1.4fr] md:items-start md:gap-8">
           <div>
             <h2 id="responsible-adoption-title" className="eyebrow mb-3">
-              ◆ Adopção responsável
+              {t('footer.adoptionTitle')}
             </h2>
             <p className="font-serif text-lg leading-snug text-ink">
-              Comprar a um criador ético é legítimo —{' '}
-              <em className="italic text-caramel-500">adoptar também</em>.
+              {t('footer.adoptionHeadBefore')}{' '}
+              <em className="italic text-caramel-500">{t('footer.adoptionHeadEm')}</em>
+              {t('footer.adoptionHeadAfter')}
             </p>
           </div>
           <div>
-            <p className="text-sm leading-relaxed text-muted">
-              Antes de procurar um criador, considere visitar uma associação. Muitos cães à espera
-              de família encaixam no mesmo perfil que o simulador sugere — incluindo cachorros,
-              raças puras e mestiços com excelentes temperamentos.
-            </p>
+            <p className="text-sm leading-relaxed text-muted">{t('footer.adoptionBody')}</p>
             <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
               <li>
                 <a
@@ -237,9 +248,10 @@ function ResponsibleAdoption() {
 
 function FooterLink({ to, children }: { to: string; children: React.ReactNode }) {
   const location = useLocation()
+  const { normalizedPathname } = useLocale()
   const [targetPath, targetSearch = ''] = to.split('?')
   const isCurrent =
-    location.pathname === targetPath &&
+    normalizedPathname === targetPath &&
     (targetSearch.length === 0
       ? location.search.length === 0
       : location.search === `?${targetSearch}`)

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from '../../i18n/LocalizedLink'
 import { Card, Avatar, Badge } from '../ui'
 import { StarRating } from '../shared/StarRating'
 import { formatDate } from '../../lib/dates'

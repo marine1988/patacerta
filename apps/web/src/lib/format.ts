@@ -7,18 +7,38 @@
 
 export type ServicePriceUnit = 'FIXED' | 'HOURLY' | 'PER_SESSION'
 
-/** Sufixo a anexar ao valor consoante a unidade de preço. */
+export type PriceLocale = 'pt' | 'en'
+
+/** Sufixo a anexar ao valor consoante a unidade de preço (PT). */
 export const priceUnitSuffix: Record<ServicePriceUnit, string> = {
   FIXED: '',
   HOURLY: '/ hora',
   PER_SESSION: '/ sessão',
 }
 
+const PRICE_SUFFIX_BY_LOCALE: Record<PriceLocale, Record<ServicePriceUnit, string>> = {
+  pt: priceUnitSuffix,
+  en: { FIXED: '', HOURLY: '/ hour', PER_SESSION: '/ session' },
+}
+
 /**
- * Formata um valor em cêntimos como preço em EUR pt-PT, com sufixo
- * de unidade quando aplicável (ex.: "12,50€ / hora").
+ * Formata um valor em cêntimos como preço em EUR, com sufixo de unidade
+ * quando aplicável. PT mantém o formato pt-PT (ex.: "12,50€ / hora");
+ * EN usa `Intl` en-GB (ex.: "€12.50 / hour").
  */
-export function formatPrice(cents: number, unit: ServicePriceUnit): string {
+export function formatPrice(
+  cents: number,
+  unit: ServicePriceUnit,
+  locale: PriceLocale = 'pt',
+): string {
+  if (locale === 'en') {
+    const value = new Intl.NumberFormat('en-GB', {
+      style: 'currency',
+      currency: 'EUR',
+    }).format(cents / 100)
+    const suffix = PRICE_SUFFIX_BY_LOCALE.en[unit]
+    return suffix ? `${value} ${suffix}` : value
+  }
   const value = (cents / 100).toLocaleString('pt-PT', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,

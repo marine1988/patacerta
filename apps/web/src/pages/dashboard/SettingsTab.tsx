@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocalizedNavigate } from '../../i18n/LocaleContext'
 import { useMutation } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { extractApiError } from '../../lib/errors'
@@ -7,7 +7,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { Card, Button, Modal, Input } from '../../components/ui'
 export function SettingsTab() {
   const { user, logout } = useAuth()
-  const navigate = useNavigate()
+  const navigate = useLocalizedNavigate()
 
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = useState('')

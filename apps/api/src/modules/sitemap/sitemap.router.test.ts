@@ -389,3 +389,79 @@ describe('GET /sitemap.xml — landings serviço × localização', () => {
     expect(locs.some((l) => l.endsWith('/servicos/pet-sitting/porto'))).toBe(false)
   })
 })
+
+// ============================================
+// PATA-I18N-1 — URLs EN + alternates hreflang
+// ============================================
+//
+// Cada página lógica é anunciada em PT e em EN, com `<xhtml:link
+// rel="alternate">` pt-PT, en e x-default (→ PT). As rotas EN usam os
+// caminhos ingleses do mapa (ex.: `/en/search`, `/en/breeder/:slug`).
+describe('GET /sitemap.xml — EN + hreflang (PATA-I18N-1)', () => {
+  it('emite os pares estáticos PT/EN e o namespace xhtml', async () => {
+    setEnv('PUBLIC_URL', 'https://i18n.patacerta.test')
+    setEnv('FRONTEND_URL', undefined)
+
+    const { status, locs, xml } = await getSitemap()
+
+    expect(status).toBe(200)
+    expect(xml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"')
+
+    const expectedEn = [
+      '/en',
+      '/en/search',
+      '/en/search?tipo=servicos',
+      '/en/breed-simulator',
+      '/en/blog',
+      '/en/faq',
+      '/en/terms',
+      '/en/privacy',
+      '/en/payment-terms',
+      '/en/feedback',
+      '/en/request-service',
+    ]
+    for (const path of expectedEn) {
+      expect(locs, `falta ${path}`).toContain(`https://i18n.patacerta.test${path}`)
+    }
+
+    // Par estático: a entrada PT e a EN partilham os mesmos 3 alternates.
+    const ptBlock = xml
+      .split('<url>')
+      .find((b) => b.includes('<loc>https://i18n.patacerta.test/</loc>'))!
+    const enBlock = xml
+      .split('<url>')
+      .find((b) => b.includes('<loc>https://i18n.patacerta.test/en</loc>'))!
+    for (const block of [ptBlock, enBlock]) {
+      expect(block).toContain(
+        '<xhtml:link rel="alternate" hreflang="pt-PT" href="https://i18n.patacerta.test/"/>',
+      )
+      expect(block).toContain(
+        '<xhtml:link rel="alternate" hreflang="en" href="https://i18n.patacerta.test/en"/>',
+      )
+      expect(block).toContain(
+        '<xhtml:link rel="alternate" hreflang="x-default" href="https://i18n.patacerta.test/"/>',
+      )
+    }
+  })
+
+  it('emite entradas EN dinâmicas (criador, serviço, landing, blog) com alternates', async () => {
+    setEnv('PUBLIC_URL', 'https://i18n-dyn.patacerta.test')
+    setEnv('FRONTEND_URL', undefined)
+
+    const { locs, xml } = await getSitemap()
+
+    expect(locs).toContain('https://i18n-dyn.patacerta.test/en/breeder/canil-do-norte')
+    expect(locs).toContain('https://i18n-dyn.patacerta.test/en/services/passeios-da-dora')
+    expect(locs).toContain('https://i18n-dyn.patacerta.test/en/services/passeio/lisboa')
+    expect(locs).toContain('https://i18n-dyn.patacerta.test/en/services/passeio/lisboa/lisboa')
+    expect(locs).toContain('https://i18n-dyn.patacerta.test/en/blog/bem-vindo-ao-blog-patacerta')
+
+    const breederEn = xml
+      .split('<url>')
+      .find((b) =>
+        b.includes('<loc>https://i18n-dyn.patacerta.test/en/breeder/canil-do-norte</loc>'),
+      )!
+    expect(breederEn).toContain('href="https://i18n-dyn.patacerta.test/criador/canil-do-norte"')
+    expect(breederEn).toContain('hreflang="x-default"')
+  })
+})

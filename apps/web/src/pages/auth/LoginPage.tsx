@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
+import { Link } from '../../i18n/LocalizedLink'
+import { useLocalizedNavigate } from '../../i18n/LocaleContext'
 import { useAuth } from '../../hooks/useAuth'
 import { loginSchema } from '@patacerta/shared'
 import { Button } from '../../components/ui/Button'
@@ -24,7 +26,7 @@ export function LoginPage() {
   const [needsVerification, setNeedsVerification] = useState(false)
   const [loading, setLoading] = useState(false)
   const { login } = useAuth()
-  const navigate = useNavigate()
+  const navigate = useLocalizedNavigate()
   const location = useLocation()
   const [searchParams] = useSearchParams()
   // Suporta dois mecanismos de redirect:

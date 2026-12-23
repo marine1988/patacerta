@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { Link } from '../../i18n/LocalizedLink'
 import { useQuery } from '@tanstack/react-query'
 import { serviceLandingPath } from '@patacerta/shared'
 import { api } from '../../lib/api'

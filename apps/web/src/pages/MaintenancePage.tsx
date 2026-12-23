@@ -1,7 +1,10 @@
+import { useLocale } from '../i18n/LocaleContext'
+
 /**
  * MaintenancePage - Shown when API returns 503 (maintenance mode)
  */
 export function MaintenancePage() {
+  const { t } = useLocale()
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-primary-50 to-white px-4 text-center">
       <div className="max-w-md">
@@ -11,12 +14,10 @@ export function MaintenancePage() {
         </div>
 
         {/* Title */}
-        <h1 className="mb-4 text-3xl font-bold text-primary-700">PataCerta em Manutenção</h1>
+        <h1 className="mb-4 text-3xl font-bold text-primary-700">{t('maintenance.title')}</h1>
 
         {/* Message */}
-        <p className="mb-6 text-lg text-muted">
-          Estamos a trabalhar para melhorar a sua experiência. Voltamos em breve!
-        </p>
+        <p className="mb-6 text-lg text-muted">{t('maintenance.message')}</p>
 
         {/* Illustration */}
         <div className="mb-8 rounded-2xl bg-white p-6 shadow-lg">
@@ -34,9 +35,7 @@ export function MaintenancePage() {
         </div>
 
         {/* Info */}
-        <p className="text-sm text-muted">
-          Enquanto espera, pode seguir-nos nas redes sociais para novidades.
-        </p>
+        <p className="text-sm text-muted">{t('maintenance.info')}</p>
 
         {/* Retry button */}
         <button
@@ -51,12 +50,12 @@ export function MaintenancePage() {
               d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
             />
           </svg>
-          Tentar novamente
+          {t('maintenance.retry')}
         </button>
       </div>
 
       {/* Footer */}
-      <p className="mt-12 text-xs text-muted/60">© 2026 PataCerta — Todos os direitos reservados</p>
+      <p className="mt-12 text-xs text-muted/60">{t('maintenance.copyright')}</p>
     </div>
   )
 }

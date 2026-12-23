@@ -10,8 +10,9 @@ empresa em Portugal, fotografias do espaço). Os perfis incluem as raças
 criadas, certificações oficiais (LOP/CPC, DGAV), localização por
 município e histórico de avaliações. A plataforma reúne também serviços
 complementares (treino, banhos, alojamento, transporte). Neste momento,
-está dedicada exclusivamente a cães e disponível apenas em português de
-Portugal.
+está dedicada exclusivamente a cães. Disponível em português de Portugal
+(raiz, `/`) e em inglês (`/en`, com caminhos ingleses — ex.: `/en/search`,
+`/en/breed-simulator`, `/en/breeder/:slug`).
 
 Domínio canónico: `__PUBLIC_URL__`.
 
@@ -25,6 +26,9 @@ Domínio canónico: `__PUBLIC_URL__`.
 - [Simulador de raça](__PUBLIC_URL__/simulador-raca):
   questionário curto que sugere raças adequadas ao estilo de vida do
   utilizador (energia, espaço, tempo disponível, experiência prévia).
+- [English version](__PUBLIC_URL__/en): tradução inglesa da página
+  inicial e das páginas públicas principais (`/en/search`,
+  `/en/breed-simulator`, `/en/blog`, `/en/faq`, `/en/terms`, etc.).
 
 ## Conteúdo principal
 

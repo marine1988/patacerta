@@ -1,6 +1,7 @@
 import axios from 'axios'
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios'
 import { safeRedirect } from './redirect'
+import { localizePath, localeFromPath } from '../i18n/routes'
 
 const API_URL = import.meta.env.VITE_API_URL || '/api'
 
@@ -134,21 +135,27 @@ let hasRedirectedToLogin = false
 // formulario cujo token expirou). So' aplicamos quando o
 // utilizador nao esta ja' numa rota de auth, para nao criar
 // loops de redirect.
+function currentLocale() {
+  return localeFromPath(window.location.pathname)
+}
+
 function redirectToLogin(): void {
   if (hasRedirectedToLogin) return
   hasRedirectedToLogin = true
+  const locale = currentLocale()
   const currentPath = window.location.pathname + window.location.search
-  const onAuthPage =
-    window.location.pathname.startsWith('/entrar') ||
-    window.location.pathname.startsWith('/registar') ||
-    window.location.pathname.startsWith('/recuperar') ||
-    window.location.pathname.startsWith('/verificar')
+  const authPaths = ['/entrar', '/registar', '/recuperar-palavra-passe', '/verificar-email']
+  // Comparamos na forma PT (normalizando `/en/login` → `/entrar`) para
+  // cobrir os dois idiomas sem duplicar a lista.
+  const ptPath = localizePath(window.location.pathname, 'pt')
+  const onAuthPage = authPaths.some((p) => ptPath === p || ptPath.startsWith(`${p}/`))
   // Whitelist de prefixos seguros: paths relativos comecando com '/'
   // mas nao '//' (evita open-redirect via path-relative-scheme) e
   // sem backslash (alguns browsers normalizam '\\evil.com' como
   // host externo).
   const safeNext = safeRedirect(currentPath)
-  const target = onAuthPage ? '/entrar' : `/entrar?next=${encodeURIComponent(safeNext)}`
+  const loginPath = localizePath('/entrar', locale)
+  const target = onAuthPage ? loginPath : `${loginPath}?next=${encodeURIComponent(safeNext)}`
   window.location.href = target
 }
 
