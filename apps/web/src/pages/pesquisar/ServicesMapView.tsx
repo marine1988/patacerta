@@ -242,10 +242,14 @@ export function ServicesMapView({ searchParams, setSearchParams }: Props) {
 
           <div className="flex flex-col gap-3 md:flex-row md:items-end">
             <div className="md:w-32">
-              <label className="mb-1 block text-xs font-medium text-gray-700">
+              <label
+                htmlFor="services-map-price-min"
+                className="mb-1 block text-xs font-medium text-gray-700"
+              >
                 {t('services.priceMin')}
               </label>
               <Input
+                id="services-map-price-min"
                 name="priceMin"
                 defaultValue={priceMin}
                 placeholder="0"
@@ -256,10 +260,14 @@ export function ServicesMapView({ searchParams, setSearchParams }: Props) {
               />
             </div>
             <div className="md:w-32">
-              <label className="mb-1 block text-xs font-medium text-gray-700">
+              <label
+                htmlFor="services-map-price-max"
+                className="mb-1 block text-xs font-medium text-gray-700"
+              >
                 {t('services.priceMax')}
               </label>
               <Input
+                id="services-map-price-max"
                 name="priceMax"
                 defaultValue={priceMax}
                 placeholder="∞"

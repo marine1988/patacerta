@@ -37,6 +37,13 @@ async function waitForMain(page: Page) {
   await expect(page.locator('main')).not.toHaveAttribute('aria-busy', 'true')
 }
 
+/** JSON-LD gerido por `usePageMeta` (exclui o JSON-LD global do site). */
+async function pagePageJsonLd(page: Page): Promise<string> {
+  return page
+    .locator('script[type="application/ld+json"][data-managed="patacerta-page"]')
+    .evaluateAll((els) => els.map((el) => el.textContent ?? '').join('\n'))
+}
+
 async function assertNoPortugueseUI(page: Page, forbidden: string[]) {
   const main = page.locator('main')
   for (const word of forbidden) {
@@ -237,10 +244,10 @@ test.describe('i18n PT/EN — perfil de criador @prod-safe', () => {
     expect(alternates['pt-PT']).toMatch(/\/criador\//)
     expect(alternates['x-default']).toMatch(/\/criador\//)
 
-    // JSON-LD: LocalBusiness com inLanguage EN e URL /en/breeder.
-    const jsonLd = await page
-      .locator('script[type="application/ld+json"]')
-      .evaluateAll((els) => els.map((el) => el.textContent ?? '').join('\n'))
+    // JSON-LD da página (LocalBusiness + BreadcrumbList): inLanguage EN e
+    // URL /en/breeder. O JSON-LD do site (Organization/WebSite) fica fora
+    // do âmbito — é global e mantém-se em pt-PT.
+    const jsonLd = await pagePageJsonLd(page)
     expect(jsonLd).toContain('"inLanguage":"en"')
     expect(jsonLd).toContain('/en/breeder/')
     expect(jsonLd).not.toContain('"inLanguage":"pt-PT"')
@@ -335,9 +342,7 @@ test.describe('i18n PT/EN — detalhe de serviço @prod-safe', () => {
     expect(alternates['pt-PT']).toMatch(/\/servicos\//)
     expect(alternates['x-default']).toMatch(/\/servicos\//)
 
-    const jsonLd = await page
-      .locator('script[type="application/ld+json"]')
-      .evaluateAll((els) => els.map((el) => el.textContent ?? '').join('\n'))
+    const jsonLd = await pagePageJsonLd(page)
     expect(jsonLd).toContain('"inLanguage":"en"')
     expect(jsonLd).toContain('/en/services/')
     expect(jsonLd).not.toContain('"inLanguage":"pt-PT"')

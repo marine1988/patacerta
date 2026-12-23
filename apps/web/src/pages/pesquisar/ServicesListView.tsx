@@ -342,10 +342,14 @@ export function ServicesListView({ searchParams, setSearchParams }: Props) {
               />
             </div>
             <div className="md:w-32">
-              <label className="mb-1 block text-xs font-medium text-gray-700">
+              <label
+                htmlFor="services-price-min"
+                className="mb-1 block text-xs font-medium text-gray-700"
+              >
                 {t('services.priceMin')}
               </label>
               <Input
+                id="services-price-min"
                 name="priceMin"
                 defaultValue={priceMin}
                 placeholder="0"
@@ -356,10 +360,14 @@ export function ServicesListView({ searchParams, setSearchParams }: Props) {
               />
             </div>
             <div className="md:w-32">
-              <label className="mb-1 block text-xs font-medium text-gray-700">
+              <label
+                htmlFor="services-price-max"
+                className="mb-1 block text-xs font-medium text-gray-700"
+              >
                 {t('services.priceMax')}
               </label>
               <Input
+                id="services-price-max"
                 name="priceMax"
                 defaultValue={priceMax}
                 placeholder="∞"
