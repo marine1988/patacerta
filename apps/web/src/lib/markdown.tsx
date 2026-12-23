@@ -20,14 +20,17 @@ import { Link } from 'react-router-dom'
  */
 
 export const MARKDOWN_LINK_CLASS =
-  'text-caramel-700 underline decoration-caramel-500/40 underline-offset-4 transition-colors hover:text-caramel-500 hover:decoration-caramel-500 dark:text-caramel-300'
+  'text-caramel-500 underline decoration-caramel-500/40 underline-offset-4 transition-colors hover:underline hover:decoration-caramel-500'
 
 const H2_CLASS = 'mt-10 mb-4 font-serif text-2xl leading-snug text-ink first:mt-0'
 const H3_CLASS = 'mt-8 mb-3 font-serif text-xl leading-snug text-ink'
-const P_CLASS = 'my-4 leading-[1.75] text-ink/85 dark:text-ink/80'
+// `text-ink` (sem modificador de opacidade): o `globals.css` sobrepõe
+// `.dark .text-ink` para a cor clara — `text-ink/85` não é apanhado por essa
+// regra e ficaria escuro sobre escuro no dark mode.
+const P_CLASS = 'my-4 leading-[1.75] text-ink'
 const UL_CLASS = 'my-4 list-disc space-y-2 pl-6 marker:text-caramel-500'
 const OL_CLASS = 'my-4 list-decimal space-y-2 pl-6 marker:text-caramel-500'
-const LI_CLASS = 'leading-[1.7] text-ink/85 dark:text-ink/80'
+const LI_CLASS = 'leading-[1.7] text-ink'
 const BLOCKQUOTE_CLASS =
   'my-6 border-l-2 border-caramel-500/60 bg-caramel-50/60 px-5 py-3 font-serif text-lg italic leading-relaxed text-ink dark:bg-caramel-900/20'
 const CODE_INLINE_CLASS = 'rounded-sm bg-surface-alt px-1.5 py-0.5 font-mono text-[0.9em] text-ink'

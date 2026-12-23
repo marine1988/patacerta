@@ -133,7 +133,7 @@ function BlogCard({ post }: { post: BlogPostMeta }) {
           <Link
             to={`/blog/${post.slug}`}
             data-testid="blog-card-link"
-            className="transition-colors hover:text-caramel-700"
+            className="transition-colors hover:text-caramel-500"
           >
             {post.title}
           </Link>
@@ -145,7 +145,7 @@ function BlogCard({ post }: { post: BlogPostMeta }) {
             to={`/blog/${post.slug}`}
             tabIndex={-1}
             aria-hidden="true"
-            className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-caps text-caramel-700 transition-colors hover:text-caramel-500"
+            className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-caps text-caramel-500 hover:underline"
           >
             Ler artigo <span aria-hidden="true">→</span>
           </Link>

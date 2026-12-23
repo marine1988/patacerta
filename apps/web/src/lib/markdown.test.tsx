@@ -60,6 +60,14 @@ describe('renderMarkdown', () => {
     expect(html).toContain('const x = 1')
   })
 
+  it('corpo usa `text-ink` (flip no dark mode) — nunca variantes com opacidade', () => {
+    const html = render('Um parágrafo normal.\n\n- item de lista')
+    // `globals.css` só sobrepõe `.dark .text-ink`; `text-ink/85` escaparia à
+    // regra e ficaria escuro sobre escuro (regressão apanhada em stage).
+    expect(html).toContain('text-ink')
+    expect(html).not.toContain('text-ink/')
+  })
+
   it('links externos abrem com rel="noopener noreferrer"', () => {
     const html = render('Ver [o site](https://example.com/pagina).')
     expect(html).toContain('href="https://example.com/pagina"')

@@ -168,7 +168,7 @@ export function BlogPostPage() {
 
         <Link
           to="/blog"
-          className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-caps text-caramel-700 transition-colors hover:text-caramel-500"
+          className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-caps text-caramel-500 hover:underline"
         >
           <span aria-hidden="true">←</span> Blog
         </Link>
