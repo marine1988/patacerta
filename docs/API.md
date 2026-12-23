@@ -36,8 +36,8 @@ Set-Cookie: refresh_token=<token>; HttpOnly; Secure; SameSite=Strict
 - `POST /auth/register` aceita `locale` opcional (`"pt"` | `"en"`, default
   `pt`; validado por `userLocaleSchema` no shared) e persiste-o em
   `User.locale` (migração `00008_add_user_locale`, `VARCHAR(5) NOT NULL
-  DEFAULT 'pt'`). `POST /auth/login` devolve `user.locale`. `PATCH
-  /api/users/me` aceita `locale` para actualizar a preferência (o switcher do
+DEFAULT 'pt'`). `POST /auth/login` devolve `user.locale`. `PATCH
+/api/users/me` aceita `locale` para actualizar a preferência (o switcher do
   site chama-o com sessão iniciada). Os emails transaccionais
   (`sendVerificationEmail`, `sendPasswordResetEmail`,
   `sendSponsoredSlotPaidEmail`) usam `User.locale` com fallback `pt` e links
