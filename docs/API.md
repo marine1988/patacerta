@@ -193,6 +193,51 @@ Response:
 }
 ```
 
+### Homepage
+
+| Metodo | Endpoint         | Auth | Descricao                                              |
+| ------ | ---------------- | ---- | ------------------------------------------------------ |
+| GET    | `/home/featured` | Nao  | Servicos e criadores em destaque para os carrosseis    |
+| GET    | `/home/reviews`  | Nao  | Prova social: media global + ate 6 avaliacoes recentes |
+
+#### `GET /api/home/reviews` — prova social da homepage
+
+- Publico. Cache em Redis de 60s (payload identico para todos os visitantes)
+  e rate-limit proprio (`home-reviews`: 60 pedidos/min por IP), para nao
+  consumir o balde do `searchRateLimit` partilhado com `/home/featured`.
+- `summary`: `{ avgRating, count }` — media global (arredondada a 1 casa,
+  ponderada pelo numero de avaliacoes) e total das avaliacoes `PUBLISHED`
+  de criadores (`Review`) e servicos (`ServiceReview`). Sem avaliacoes
+  publicadas: `avgRating: null` e `count: 0`.
+- `items`: ate 6 avaliacoes `PUBLISHED` com `rating >= 4` e texto nao vazio
+  (`body`), de criadores `VERIFIED` com utilizador activo e de servicos
+  `ACTIVE` com provider activo; ordenadas por `createdAt` desc (tabelas
+  combinadas). Cada item:
+  `{ id, rating, text, authorFirstName, targetType, targetName, targetSlug, createdAt }`
+  com `targetType` em `'breeder' | 'service'`, `text` igual ao `body`
+  normalizado (espacos colapsados) e cortado a 300 caracteres com `…`, e
+  `createdAt` em ISO 8601.
+- Sem avaliacoes publicadas -> `{ "summary": { "avgRating": null, "count": 0 }, "items": [] }`.
+  A homepage nao renderiza a seccao nesse caso.
+
+```json
+{
+  "summary": { "avgRating": 4.6, "count": 8 },
+  "items": [
+    {
+      "id": 8,
+      "rating": 4,
+      "text": "Muito satisfeito com o nosso cachorro. Pais testados, cão saudável e bem socializado.",
+      "authorFirstName": "Tiago",
+      "targetType": "breeder",
+      "targetName": "Criador do Minho",
+      "targetSlug": "criador-do-minho",
+      "createdAt": "2026-09-02T19:32:52.328Z"
+    }
+  ]
+}
+```
+
 ### Racas (Breeds)
 
 | Metodo | Endpoint  | Auth | Descricao             |

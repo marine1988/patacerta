@@ -7,6 +7,7 @@ import { FeaturedCarousel, FeaturedBadge } from '../../components/home/FeaturedC
 import { BreedSlider } from '../../components/home/BreedSlider'
 import { Badge } from '../../components/ui/Badge'
 import { ImageFallback } from '../../components/ui/ImageFallback'
+import { StarRating } from '../../components/shared/StarRating'
 import { formatPrice, type ServicePriceUnit } from '../../lib/format'
 import { usePageMeta } from '../../hooks/usePageMeta'
 
@@ -43,6 +44,22 @@ interface FeaturedBreeder {
 interface FeaturedResponse {
   services: FeaturedService[]
   breeders: FeaturedBreeder[]
+}
+
+interface HomeReviewItem {
+  id: number
+  rating: number
+  text: string
+  authorFirstName: string
+  targetType: 'breeder' | 'service'
+  targetName: string
+  targetSlug: string
+  createdAt: string
+}
+
+interface HomeReviewsResponse {
+  summary: { avgRating: number | null; count: number }
+  items: HomeReviewItem[]
 }
 
 export function HomePage() {
@@ -100,6 +117,15 @@ export function HomePage() {
     staleTime: 30_000,
   })
 
+  // Prova social (avaliacoes reais). Falha de rede/API e' silenciosa: a
+  // seccao simplesmente nao aparece, o resto da homepage fica intacto.
+  const { data: reviews } = useQuery<HomeReviewsResponse>({
+    queryKey: ['home-reviews'],
+    queryFn: () => api.get('/home/reviews').then((r) => r.data),
+    staleTime: 60_000,
+    retry: false,
+  })
+
   return (
     <div>
       {/* ============================================================
@@ -133,6 +159,9 @@ export function HomePage() {
                   Pedir um serviço
                 </Link>
               </div>
+              <p className="mt-4 text-xs leading-relaxed text-muted sm:mt-5">
+                Criadores verificados DGAV/LOP · Avaliações reais · Contacto directo
+              </p>
             </div>
 
             <aside className="hidden border-l border-line pl-8 lg:block">
@@ -279,6 +308,14 @@ export function HomePage() {
         veterinários ou associações de adopção.
       </p>
 
+      {/* ============================================================
+       * PROVA SOCIAL — só renderiza quando existem avaliações reais
+       * (prod com 0 avaliações não mostra a secção).
+       * ============================================================ */}
+      {reviews && reviews.items.length > 0 && (
+        <HomeReviewsSection summary={reviews.summary} items={reviews.items} />
+      )}
+
       {showStickySearch && stickySearchTop !== null && (
         <div
           data-testid="sticky-search"
@@ -414,6 +451,87 @@ export function HomePage() {
         </div>
       </section>
     </div>
+  )
+}
+
+/* ============================================================
+ * Secção de prova social — avaliações reais de criadores/serviços
+ * ============================================================ */
+function HomeReviewsSection({
+  summary,
+  items,
+}: {
+  summary: HomeReviewsResponse['summary']
+  items: HomeReviewItem[]
+}) {
+  const avgLabel = formatRating(summary.avgRating)
+
+  return (
+    <section
+      aria-labelledby="home-reviews-title"
+      data-testid="home-reviews"
+      className="border-t border-line"
+    >
+      <div className="mx-auto max-w-[72rem] px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
+        <div className="mb-8 max-w-2xl sm:mb-10">
+          <p className="eyebrow mb-4 sm:mb-6">◆ Prova social · Avaliações reais</p>
+          <h2
+            id="home-reviews-title"
+            className="font-serif text-2xl leading-tight text-ink sm:text-3xl lg:text-4xl"
+          >
+            Avaliações de quem já usou o <em className="italic text-caramel-500">PataCerta</em>
+          </h2>
+          {avgLabel && summary.count > 0 && (
+            <p
+              data-testid="home-reviews-summary"
+              className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted sm:mt-5"
+            >
+              <StarRating
+                rating={Math.round(summary.avgRating ?? 0)}
+                size="sm"
+                label={`Média de ${avgLabel} de 5 estrelas`}
+              />
+              <span className="font-semibold text-ink">{avgLabel} de 5</span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {summary.count} {summary.count === 1 ? 'avaliação' : 'avaliações'} de criadores e
+                serviços
+              </span>
+            </p>
+          )}
+        </div>
+
+        <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {items.map((review) => (
+            <li key={`${review.targetType}-${review.id}`} className="h-full">
+              <article className="flex h-full flex-col border border-line bg-surface p-6">
+                <StarRating
+                  rating={review.rating}
+                  size="sm"
+                  label={`Avaliação ${review.rating} de 5 estrelas`}
+                />
+                <blockquote className="mt-4 flex-1 break-words text-sm leading-relaxed text-ink">
+                  «{review.text}»
+                </blockquote>
+                <footer className="mt-5 border-t border-line pt-4">
+                  <p className="text-sm font-medium text-ink">{review.authorFirstName}</p>
+                  <Link
+                    to={
+                      review.targetType === 'breeder'
+                        ? `/criador/${review.targetSlug}`
+                        : `/servicos/${review.targetSlug}`
+                    }
+                    className="mt-1 inline-block break-words text-xs font-medium text-caramel-700 underline-offset-2 hover:underline dark:text-caramel-300"
+                  >
+                    {review.targetType === 'breeder' ? 'Criador' : 'Serviço'}: {review.targetName}
+                  </Link>
+                </footer>
+              </article>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   )
 }
 

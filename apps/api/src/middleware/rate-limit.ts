@@ -432,6 +432,19 @@ export const searchRateLimit = rateLimit({
   bucket: 'search',
 })
 
+// `GET /api/home/reviews` corre em cada visita a homepage (tal como
+// `/home/featured`), por isso tem bucket proprio e mais folgado — nao deve
+// gastar o orcamento de 30/min das pesquisas nem bloquear visitantes que
+// navegam para tras e para a frente. O payload e' cacheado 60s na API, logo
+// o custo por pedido e' minimo. 60/min/IP da' 1 pedido/segundo sustentado.
+export const homeReviewsRateLimit = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  message: 'Demasiados pedidos. Aguarde um momento.',
+  keyGenerator: userKey,
+  bucket: 'home-reviews',
+})
+
 // RGPD data export (GET /users/me/export). E' uma query pesada com 12+
 // nested includes (breeder, services, threads, messages, reviews,
 // reports, consent logs, audit log). Sem limite dedicado, um cliente

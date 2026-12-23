@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '../fixtures/test'
+import { dismissConsentBanner } from '../fixtures/auth'
+import { API_BASE_URL } from '../fixtures/demo-data'
 
 /**
  * Tab de TIPO da página de pesquisa (`/pesquisar`).
@@ -219,5 +221,110 @@ test.describe('Homepage e navegação @prod-safe', () => {
 
     await page.goto('/explorar?q=labrador')
     await expect(page).toHaveURL(/\/pesquisar\?.*q=labrador/)
+  })
+
+  test('hero tem CTA "Pedir um serviço" com microcopy de confiança e navega para /pedir-servico', async ({
+    page,
+  }) => {
+    await dismissConsentBanner(page)
+    await page.goto('/')
+
+    const hero = page.locator('section').first()
+    await expect(hero).toBeVisible()
+
+    const cta = hero.getByRole('link', { name: 'Pedir um serviço', exact: true })
+    await expect(cta).toBeVisible()
+    await expect(cta).toHaveAttribute('href', '/pedir-servico')
+    await expect(
+      hero.getByText('Criadores verificados DGAV/LOP · Avaliações reais · Contacto directo', {
+        exact: true,
+      }),
+    ).toBeVisible()
+
+    await cta.click()
+    await expect(page).toHaveURL(/\/pedir-servico$/)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/Diga-nos o que precisa/i)
+  })
+
+  test('secção de avaliações reais aparece só quando a API devolve avaliações', async ({
+    page,
+    request,
+    caps,
+  }) => {
+    test.skip(
+      caps.authBlocked,
+      'API fechada por HTTP basic auth e sem E2E_HTTP_USER/E2E_HTTP_PASS — não é possível confirmar o contrato.',
+    )
+
+    const res = await request.get(`${API_BASE_URL}/home/reviews`)
+    expect(res.status(), 'GET /api/home/reviews tem de ser 200 público').toBe(200)
+    const payload = (await res.json()) as {
+      summary: { avgRating: number | null; count: number }
+      items: Array<{
+        id: number
+        rating: number
+        text: string
+        authorFirstName: string
+        targetType: 'breeder' | 'service'
+        targetName: string
+        targetSlug: string
+        createdAt: string
+      }>
+    }
+    expect(Array.isArray(payload.items)).toBe(true)
+    expect(payload.items.length).toBeLessThanOrEqual(6)
+
+    await dismissConsentBanner(page)
+    await page.goto('/')
+    const section = page.locator('[data-testid="home-reviews"]')
+
+    if (payload.items.length === 0) {
+      // Contrato do estado vazio (produção hoje): a secção não renderiza e a
+      // homepage continua inteira.
+      await expect(section).toHaveCount(0)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      return
+    }
+
+    // Contrato do estado preenchido (stage): eyebrow + h2 + nota média +
+    // um card por item real, cada um com autor, texto e link para o alvo.
+    await expect(section).toBeVisible()
+    await expect(section.locator('p.eyebrow')).toContainText(/Avaliações reais/i)
+    await expect(section.getByRole('heading', { level: 2 })).toHaveText(
+      'Avaliações de quem já usou o PataCerta',
+    )
+    await expect(section.locator('article')).toHaveCount(payload.items.length)
+
+    const avgLabel = `${(payload.summary.avgRating ?? 0).toFixed(1).replace('.', ',')} de 5`
+    const summary = section.locator('[data-testid="home-reviews-summary"]')
+    await expect(summary).toContainText(avgLabel)
+    await expect(summary).toContainText(
+      payload.summary.count === 1 ? '1 avaliação' : `${payload.summary.count} avaliações`,
+    )
+
+    const first = payload.items[0]!
+    const firstCard = section.locator('article').first()
+    await expect(firstCard).toContainText(first.text)
+    await expect(firstCard).toContainText(first.authorFirstName)
+    await expect(firstCard).toContainText(first.targetName)
+    await expect(
+      firstCard.getByRole('img', { name: `${first.rating} de 5 estrelas` }),
+    ).toBeVisible()
+
+    const hrefs = await section
+      .locator('article a')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''))
+    expect(hrefs).toHaveLength(payload.items.length)
+    for (const href of hrefs) {
+      expect(href).toMatch(/^\/(criador|servicos)\//)
+    }
+
+    // O link do primeiro card navega para o perfil público do alvo.
+    const expectedHref =
+      first.targetType === 'breeder'
+        ? `/criador/${first.targetSlug}`
+        : `/servicos/${first.targetSlug}`
+    await firstCard.locator(`a[href="${expectedHref}"]`).click()
+    await expect(page).toHaveURL((url) => url.pathname === expectedHref)
   })
 })

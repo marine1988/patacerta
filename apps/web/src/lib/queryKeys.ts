@@ -139,6 +139,7 @@ export const queryKeys = {
   // ── Home ──────────────────────────────────────────────────────────
   home: {
     featured: () => ['home-featured'] as const,
+    reviews: () => ['home-reviews'] as const,
   },
 
   // ── Blog ──────────────────────────────────────────────────────────

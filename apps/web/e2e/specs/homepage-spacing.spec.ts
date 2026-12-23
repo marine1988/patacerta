@@ -9,6 +9,9 @@ import { dismissConsentBanner } from '../fixtures/auth'
  *   4. Criadores em foco (home-featured-breeders)
  *   5. Simulador CTA (home-simulator-cta) — layout 2 colunas com slider do simulador
  *   6. Nota legal (home-simulator-note)
+ *   7. Prova social (home-reviews) — OPCIONAL: só renderiza quando
+ *      `GET /api/home/reviews` devolve items (stage tem 8 avaliações; prod
+ *      tem 0). Quando ausente, o elemento seguinte é o primeiro bloco `other`.
  *
  * O slider do simulador está integrado no CTA (não é uma secção independente).
  */
@@ -39,6 +42,10 @@ type TopMeasurement = {
   ctaTop: number
   ctaBottom: number
   noteTop: number
+  noteBottom: number
+  reviewsPresent: boolean
+  reviewsTop: number | null
+  reviewsBottom: number | null
   searchGapFromHeader: number
   /** O que o utilizador vê: barra branca menos limite inferior do header. */
   formGapFromHeader: number
@@ -59,6 +66,7 @@ async function measureTop(page: Page): Promise<TopMeasurement> {
     const breeders = document.querySelector('[data-testid="home-featured-breeders"]')
     const cta = document.querySelector('[data-testid="home-simulator-cta"]')
     const note = document.querySelector('[data-testid="home-simulator-note"]')
+    const reviews = document.querySelector('[data-testid="home-reviews"]')
     const breedSlider = document.querySelector('[data-testid="breed-slider"]')
     const root = document.querySelector('main')?.firstElementChild
     const topLevelElements = root ? Array.from(root.children) : []
@@ -87,6 +95,7 @@ async function measureTop(page: Page): Promise<TopMeasurement> {
     const breedersRect = breeders.getBoundingClientRect()
     const ctaRect = cta.getBoundingClientRect()
     const noteRect = note.getBoundingClientRect()
+    const reviewsRect = reviews ? reviews.getBoundingClientRect() : null
     const topLevelOrder = topLevelElements.map((element) => {
       if (element === hero) return 'hero'
       if (element === search) return 'search'
@@ -94,6 +103,7 @@ async function measureTop(page: Page): Promise<TopMeasurement> {
       if (element === breeders) return 'breeders'
       if (element === cta) return 'cta'
       if (element === note) return 'note'
+      if (reviews && element === reviews) return 'reviews'
       if (element.querySelector('[data-ad-placement="homepage-mid"]')) return 'ad'
       return 'other'
     })
@@ -124,6 +134,10 @@ async function measureTop(page: Page): Promise<TopMeasurement> {
       ctaTop: ctaRect.top,
       ctaBottom: ctaRect.bottom,
       noteTop: noteRect.top,
+      noteBottom: noteRect.bottom,
+      reviewsPresent: reviewsRect !== null,
+      reviewsTop: reviewsRect ? reviewsRect.top : null,
+      reviewsBottom: reviewsRect ? reviewsRect.bottom : null,
       searchGapFromHeader: searchRect.top - headerRect.bottom,
       formGapFromHeader: formRect.top - headerRect.bottom,
       noteOverflow,
@@ -246,15 +260,13 @@ test.describe('Homepage top structure @prod-safe', () => {
 
       const measurement = await measureTop(page)
       const context = { label, ...measurement }
-      expect(measurement.topLevelOrder.slice(0, 7), JSON.stringify(context)).toEqual([
-        'hero',
-        'search',
-        'services',
-        'breeders',
-        'cta',
-        'note',
-        'other',
-      ])
+      // A prova social (home-reviews) é opcional: stage tem avaliações,
+      // produção/local sem reviews não a renderiza. Quando existe, entra
+      // imediatamente depois da nota legal e antes dos blocos seguintes.
+      const expectedOrder = measurement.reviewsPresent
+        ? ['hero', 'search', 'services', 'breeders', 'cta', 'note', 'reviews']
+        : ['hero', 'search', 'services', 'breeders', 'cta', 'note', 'other']
+      expect(measurement.topLevelOrder.slice(0, 7), JSON.stringify(context)).toEqual(expectedOrder)
       expect(measurement.adBlocksBeforeSearch, JSON.stringify(context)).toBe(0)
       // O slider está dentro do CTA (layout 2 colunas)
       expect(measurement.sliderInsideCta, JSON.stringify(context)).toBe(true)
@@ -282,6 +294,15 @@ test.describe('Homepage top structure @prod-safe', () => {
       expect(measurement.noteTop, JSON.stringify(context)).toBeLessThanOrEqual(
         measurement.ctaBottom + 1,
       )
+      // Prova social (quando existe) vem depois da nota e não sobrepõe nada
+      if (measurement.reviewsPresent) {
+        expect(measurement.reviewsTop, JSON.stringify(context)).toBeGreaterThanOrEqual(
+          measurement.noteBottom - 1,
+        )
+        expect(measurement.reviewsBottom, JSON.stringify(context)).toBeGreaterThan(
+          measurement.reviewsTop ?? 0,
+        )
+      }
       expect(measurement.noteOverflow, JSON.stringify(context)).toBeLessThanOrEqual(1)
       await assertNoHorizontalOverflow(page, label)
     })
