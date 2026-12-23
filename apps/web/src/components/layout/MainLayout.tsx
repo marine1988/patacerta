@@ -4,10 +4,12 @@ import { Navbar } from './Navbar'
 import { Footer } from './Footer'
 import { ConsentBanner } from '../consent/ConsentBanner'
 import { PageFallback } from '../shared/PageFallback'
+import { ScrollManager } from './ScrollManager'
 
 export function MainLayout() {
   return (
     <div className="flex min-h-screen flex-col">
+      <ScrollManager />
       <Navbar />
       <main className="flex-1">
         {/* A boundary de Suspense embrulha SÓ o conteúdo da página (PATA-UX-1).
