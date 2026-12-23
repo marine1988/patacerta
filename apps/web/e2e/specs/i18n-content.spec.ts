@@ -73,8 +73,8 @@ test.describe('i18n PT/EN — simulador de raça @prod-safe', () => {
     ).toBeVisible({ timeout: 30_000 })
 
     await expect(page.locator('main')).toContainText('The breeds that suit you best')
-    await expect(page.locator('main')).toContainText('% compatible')
-    await expect(page.locator('main')).toContainText('Search verified breeders')
+    await expect(page.locator('main')).toContainText('% match')
+    await expect(page.locator('main')).toContainText('Browse breeders on PataCerta')
     await assertNoPortugueseUI(page, [
       'Encontre o cão ideal',
       'Pergunta',
@@ -172,7 +172,7 @@ test.describe('i18n PT/EN — blog @prod-safe', () => {
     await page.goto('/blog')
     await expect(page.locator('html')).toHaveAttribute('lang', 'pt-PT')
     await waitForMain(page)
-    const crumb = page.getByRole('navigation', { name: 'Breadcrumb' })
+    const crumb = page.getByRole('navigation', { name: 'Caminho de navegação' })
     await expect(crumb).toContainText('Início')
     await expect(crumb).toContainText('Blog')
   })
@@ -220,6 +220,11 @@ test.describe('i18n PT/EN — autenticação @prod-safe', () => {
     await expect(page.locator('label:has-text("Password")').first()).toBeVisible()
 
     // Submeter com email inválido → erro em EN (sem chamada à API).
+    // O input `type=email` bloqueia o submit nativo antes do handler; desligar
+    // a validação HTML5 nesse form é o que exercita o caminho da app.
+    await page.locator('main form').evaluate((f) => {
+      ;(f as HTMLFormElement).noValidate = true
+    })
     await page.locator('main input[type="email"]').fill('nao-e-email')
     await page.locator('main input[type="password"]').fill('qualquer-coisa')
     await page.locator('main button[type="submit"]').click()
