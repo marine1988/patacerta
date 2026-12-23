@@ -195,6 +195,7 @@ export function PedidosTab() {
                         <Select
                           name={`service-request-status-${item.id}`}
                           aria-label={`Estado do pedido #${item.id}`}
+                          className="min-w-[9rem]"
                           value={item.status}
                           disabled={statusMutation.isPending}
                           onChange={(e) =>
