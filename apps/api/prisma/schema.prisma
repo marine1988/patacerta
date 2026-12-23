@@ -105,6 +105,7 @@ model User {
   sponsoredSlotsPaid     SponsoredBreedSlot[] @relation("sponsored_slot_payer")
   feedbacks              Feedback[]
   feedbackVotes          FeedbackVote[]
+  pets                   Pet[]
 
   @@map("users")
 }
@@ -268,6 +269,7 @@ model Breed {
   species        Species              @relation(fields: [speciesId], references: [id], onDelete: Cascade)
   breeders       BreederBreed[]
   sponsoredSlots SponsoredBreedSlot[]
+  pets           Pet[]
 
   @@index([speciesId])
   @@index([size])
@@ -866,4 +868,39 @@ model FeedbackVote {
   @@index([feedbackId])
   @@index([userId])
   @@map("feedback_votes")
+}
+
+// ---- A minha matilha (cães do utilizador) ----
+
+// Sexo do cão. UNKNOWN = o utilizador não indicou ("Não sei").
+enum PetSex {
+  MALE
+  FEMALE
+  UNKNOWN
+}
+
+// Registo de um cão do utilizador (Fase 1: CRUD no dashboard + export RGPD).
+// Máximo 5 por utilizador — imposto no controller (`modules/pets`), não no
+// schema. A raça é uma FK obrigatória ao catálogo `breeds` (sem texto livre).
+// `isPublic` é true por omissão e editável pelo utilizador; a superfície
+// pública (Fase 2) decide-se depois — nesta fase nada é exposto publicamente.
+model Pet {
+  id         Int       @id @default(autoincrement())
+  userId     Int       @map("user_id")
+  name       String    @db.VarChar(60)
+  breedId    Int       @map("breed_id")
+  birthDate  DateTime? @map("birth_date") @db.Date
+  sex        PetSex    @default(UNKNOWN)
+  isNeutered Boolean?  @map("is_neutered")
+  photoUrl   String?   @map("photo_url") @db.VarChar(512)
+  isPublic   Boolean   @default(true) @map("is_public")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  breed Breed @relation(fields: [breedId], references: [id])
+
+  @@index([userId])
+  @@index([breedId])
+  @@map("pets")
 }

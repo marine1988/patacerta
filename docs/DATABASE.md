@@ -210,6 +210,40 @@ model RefreshToken {
 }
 ```
 
+### Pet — "A minha matilha" (Fase 1)
+
+Cães registados pelo utilizador no dashboard. Máximo **5 por utilizador**,
+imposto no controller (transacção `Serializable` com retry) — não no schema.
+`isPublic` é `true` por omissão (editável); nesta fase não existe superfície
+pública que exponha os cães. `breedId` é FK obrigatória ao catálogo `breeds`.
+`user` tem `onDelete: Cascade` (o `deleteMe` também apaga os cães na
+transacção de eliminação da conta).
+
+```prisma
+model Pet {
+  id          Int       @id @default(autoincrement())
+  userId      Int       @map("user_id")
+  name        String    @db.VarChar(60)
+  breedId     Int       @map("breed_id")
+  birthDate   DateTime? @map("birth_date") @db.Date
+  sex         PetSex    @default(UNKNOWN)
+  isNeutered  Boolean?  @map("is_neutered")
+  photoUrl    String?   @map("photo_url") @db.VarChar(512)
+  isPublic    Boolean   @default(true) @map("is_public")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  breed Breed @relation(fields: [breedId], references: [id])
+
+  @@index([userId])
+  @@index([breedId])
+  @@map("pets")
+}
+```
+
+Migração: `apps/api/prisma/migrations/00004_add_pets/migration.sql`.
+
 ## Enums
 
 ```prisma
@@ -258,6 +292,12 @@ enum VerificationStatus {
   PENDING
   APPROVED
   REJECTED
+}
+
+enum PetSex {
+  MALE
+  FEMALE
+  UNKNOWN // "Não sei" / não indicado
 }
 
 enum SponsoredBreedSlotStatus {

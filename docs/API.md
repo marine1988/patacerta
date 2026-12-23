@@ -224,6 +224,25 @@ Todos os endpoints admin requerem `role: ADMIN`.
 | POST   | `/feedback`      | Submeter feedback (até 5 por utilizador, limite atómico; 409 `FEEDBACK_LIMIT_REACHED` se atingir o limite, 409 `FEEDBACK_WRITE_CONFLICT` em conflito persistente de concorrência) |
 | GET    | `/feedback/mine` | Feedbacks do utilizador autenticado (mais recente primeiro): `{ data: [...], limit: 5, remaining: N }`                                                                            |
 
+### Pets — "A minha matilha"
+
+Registo de cães do utilizador autenticado (Fase 1: CRUD no dashboard + export
+RGPD; **sem superfície pública**). Todas as rotas exigem `requireAuth` +
+`requireActiveUser`; o ownership é sempre por `req.user.userId` e um cão de
+outro utilizador responde **404** (`PET_NOT_FOUND`), nunca 403.
+
+| Metodo | Endpoint          | Descricao                                                                                                                                                                                                                                                                                                           |
+| ------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/pets`           | Cães do utilizador (`createdAt asc`) com `breed: { id, namePt, nameSlug, size, coatLength, groomingLevel, energyLevel }`: `{ data: [...], limit: 5 }`                                                                                                                                                               |
+| POST   | `/pets`           | Cria cão (`name` 1–60, `breedId` FK ao catálogo, `birthDate` opcional `YYYY-MM-DD` não futura e máx. 30 anos, `sex` `MALE\|FEMALE\|UNKNOWN`, `isNeutered` opcional, `isPublic` default `true`). Limite de 5 atómico: 409 `PET_LIMIT_REACHED`; conflito persistente → 409 `PET_WRITE_CONFLICT`; 201 com o cão criado |
+| PATCH  | `/pets/:id`       | Edita o próprio cão (PATCH parcial; aceita `isPublic`; `photoUrl` NÃO é editável aqui). Body vazio → 400 `VALIDATION_ERROR`; 404 `PET_NOT_FOUND`                                                                                                                                                                    |
+| DELETE | `/pets/:id`       | Apaga o próprio cão (204); remove a foto do storage em best-effort; 404 `PET_NOT_FOUND`                                                                                                                                                                                                                             |
+| POST   | `/pets/:id/photo` | Upload de foto (multipart `file`, JPG/PNG/WebP até 2 MB, `uploadRateLimit`); redimensiona para JPEG 512×512 em `pets/<userId>/<petId>/<uuid>.jpg`, substitui a anterior; 201 com o cão actualizado; 404 `PET_NOT_FOUND`                                                                                             |
+| DELETE | `/pets/:id/photo` | Remove a foto (`photoUrl = null` + apaga objecto em best-effort); 200 com o cão actualizado; 404 `PET_PHOTO_NOT_FOUND` se não tiver foto                                                                                                                                                                            |
+
+`GET /api/users/me/export` inclui `pets` (com `breed.namePt`); `DELETE
+/api/users/me` apaga os cães na mesma transacção do soft-delete da conta.
+
 | Metodo | Endpoint  | Descricao                                 |
 | ------ | --------- | ----------------------------------------- |
 | GET    | `/health` | Health check (retorna `{ status: "ok" }`) |

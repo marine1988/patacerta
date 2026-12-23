@@ -3,7 +3,7 @@ import { prisma } from '../../lib/prisma.js'
 import { AppError } from '../../middleware/error-handler.js'
 import { asyncHandler, parseId, parsePagination, paginatedResponse } from '../../lib/helpers.js'
 import { logAudit } from '../../lib/audit.js'
-import { uploadFile, deleteFile } from '../../lib/minio.js'
+import { uploadFile, deleteFile, deleteByRef } from '../../lib/minio.js'
 import { assertFileKind } from '../../lib/file-validation.js'
 import bcrypt from 'bcryptjs'
 import multer from 'multer'
@@ -112,7 +112,7 @@ export const deleteMe = asyncHandler(async (req, res) => {
   }
 
   // RGPD-compliant soft-delete: deactivate + pseudonymize personal data
-  await prisma.$transaction(async (tx) => {
+  const petPhotoRefs = await prisma.$transaction(async (tx) => {
     // 1. Deactivate and pseudonymize the user
     const deletedTag = `deleted_${userId}_${Date.now()}`
     await tx.user.update({
@@ -133,6 +133,16 @@ export const deleteMe = asyncHandler(async (req, res) => {
       where: { userId },
       data: { status: 'SUSPENDED' },
     })
+
+    // 2b. "A minha matilha" — os cães são dados pessoais do utilizador e não
+    // podem sobreviver ao soft-delete (o registo fica pseudonimizado). Guardamos
+    // as referências das fotos para as apagar do storage em best-effort depois
+    // do commit — nunca dentro da transacção (I/O externo não pode abortá-la).
+    const pets = await tx.pet.findMany({
+      where: { userId },
+      select: { photoUrl: true },
+    })
+    await tx.pet.deleteMany({ where: { userId } })
 
     // 3. Revogar todas as sessoes activas. Sem isto, o utilizador
     // "eliminado" pseudonimizado podia continuar a obter access tokens
@@ -156,7 +166,17 @@ export const deleteMe = asyncHandler(async (req, res) => {
         ipAddress: req.ip,
       },
     })
+
+    return pets
+      .map((p) => p.photoUrl)
+      .filter((url): url is string => typeof url === 'string' && url.length > 0)
   })
+
+  for (const ref of petPhotoRefs) {
+    await deleteByRef(ref).catch(() => {
+      // best-effort: objecto órfão no bucket não bloqueia a eliminação
+    })
+  }
 
   res.status(204).send()
 })
@@ -230,6 +250,7 @@ export const exportMe = asyncHandler(async (req, res) => {
     cookieConsentLogs,
     auditLogs,
     sponsoredSlotsPaid,
+    pets,
   ] = await Promise.all([
     prisma.breeder.findUnique({
       where: { userId },
@@ -367,6 +388,25 @@ export const exportMe = asyncHandler(async (req, res) => {
       },
       orderBy: { createdAt: 'asc' },
     }),
+    // "A minha matilha" (RGPD Art. 15/20): cães registados pelo utilizador,
+    // com a raça resolvida para nome legível (o breedId sozinho é opaco).
+    prisma.pet.findMany({
+      where: { userId },
+      select: {
+        id: true,
+        name: true,
+        breedId: true,
+        breed: { select: { id: true, namePt: true } },
+        birthDate: true,
+        sex: true,
+        isNeutered: true,
+        photoUrl: true,
+        isPublic: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+      orderBy: { createdAt: 'asc' },
+    }),
   ])
 
   // Messages recebidas: todas as messages nas threads em que o utilizador
@@ -418,6 +458,7 @@ export const exportMe = asyncHandler(async (req, res) => {
       cookieConsentLogs,
     },
     sponsoredSlotsPaid,
+    pets,
     auditLog: auditLogs,
   }
 

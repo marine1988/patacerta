@@ -10,6 +10,7 @@ import { Tabs, Spinner } from '../../components/ui'
 // Cada um vai para o seu chunk e só é descarregado quando o utilizador
 // clica no respectivo separador.
 const ProfileTabLazy = lazy(() => import('./ProfileTab').then((m) => ({ default: m.ProfileTab })))
+const MatilhaTabLazy = lazy(() => import('./MatilhaTab').then((m) => ({ default: m.MatilhaTab })))
 const BreederTabLazy = lazy(() => import('./BreederTab').then((m) => ({ default: m.BreederTab })))
 const ServicesTabLazy = lazy(() =>
   import('./ServicesTab').then((m) => ({ default: m.ServicesTab })),
@@ -116,6 +117,30 @@ export default function DashboardPage() {
         </svg>
       ),
       content: withFallback(<ProfileTabLazy />),
+    },
+    {
+      id: 'matilha',
+      label: 'A minha matilha',
+      icon: (
+        <svg
+          className="h-4 w-4"
+          fill="none"
+          viewBox="0 0 24 24"
+          strokeWidth="2"
+          stroke="currentColor"
+        >
+          <circle cx="7" cy="8" r="1.6" />
+          <circle cx="12" cy="6" r="1.6" />
+          <circle cx="17" cy="8" r="1.6" />
+          <circle cx="18.5" cy="12.5" r="1.6" />
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M8.5 14.5c1.2-1.4 2.3-2 3.5-2s2.3.6 3.5 2c1.4 1.6 2.5 3.2 2.5 4.6 0 1.4-1.1 2.4-2.6 2.4-1 0-2-.5-3.4-.5s-2.4.5-3.4.5c-1.5 0-2.6-1-2.6-2.4 0-1.4 1.1-3 2.5-4.6z"
+          />
+        </svg>
+      ),
+      content: withFallback(<MatilhaTabLazy />),
     },
     ...(showBreederTab
       ? [

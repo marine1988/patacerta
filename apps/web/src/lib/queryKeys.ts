@@ -140,6 +140,12 @@ export const queryKeys = {
     mine: () => ['feedback', 'mine'] as const,
   },
 
+  // ── "A minha matilha" ────────────────────────────────────────────
+  pets: {
+    all: () => ['pets'] as const,
+    mine: () => ['pets', 'mine'] as const,
+  },
+
   // ── Payments / Sponsored Slots (lado criador) ──────────────────────
   // O lado público (fetch de slots activos para o simulador) vive em
   // `home.featured` / `breeder-matcher`. Aqui ficam só as queries do

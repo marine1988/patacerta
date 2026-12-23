@@ -110,6 +110,7 @@ Cada `describe` (ou `test`, quando o caso é isolado) tem uma tag no título:
 | `consent-cookies.spec.ts`           | `@prod-safe`                                                                         |
 | `error-states.spec.ts`              | `@prod-safe`                                                                         |
 | `dashboard-auth.spec.ts`            | `@prod-safe`                                                                         |
+| `matilha.spec.ts`                   | `@prod-safe` (contrato/tab) + escrita com limpeza (corre em stage; skip sem seeds)   |
 | `admin-panel.spec.ts`               | `@prod-safe`                                                                         |
 | `responsive-mobile.spec.ts`         | `@prod-safe`                                                                         |
 | `auth.spec.ts`                      | `@prod-safe` (login/registo/rotas) + `@destructive` em `cria nova conta com sucesso` |

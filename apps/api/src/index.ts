@@ -24,6 +24,7 @@ import { breedsRouter } from './modules/breeds/breeds.router.js'
 import { sponsoredSlotsRouter } from './modules/sponsored-slots/sponsored-slots.router.js'
 import { consentRouter } from './modules/consent/consent.router.js'
 import { feedbackRouter } from './modules/feedback/feedback.router.js'
+import { petsRouter } from './modules/pets/pets.router.js'
 import { sitemapRouter } from './modules/sitemap/sitemap.router.js'
 import { paymentsRouter } from './modules/payments/payments.router.js'
 import { webhooksRouter } from './modules/webhooks/webhooks.router.js'
@@ -221,6 +222,7 @@ app.use('/api/sponsored-slots', sponsoredSlotsRouter)
 app.use('/api/payments', paymentsRouter)
 app.use('/api/consent', consentRouter)
 app.use('/api/feedback', feedbackRouter)
+app.use('/api/pets', petsRouter)
 app.use('/api/admin', adminRouter)
 
 // SEO: sitemap.xml em raiz (NÃO prefixado /api). O nginx do FE proxia

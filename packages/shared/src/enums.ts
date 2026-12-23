@@ -44,3 +44,10 @@ export enum ServiceReportStatus {
   RESOLVED = 'RESOLVED',
   DISMISSED = 'DISMISSED',
 }
+
+/** Sexo do cão registado em "A minha matilha". UNKNOWN = "Não sei". */
+export enum PetSex {
+  MALE = 'MALE',
+  FEMALE = 'FEMALE',
+  UNKNOWN = 'UNKNOWN',
+}
