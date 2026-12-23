@@ -24,7 +24,7 @@
 
 import { test, expect, type Page } from '../fixtures/test'
 import { loginViaApi, dismissConsentBanner } from '../fixtures/auth'
-import { DEMO_CLIENT_EMAILS, DEMO_PASSWORD } from '../fixtures/demo-data'
+import { DEMO_BREEDER_EMAILS, DEMO_CLIENT_EMAILS, DEMO_PASSWORD } from '../fixtures/demo-data'
 import { seedSkipReason } from '../fixtures/env'
 
 const CLIENT_EMAIL = DEMO_CLIENT_EMAILS[0]!
@@ -119,7 +119,6 @@ test.describe('i18n PT/EN — área pessoal e publicação @prod-safe', () => {
         { label: 'Services', id: 'servicos' },
         { label: 'Messages', id: 'mensagens' },
         { label: 'My reviews', id: 'avaliacoes' },
-        { label: 'Reviews about me', id: 'avaliacoes-recebidas' },
         { label: 'Settings', id: 'definicoes' },
       ] as const
 
@@ -155,11 +154,6 @@ test.describe('i18n PT/EN — área pessoal e publicação @prod-safe', () => {
           await expect(panel).toBeVisible({ timeout: HEAD_TIMEOUT })
           await expect(panel).not.toHaveAttribute('aria-busy', 'true')
         },
-        'avaliacoes-recebidas': async () => {
-          const panel = page.getByRole('tabpanel')
-          await expect(panel).toBeVisible({ timeout: HEAD_TIMEOUT })
-          await expect(panel).not.toHaveAttribute('aria-busy', 'true')
-        },
         definicoes: async () => {
           await expect(page.getByRole('heading', { name: 'Notifications' })).toBeVisible({
             timeout: HEAD_TIMEOUT,
@@ -181,9 +175,48 @@ test.describe('i18n PT/EN — área pessoal e publicação @prod-safe', () => {
         await assertNoPortugueseUI(page)
       }
 
-      // A tab de destaque só existe para criadores verificados.
-      if (await page.getByRole('tab', { name: 'Featured', exact: true }).count()) {
-        await expect(page.getByRole('tab', { name: 'Featured', exact: true })).toBeVisible()
+      // A tab de avaliações recebidas só existe se o utilizador tiver perfil de
+      // criador ou serviços — no cliente demo sem serviços pode não estar.
+      const recebidas = page.getByRole('tab', { name: 'Reviews about me', exact: true })
+      if (await recebidas.count()) {
+        await recebidas.click()
+        await expect(recebidas).toHaveAttribute('aria-selected', 'true')
+        await expect(page).toHaveURL(/\/en\/dashboard\?tab=avaliacoes-recebidas$/, {
+          timeout: HEAD_TIMEOUT,
+        })
+        await assertNoPortugueseUI(page)
+      }
+    })
+
+    test('criador demo: tabs de criador, avaliações recebidas e destaque em EN', async ({
+      page,
+      request,
+    }) => {
+      await loginViaApi(request, page, DEMO_BREEDER_EMAILS[0]!)
+      await page.goto('/en/dashboard')
+      await waitForMain(page)
+
+      await expect(page.getByRole('tab', { name: 'Breeder', exact: true })).toBeVisible({
+        timeout: HEAD_TIMEOUT,
+      })
+      const recebidas = page.getByRole('tab', { name: 'Reviews about me', exact: true })
+      await expect(recebidas).toBeVisible({ timeout: HEAD_TIMEOUT })
+      await recebidas.click()
+      await expect(recebidas).toHaveAttribute('aria-selected', 'true')
+      await expect(page).toHaveURL(/\/en\/dashboard\?tab=avaliacoes-recebidas$/)
+      await assertNoPortugueseUI(page)
+
+      await page.getByRole('tab', { name: 'Breeder', exact: true }).click()
+      await expect(page).toHaveURL(/\/en\/dashboard\?tab=criador$/)
+      await expect(page.locator('main')).toContainText(/Breeder status|Edit profile|DGAV/i)
+      await assertNoPortugueseUI(page)
+
+      const destaque = page.getByRole('tab', { name: 'Featured', exact: true })
+      if (await destaque.count()) {
+        await destaque.click()
+        await expect(destaque).toHaveAttribute('aria-selected', 'true')
+        await expect(page).toHaveURL(/\/en\/dashboard\?tab=destaque$/)
+        await assertNoPortugueseUI(page)
       }
     })
 
