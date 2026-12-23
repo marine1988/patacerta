@@ -157,4 +157,14 @@ describe('nginx.conf.template — headers de seguranca', () => {
       expect(block.body).not.toContain('add_header Strict-Transport-Security')
     }
   })
+
+  it('o proxy do MinIO remove o Authorization do cliente (stage atrás de basic auth)', () => {
+    // Em stage o browser envia `Authorization: Basic` (Traefik); se o nginx o
+    // encaminhar para o MinIO, o MinIO responde 400 InvalidRequest ("use
+    // AWS4-HMAC-SHA256") e todas as fotos carregadas ficam em 400. O bucket
+    // público não precisa de credenciais — o header tem de ser removido.
+    const uploads = locations.find((b) => b.header.includes('/patacerta-uploads/'))
+    expect(uploads, 'location ^~ /patacerta-uploads/ em falta').toBeDefined()
+    expect(uploads!.body).toContain('proxy_set_header Authorization "";')
+  })
 })

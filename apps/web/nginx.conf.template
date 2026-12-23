@@ -171,6 +171,16 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
 
+        # NUNCA encaminhar o `Authorization` do cliente para o MinIO.
+        # Em stage o browser envia `Authorization: Basic ...` (Traefik) e o
+        # nginx, por omissão, passa-o intacto ao upstream: o MinIO rejeita
+        # qualquer esquema que não seja AWS4-HMAC-SHA256 com
+        # `400 InvalidRequest` — todas as fotos carregadas (pets, serviços,
+        # avatares) davam 400 atrás do basic auth, apesar de o bucket ser
+        # público. O bucket público lê sem credenciais, por isso o header é
+        # removido antes do proxy (e as credenciais de edge não vazam).
+        proxy_set_header Authorization "";
+
         # Allow large object responses
         proxy_buffering off;
         proxy_request_buffering off;
