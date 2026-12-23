@@ -13,8 +13,10 @@
 #   AGE_KEY_FILE=~/patacerta-backup-key.txt \
 #     apps/api/scripts/restore-drill.sh [--dump ficheiro.age] [--minio tar.age]
 #
-#   # sem --dump: descarrega o dump mais recente do bucket offsite (precisa mc
-#   # com alias `offsite` já configurado, ver docs/RESTORE.md §4.1)
+#   # sem --dump: descarrega o dump mais recente do bucket offsite (precisa mc;
+#   # com OFFSITE_ENDPOINT/ACCESS_KEY/SECRET_KEY definidos o alias `offsite` é
+#   # passado por ambiente em `MC_HOST_offsite` — nunca em argv; sem essas
+#   # variáveis usa o alias `offsite` já configurado, ver docs/RESTORE.md §4.1)
 #   AGE_KEY_FILE=... OFFSITE_ENDPOINT=... OFFSITE_ACCESS_KEY=... OFFSITE_SECRET_KEY=... \
 #     apps/api/scripts/restore-drill.sh
 #
@@ -83,16 +85,29 @@ hc() {
 
 if [ -z "$DUMP" ]; then
   SRC="${OFFSITE_SRC:-offsite/patacerta-backups-offsite}"
+  MC_HOST_EXPORTED=0
   if [ -n "${OFFSITE_ENDPOINT:-}" ] && [ -n "${OFFSITE_ACCESS_KEY:-}" ] && [ -n "${OFFSITE_SECRET_KEY:-}" ]; then
     command -v mc >/dev/null 2>&1 || fail "mc não instalado (necessário para descarregar do offsite)" 1
-    mc alias set offsite "$OFFSITE_ENDPOINT" "$OFFSITE_ACCESS_KEY" "$OFFSITE_SECRET_KEY" >/dev/null \
-      || fail "mc alias set offsite falhou" 1
+    # Credenciais só em ambiente (MC_HOST_<alias>): em argv ficariam visíveis
+    # em `ps`/`/proc/<pid>/cmdline`; nunca imprimir nem pôr em ficheiros.
+    _offsite_host="${OFFSITE_ENDPOINT#https://}"
+    _offsite_host="${_offsite_host#http://}"
+    _offsite_host="${_offsite_host%/}"
+    case "$OFFSITE_ENDPOINT" in
+      http://*) _offsite_scheme=http ;;
+      *)        _offsite_scheme=https ;;
+    esac
+    MC_HOST_offsite="${_offsite_scheme}://${OFFSITE_ACCESS_KEY}:${OFFSITE_SECRET_KEY}@${_offsite_host}"
+    export MC_HOST_offsite
+    MC_HOST_EXPORTED=1
+    unset _offsite_host _offsite_scheme
   fi
   command -v mc >/dev/null 2>&1 || fail "sem --dump e sem mc: indica --dump <ficheiro.age>" 1
   LATEST="$(mc ls --recursive "$SRC/postgres/" 2>/dev/null | awk '{print $NF}' | grep '\.dump\.age$' | sort | tail -1)"
-  [ -n "$LATEST" ] || fail "nenhum dump encontrado em $SRC/postgres/" 1
+  [ -n "$LATEST" ] || fail "nenhum dump encontrado em $SRC/postgres/ (ou mc não conseguiu listar — verifica OFFSITE_ENDPOINT/OFFSITE_ACCESS_KEY/OFFSITE_SECRET_KEY)" 1
   log "== dump remoto mais recente: $LATEST"
   mc cp "$SRC/$LATEST" "$WORK/drill.dump.age" >/dev/null || fail "mc cp falhou" 1
+  [ "$MC_HOST_EXPORTED" = 0 ] || unset MC_HOST_offsite
   DUMP="$WORK/drill.dump.age"
   DUMP_ID="$LATEST"
 else
