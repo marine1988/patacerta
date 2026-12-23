@@ -17,11 +17,12 @@ import { api } from '../../lib/api'
 import { extractApiError } from '../../lib/errors'
 import { queryKeys } from '../../lib/queryKeys'
 import { useBreeds } from '../../lib/useLookups'
+import { useLocale } from '../../i18n/LocaleContext'
 import {
-  PET_SEX_LABELS,
-  PET_SEX_OPTIONS,
   formatPetAge,
   petBirthDateInputValue,
+  petSexLabel,
+  petSexOptions,
   todayDateInputValue,
   type MyPetsResponse,
   type PetItem,
@@ -50,6 +51,7 @@ interface ActionMessage {
 }
 
 export function MatilhaTab() {
+  const { t, locale } = useLocale()
   const queryClient = useQueryClient()
   const [confirm, confirmDialog] = useConfirm()
   const [formOpen, setFormOpen] = useState(false)
@@ -73,13 +75,13 @@ export function MatilhaTab() {
   const deleteMutation = useMutation({
     mutationFn: (petId: number) => api.delete(`/pets/${petId}`),
     onSuccess: () => {
-      setMessage({ type: 'success', text: 'Cão removido da sua matilha.' })
+      setMessage({ type: 'success', text: t('dash.matilha.removed') })
       queryClient.invalidateQueries({ queryKey: queryKeys.pets.all() })
     },
     onError: (err) => {
       setMessage({
         type: 'error',
-        text: extractApiError(err, 'Não foi possível remover o cão. Tente novamente.'),
+        text: extractApiError(err, t('dash.matilha.removeError')),
       })
     },
   })
@@ -96,9 +98,9 @@ export function MatilhaTab() {
 
   async function handleRemove(pet: PetItem) {
     const ok = await confirm({
-      title: 'Remover cão',
-      message: `Remover ${pet.name} da sua matilha? Esta acção não pode ser desfeita.`,
-      confirmLabel: 'Remover',
+      title: t('dash.matilha.removeTitle'),
+      message: t('dash.matilha.removeMsg', { name: pet.name }),
+      confirmLabel: t('common.remove'),
       variant: 'danger',
     })
     if (!ok) return
@@ -111,7 +113,7 @@ export function MatilhaTab() {
       <div
         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
         aria-busy="true"
-        aria-label="A carregar a minha matilha"
+        aria-label={t('dash.matilha.loading')}
       >
         {Array.from({ length: 3 }).map((_, i) => (
           <div key={i} className="rounded-lg border border-line/60 bg-surface p-4">
@@ -126,11 +128,11 @@ export function MatilhaTab() {
   if (isError) {
     return (
       <EmptyState
-        title="Não foi possível carregar a sua matilha"
-        description="Tente novamente dentro de alguns instantes."
+        title={t('dash.matilha.loadErrorTitle')}
+        description={t('dash.matilha.loadErrorDesc')}
         action={
           <Button variant="secondary" onClick={() => refetch()}>
-            Tentar novamente
+            {t('common.retry')}
           </Button>
         }
       />
@@ -141,22 +143,21 @@ export function MatilhaTab() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="font-serif text-xl text-ink">A minha matilha</h2>
+          <h2 className="font-serif text-xl text-ink">{t('dash.matilha.title')}</h2>
           <p className="mt-1 max-w-xl text-sm text-muted">
-            Registe os seus cães com a raça, data de nascimento e uma fotografia. Pode adicionar até{' '}
-            {limit} cães.
+            {t('dash.matilha.subtitle', { limit })}
           </p>
           <p className="mt-2 text-xs text-subtle" data-testid="pets-counter">
-            {pets.length} de {limit}
+            {t('dash.matilha.counter', { count: pets.length, limit })}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
           <Button type="button" onClick={openCreate} disabled={atLimit}>
-            Adicionar cão
+            {t('dash.matilha.addDog')}
           </Button>
           {atLimit && (
             <p className="text-xs text-muted" role="status" data-testid="pets-limit-message">
-              Atingiu o limite de 5 cães.
+              {t('dash.matilha.limitMessage', { limit })}
             </p>
           )}
         </div>
@@ -177,18 +178,21 @@ export function MatilhaTab() {
 
       {pets.length === 0 ? (
         <EmptyState
-          title="A sua matilha ainda está vazia"
-          description="Adicione o primeiro cão para começar a sua matilha — pode registar até 5 cães."
+          title={t('dash.matilha.emptyTitle')}
+          description={t('dash.matilha.emptyDesc')}
           action={
             <Button type="button" onClick={openCreate}>
-              Adicionar cão
+              {t('dash.matilha.addDog')}
             </Button>
           }
         />
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Os meus cães">
+        <ul
+          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          aria-label={t('dash.matilha.dogsAria')}
+        >
           {pets.map((pet) => {
-            const age = formatPetAge(pet.birthDate)
+            const age = formatPetAge(pet.birthDate, new Date(), locale)
             return (
               <li key={pet.id} data-testid="pet-card">
                 <Card
@@ -199,9 +203,9 @@ export function MatilhaTab() {
                   <div className="aspect-[4/3] w-full overflow-hidden bg-surface-alt">
                     <ImageFallback
                       src={pet.photoUrl}
-                      alt={`Fotografia de ${pet.name}`}
+                      alt={t('dash.matilha.photoOf', { name: pet.name })}
                       variant="generic"
-                      label="Sem fotografia"
+                      label={t('imageFallback.noPhoto')}
                       className="h-full w-full"
                     />
                   </div>
@@ -212,25 +216,29 @@ export function MatilhaTab() {
                         <p className="truncate text-sm text-muted">{pet.breed.namePt}</p>
                       </div>
                       <Badge variant={pet.isPublic ? 'green' : 'gray'}>
-                        {pet.isPublic ? 'Público' : 'Privado'}
+                        {pet.isPublic ? t('dash.matilha.public') : t('dash.matilha.private')}
                       </Badge>
                     </div>
 
                     <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
                       {age && (
                         <div className="flex gap-1">
-                          <dt className="sr-only">Idade</dt>
+                          <dt className="sr-only">{t('dash.matilha.age')}</dt>
                           <dd>{age}</dd>
                         </div>
                       )}
                       <div className="flex gap-1">
-                        <dt className="sr-only">Sexo</dt>
-                        <dd>{PET_SEX_LABELS[pet.sex]}</dd>
+                        <dt className="sr-only">{t('dash.matilha.sex')}</dt>
+                        <dd>{petSexLabel(pet.sex, locale)}</dd>
                       </div>
                       {pet.isNeutered !== null && (
                         <div className="flex gap-1">
-                          <dt className="sr-only">Castrado</dt>
-                          <dd>{pet.isNeutered ? 'Castrado' : 'Não castrado'}</dd>
+                          <dt className="sr-only">{t('dash.matilha.neutered')}</dt>
+                          <dd>
+                            {pet.isNeutered
+                              ? t('dash.matilha.neutered')
+                              : t('dash.matilha.notNeutered')}
+                          </dd>
                         </div>
                       )}
                     </dl>
@@ -241,9 +249,9 @@ export function MatilhaTab() {
                         variant="secondary"
                         size="sm"
                         onClick={() => openEdit(pet)}
-                        aria-label={`Editar ${pet.name}`}
+                        aria-label={t('dash.matilha.editPet', { name: pet.name })}
                       >
-                        Editar
+                        {t('common.edit')}
                       </Button>
                       <Button
                         type="button"
@@ -251,9 +259,9 @@ export function MatilhaTab() {
                         size="sm"
                         onClick={() => handleRemove(pet)}
                         loading={deleteMutation.isPending}
-                        aria-label={`Remover ${pet.name}`}
+                        aria-label={t('dash.matilha.removePet', { name: pet.name })}
                       >
-                        Remover
+                        {t('common.remove')}
                       </Button>
                     </div>
                   </div>
@@ -290,6 +298,7 @@ interface PetFormModalProps {
 }
 
 function PetFormModal({ open, pet, onClose, onSaved }: PetFormModalProps) {
+  const { t, locale } = useLocale()
   const queryClient = useQueryClient()
   const { data: breeds = [], isLoading: breedsLoading } = useBreeds()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
@@ -370,11 +379,11 @@ function PetFormModal({ open, pet, onClose, onSaved }: PetFormModalProps) {
     if (!picked) return
     setError(null)
     if (picked.size > MAX_PHOTO_BYTES) {
-      setError('A fotografia não pode exceder 2 MB.')
+      setError(t('dash.matilha.photoTooLarge'))
       return
     }
     if (!ALLOWED_PHOTO_TYPES.includes(picked.type)) {
-      setError('Formato inválido. Use JPG, PNG ou WebP.')
+      setError(t('dash.matilha.photoBadType'))
       return
     }
     setFile(picked)
@@ -412,10 +421,7 @@ function PetFormModal({ open, pet, onClose, onSaved }: PetFormModalProps) {
       } catch (err) {
         return {
           pet: saved,
-          photoError: extractApiError(
-            err,
-            'O cão foi guardado, mas não foi possível actualizar a fotografia.',
-          ),
+          photoError: extractApiError(err, t('dash.matilha.savePhotoError')),
         }
       }
     },
@@ -426,11 +432,11 @@ function PetFormModal({ open, pet, onClose, onSaved }: PetFormModalProps) {
         setSavedWithoutPhoto(true)
         return
       }
-      onSaved(pet ? 'Cão actualizado.' : 'Cão adicionado à sua matilha.')
+      onSaved(pet ? t('dash.matilha.updated') : t('dash.matilha.added'))
       onClose()
     },
     onError: (err) => {
-      setError(extractApiError(err, 'Não foi possível guardar o cão. Tente novamente.'))
+      setError(extractApiError(err, t('dash.matilha.saveError')))
     },
   })
 
@@ -440,8 +446,8 @@ function PetFormModal({ open, pet, onClose, onSaved }: PetFormModalProps) {
     setError(null)
 
     const errors: { name?: string; breedId?: string } = {}
-    if (!name.trim()) errors.name = 'Indique o nome do cão.'
-    if (!breedId) errors.breedId = 'Seleccione a raça.'
+    if (!name.trim()) errors.name = t('dash.matilha.nameRequired')
+    if (!breedId) errors.breedId = t('dash.matilha.breedRequired')
     setFieldErrors(errors)
     if (Object.keys(errors).length > 0) return
 
@@ -455,27 +461,29 @@ function PetFormModal({ open, pet, onClose, onSaved }: PetFormModalProps) {
     <Modal
       isOpen={open}
       onClose={isSaving ? () => {} : onClose}
-      title={pet ? 'Editar cão' : 'Adicionar cão'}
+      title={pet ? t('dash.matilha.formEditTitle') : t('dash.matilha.formAddTitle')}
       size="md"
     >
       <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         <Input
-          label="Nome *"
+          label={t('dash.matilha.nameLabel')}
           name="pet-name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={60}
-          placeholder="Ex.: Bolinha"
+          placeholder={t('dash.matilha.namePlaceholder')}
           error={fieldErrors.name}
           disabled={savedWithoutPhoto}
           autoComplete="off"
         />
 
         <Select
-          label="Raça *"
+          label={t('dash.matilha.breedLabel')}
           name="pet-breed"
           options={breedOptions}
-          placeholder={breedsLoading ? 'A carregar raças…' : 'Seleccione a raça'}
+          placeholder={
+            breedsLoading ? t('dash.matilha.breedsLoading') : t('dash.matilha.breedPlaceholder')
+          }
           value={breedId}
           onChange={(e) => setBreedId(e.target.value)}
           error={fieldErrors.breedId}
@@ -484,19 +492,19 @@ function PetFormModal({ open, pet, onClose, onSaved }: PetFormModalProps) {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
-            label="Data de nascimento"
+            label={t('dash.matilha.birthDateLabel')}
             name="pet-birth-date"
             type="date"
             max={today}
             value={birthDate}
             onChange={(e) => setBirthDate(e.target.value)}
-            hint="Opcional"
+            hint={t('dash.matilha.optional')}
             disabled={savedWithoutPhoto}
           />
           <Select
-            label="Sexo"
+            label={t('dash.matilha.sex')}
             name="pet-sex"
-            options={PET_SEX_OPTIONS}
+            options={petSexOptions(locale)}
             value={sex}
             onChange={(e) => setSex(e.target.value as PetSexValue)}
             disabled={savedWithoutPhoto}
@@ -512,11 +520,9 @@ function PetFormModal({ open, pet, onClose, onSaved }: PetFormModalProps) {
               disabled={savedWithoutPhoto}
               className="h-4 w-4 rounded border-gray-300 text-caramel-600 focus:ring-caramel-500"
             />
-            Castrado
+            {t('dash.matilha.neutered')}
           </label>
-          <p className="-mt-2 text-xs text-subtle">
-            Opcional — deixe desmarcado se não souber ou não quiser indicar.
-          </p>
+          <p className="-mt-2 text-xs text-subtle">{t('dash.matilha.neuteredHint')}</p>
 
           <label className="flex cursor-pointer items-start gap-2 text-sm text-ink">
             <input
@@ -527,25 +533,28 @@ function PetFormModal({ open, pet, onClose, onSaved }: PetFormModalProps) {
               className="mt-0.5 h-4 w-4 rounded border-gray-300 text-caramel-600 focus:ring-caramel-500"
             />
             <span>
-              Mostrar publicamente
+              {t('dash.matilha.showPublic')}
               <span className="mt-1 block text-xs text-subtle">
-                Por omissão o cão fica público. Pode desmarcar para o manter privado — só você o vê
-                nesta página.
+                {t('dash.matilha.showPublicHint')}
               </span>
             </span>
           </label>
         </div>
 
         <div className="space-y-2">
-          <p className="label">Fotografia</p>
+          <p className="label">{t('dash.matilha.photoTitle')}</p>
           <div className="flex items-center gap-4">
             <div className="h-24 w-24 shrink-0 overflow-hidden rounded-md border border-line bg-surface-alt">
               <ImageFallback
                 src={currentPhotoSrc}
-                alt={pet ? `Fotografia de ${pet.name}` : 'Pré-visualização da fotografia'}
+                alt={
+                  pet
+                    ? t('dash.matilha.photoOf', { name: pet.name })
+                    : t('dash.matilha.photoPreviewAlt')
+                }
                 variant="generic"
                 size="compact"
-                label={currentPhotoSrc ? undefined : 'Sem fotografia'}
+                label={currentPhotoSrc ? undefined : t('imageFallback.noPhoto')}
                 className="h-full w-full"
               />
             </div>
@@ -556,7 +565,7 @@ function PetFormModal({ open, pet, onClose, onSaved }: PetFormModalProps) {
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 className="sr-only"
-                aria-label="Fotografia do cão"
+                aria-label={t('dash.matilha.photoAria')}
                 onChange={handleFilePick}
                 disabled={savedWithoutPhoto}
               />
@@ -567,7 +576,7 @@ function PetFormModal({ open, pet, onClose, onSaved }: PetFormModalProps) {
                 onClick={() => fileInputRef.current?.click()}
                 disabled={savedWithoutPhoto}
               >
-                {currentPhotoSrc ? 'Alterar fotografia' : 'Escolher fotografia'}
+                {currentPhotoSrc ? t('dash.matilha.changePhoto') : t('dash.matilha.choosePhoto')}
               </Button>
               {currentPhotoSrc && (
                 <Button
@@ -580,10 +589,10 @@ function PetFormModal({ open, pet, onClose, onSaved }: PetFormModalProps) {
                   }}
                   disabled={savedWithoutPhoto}
                 >
-                  Sem fotografia
+                  {t('imageFallback.noPhoto')}
                 </Button>
               )}
-              <p className="text-xs text-subtle">JPG, PNG ou WebP, até 2 MB. Opcional.</p>
+              <p className="text-xs text-subtle">{t('dash.matilha.photoFormats')}</p>
             </div>
           </div>
         </div>
@@ -600,15 +609,15 @@ function PetFormModal({ open, pet, onClose, onSaved }: PetFormModalProps) {
         <div className="flex justify-end gap-3">
           {savedWithoutPhoto ? (
             <Button type="button" variant="secondary" onClick={onClose}>
-              Fechar
+              {t('common.close')}
             </Button>
           ) : (
             <>
               <Button type="button" variant="secondary" onClick={onClose} disabled={isSaving}>
-                Cancelar
+                {t('common.cancel')}
               </Button>
               <Button type="submit" loading={isSaving}>
-                {pet ? 'Guardar alterações' : 'Adicionar cão'}
+                {pet ? t('dash.matilha.saveChanges') : t('dash.matilha.addDog')}
               </Button>
             </>
           )}

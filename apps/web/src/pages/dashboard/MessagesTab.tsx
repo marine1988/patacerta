@@ -5,7 +5,9 @@ import { api } from '../../lib/api'
 import { extractApiError } from '../../lib/errors'
 import type { PaginatedMeta } from '../../lib/pagination'
 import { useAuth } from '../../hooks/useAuth'
-import { formatDateTime, formatSmart } from '../../lib/dates'
+import { formatSmartForLocale } from '../../lib/dates'
+import { useLocale } from '../../i18n/LocaleContext'
+import { formatDateTimeForLocale } from '../../lib/dates'
 import {
   Card,
   Avatar,
@@ -93,6 +95,7 @@ interface ThreadDetail {
 }
 
 export function MessagesTab() {
+  const { t, locale } = useLocale()
   const { user } = useAuth()
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -393,7 +396,7 @@ export function MessagesTab() {
       if (context?.previous && selectedThreadId) {
         queryClient.setQueryData(['thread', selectedThreadId], context.previous)
       }
-      setSendError(extractApiError(err, 'Erro ao enviar mensagem.'))
+      setSendError(extractApiError(err, t('dash.messages.sendError')))
     },
   })
 
@@ -413,7 +416,7 @@ export function MessagesTab() {
       queryClient.invalidateQueries({ queryKey: ['messages', 'unread-count'] })
     },
     onError: (err) => {
-      setNewThreadError(extractApiError(err, 'Erro ao criar conversa.'))
+      setNewThreadError(extractApiError(err, t('dash.messages.createError')))
     },
   })
 
@@ -433,7 +436,7 @@ export function MessagesTab() {
       setActionError(
         extractApiError(
           err,
-          variables.archive ? 'Erro ao arquivar conversa.' : 'Erro ao desarquivar conversa.',
+          variables.archive ? t('dash.messages.archiveError') : t('dash.messages.unarchiveError'),
         ),
       )
     },
@@ -450,7 +453,7 @@ export function MessagesTab() {
       queryClient.invalidateQueries({ queryKey: ['threads'] })
     },
     onError: (err) => {
-      setEditError(extractApiError(err, 'Erro ao editar mensagem.'))
+      setEditError(extractApiError(err, t('dash.messages.editError')))
     },
   })
 
@@ -463,7 +466,7 @@ export function MessagesTab() {
       queryClient.invalidateQueries({ queryKey: ['messages', 'unread-count'] })
     },
     onError: (err) => {
-      setActionError(extractApiError(err, 'Erro ao eliminar mensagem.'))
+      setActionError(extractApiError(err, t('dash.messages.deleteError')))
     },
   })
 
@@ -475,7 +478,7 @@ export function MessagesTab() {
       setReportError(null)
     },
     onError: (err) => {
-      setReportError(extractApiError(err, 'Erro ao denunciar mensagem.'))
+      setReportError(extractApiError(err, t('dash.messages.reportError')))
     },
   })
 
@@ -522,7 +525,7 @@ export function MessagesTab() {
 
   if (threadsLoading) {
     return (
-      <div className="space-y-3 py-4" aria-busy="true" aria-label="A carregar conversas">
+      <div className="space-y-3 py-4" aria-busy="true" aria-label={t('dash.messages.loading')}>
         {Array.from({ length: 6 }).map((_, i) => (
           <div
             key={i}
@@ -549,9 +552,9 @@ export function MessagesTab() {
       return (
         <div className="space-y-4">
           <Button variant="ghost" onClick={() => setSelectedThreadId(null)}>
-            &larr; Voltar
+            {t('dash.messages.back')}
           </Button>
-          <EmptyState title="Conversa não encontrada" titleAs="h2" />
+          <EmptyState title={t('dash.messages.notFound')} titleAs="h2" />
         </div>
       )
     }
@@ -560,7 +563,7 @@ export function MessagesTab() {
       ? threadDetail.breeder.businessName
       : threadDetail.service
         ? threadDetail.service.title
-        : 'Conversa'
+        : t('dash.messages.threadFallback')
     const otherParty =
       user && threadDetail.owner.id === user.id
         ? {
@@ -588,7 +591,7 @@ export function MessagesTab() {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <Button variant="ghost" onClick={() => setSelectedThreadId(null)}>
-            &larr; Voltar às conversas
+            {t('dash.messages.backToThreads')}
           </Button>
           <Button
             variant="secondary"
@@ -597,10 +600,9 @@ export function MessagesTab() {
             onClick={async () => {
               if (!isArchivedForMe) {
                 const ok = await confirm({
-                  title: 'Arquivar conversa',
-                  message:
-                    'Arquivar esta conversa? Deixa de aparecer na lista activa mas pode reabri-la a partir do filtro "Arquivadas".',
-                  confirmLabel: 'Arquivar',
+                  title: t('dash.messages.archiveTitle'),
+                  message: t('dash.messages.archiveMsg'),
+                  confirmLabel: t('dash.messages.archive'),
                 })
                 if (!ok) return
               }
@@ -610,7 +612,7 @@ export function MessagesTab() {
               })
             }}
           >
-            {isArchivedForMe ? 'Desarquivar' : 'Arquivar'}
+            {isArchivedForMe ? t('dash.messages.unarchive') : t('dash.messages.archive')}
           </Button>
         </div>
 
@@ -619,7 +621,9 @@ export function MessagesTab() {
             <Avatar name={otherParty.avatarName} size="md" />
             <div className="min-w-0 flex-1">
               <h2 className="truncate text-lg font-semibold text-ink">{threadDetail.subject}</h2>
-              <p className="text-sm text-muted">Com: {otherParty.name}</p>
+              <p className="text-sm text-muted">
+                {t('dash.messages.with', { name: otherParty.name })}
+              </p>
             </div>
           </div>
 
@@ -642,7 +646,7 @@ export function MessagesTab() {
                   onClick={() => fetchNextPage()}
                   loading={isFetchingNextPage}
                 >
-                  Carregar mensagens anteriores
+                  {t('dash.messages.loadOlder')}
                 </Button>
               </div>
             )}
@@ -668,8 +672,10 @@ export function MessagesTab() {
                 return (
                   <div key={msg.id} className={`flex ${isOwn ? 'justify-end' : 'justify-start'}`}>
                     <div className="max-w-[75%] rounded-lg border border-gray-200 bg-gray-50 px-4 py-2 italic text-gray-400">
-                      <p className="text-sm">(mensagem eliminada pelo autor)</p>
-                      <p className="mt-1 text-xs text-gray-400">{formatDateTime(msg.createdAt)}</p>
+                      <p className="text-sm">{t('dash.messages.deletedByAuthor')}</p>
+                      <p className="mt-1 text-xs text-gray-400">
+                        {formatDateTimeForLocale(msg.createdAt, locale)}
+                      </p>
                     </div>
                   </div>
                 )
@@ -706,10 +712,9 @@ export function MessagesTab() {
                           onDelete={() => {
                             void (async () => {
                               const ok = await confirm({
-                                title: 'Eliminar mensagem',
-                                message:
-                                  'Eliminar esta mensagem? Esta acção não pode ser desfeita.',
-                                confirmLabel: 'Eliminar',
+                                title: t('dash.messages.deleteTitle'),
+                                message: t('dash.messages.deleteMsg'),
+                                confirmLabel: t('common.delete'),
                                 variant: 'danger',
                               })
                               if (ok) {
@@ -746,7 +751,7 @@ export function MessagesTab() {
                               setEditError(null)
                             }}
                           >
-                            Cancelar
+                            {t('common.cancel')}
                           </Button>
                           <Button
                             size="sm"
@@ -755,7 +760,7 @@ export function MessagesTab() {
                             onClick={() => {
                               const trimmed = editText.trim()
                               if (!trimmed) {
-                                setEditError('A mensagem não pode estar vazia.')
+                                setEditError(t('dash.messages.emptyError'))
                                 return
                               }
                               editMessageMutation.mutate({
@@ -764,7 +769,7 @@ export function MessagesTab() {
                               })
                             }}
                           >
-                            Guardar
+                            {t('common.save')}
                           </Button>
                         </div>
                       </div>
@@ -782,11 +787,11 @@ export function MessagesTab() {
 
                     <p
                       className={`mt-1 text-xs ${isOwn ? 'text-caramel-200' : 'text-gray-400'}`}
-                      title={formatDateTime(msg.createdAt)}
+                      title={formatDateTimeForLocale(msg.createdAt, locale)}
                     >
-                      {formatDateTime(msg.createdAt)}
-                      {isEdited && ' · editada'}
-                      {isOwn && msg.readAt && ' · lida'}
+                      {formatDateTimeForLocale(msg.createdAt, locale)}
+                      {isEdited && t('dash.messages.editedSuffix')}
+                      {isOwn && msg.readAt && t('dash.messages.readSuffix')}
                     </p>
                   </div>
                 </div>
@@ -795,16 +800,20 @@ export function MessagesTab() {
             <div ref={messagesEndRef} />
           </div>
 
-          <form onSubmit={handleReply} className="mt-6 space-y-2" aria-label="Enviar resposta">
+          <form
+            onSubmit={handleReply}
+            className="mt-6 space-y-2"
+            aria-label={t('dash.messages.replyFormAria')}
+          >
             <label htmlFor="reply-body" className="sr-only">
-              Resposta
+              {t('dash.messages.replyLabel')}
             </label>
             <div className="flex gap-3">
               <textarea
                 id="reply-body"
-                aria-label="Texto da resposta"
+                aria-label={t('dash.messages.replyTextAria')}
                 className="input min-h-[60px] flex-1"
-                placeholder="Escreva a sua resposta... (Enter para enviar, Shift+Enter para mudar de linha)"
+                placeholder={t('dash.messages.replyPlaceholder')}
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
                 onKeyDown={(e) => {
@@ -822,7 +831,7 @@ export function MessagesTab() {
                 required
               />
               <Button type="submit" loading={replyMutation.isPending}>
-                Enviar
+                {t('dash.messages.send')}
               </Button>
             </div>
             <div className="flex items-center justify-between">
@@ -858,23 +867,23 @@ export function MessagesTab() {
         }}
         className="mb-4 flex gap-2"
         role="search"
-        aria-label="Pesquisa de conversas"
+        aria-label={t('dash.messages.searchAria')}
       >
         <label htmlFor="threads-search" className="sr-only">
-          Pesquisar nas suas conversas
+          {t('dash.messages.searchLabel')}
         </label>
         <input
           id="threads-search"
           type="search"
-          aria-label="Pesquisar nas suas conversas"
+          aria-label={t('dash.messages.searchLabel')}
           className="input flex-1"
-          placeholder="Pesquisar nas suas conversas..."
+          placeholder={t('dash.messages.searchPlaceholder')}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           minLength={2}
         />
         <Button type="submit" variant="secondary" disabled={searchQuery.trim().length < 2}>
-          Pesquisar
+          {t('common.search')}
         </Button>
         {hasSearch && (
           <Button
@@ -885,7 +894,7 @@ export function MessagesTab() {
               setSearchSubmitted('')
             }}
           >
-            Limpar
+            {t('common.clear')}
           </Button>
         )}
       </form>
@@ -895,7 +904,7 @@ export function MessagesTab() {
         <div
           className="mb-4 flex gap-1 border-b border-gray-200"
           role="tablist"
-          aria-label="Filtrar conversas por estado"
+          aria-label={t('dash.messages.filterAria')}
         >
           <button
             type="button"
@@ -908,7 +917,7 @@ export function MessagesTab() {
             }`}
             onClick={() => setShowArchived(false)}
           >
-            Activas
+            {t('dash.messages.active')}
           </button>
           <button
             type="button"
@@ -921,7 +930,7 @@ export function MessagesTab() {
             }`}
             onClick={() => setShowArchived(true)}
           >
-            Arquivadas
+            {t('dash.messages.archived')}
           </button>
         </div>
       )}
@@ -933,15 +942,15 @@ export function MessagesTab() {
           </div>
         ) : !searchResults || searchResults.data.length === 0 ? (
           <EmptyState
-            title="Sem resultados"
-            description={`Nenhuma mensagem corresponde a "${searchSubmitted}".`}
+            title={t('dash.messages.noResultsTitle')}
+            description={t('dash.messages.noResultsDesc', { query: searchSubmitted })}
             titleAs="h2"
           />
         ) : (
           <div className="space-y-3">
-            <h2 className="sr-only">Resultados de pesquisa</h2>
+            <h2 className="sr-only">{t('dash.messages.resultsAria')}</h2>
             <p className="text-sm text-muted">
-              {searchResults.meta.total} resultado(s) para{' '}
+              {t('dash.messages.resultsFor', { count: searchResults.meta.total })}{' '}
               <strong>&ldquo;{searchSubmitted}&rdquo;</strong>
             </p>
             {searchResults.data.map((hit) => {
@@ -949,7 +958,7 @@ export function MessagesTab() {
               const otherName = isOwner
                 ? hit.thread.breeder
                   ? hit.thread.breeder.businessName
-                  : (hit.thread.service?.title ?? 'Conversa')
+                  : (hit.thread.service?.title ?? t('dash.messages.threadFallback'))
                 : `${hit.thread.owner.firstName} ${hit.thread.owner.lastName}`
               return (
                 <Card
@@ -968,7 +977,9 @@ export function MessagesTab() {
                       </h3>
                       <p className="text-xs text-muted">{otherName}</p>
                       <p className="mt-1 line-clamp-2 text-sm text-muted">{hit.body}</p>
-                      <p className="mt-1 text-xs text-subtle">{formatDateTime(hit.createdAt)}</p>
+                      <p className="mt-1 text-xs text-subtle">
+                        {formatDateTimeForLocale(hit.createdAt, locale)}
+                      </p>
                     </div>
                   </div>
                 </Card>
@@ -978,26 +989,30 @@ export function MessagesTab() {
         )
       ) : threads.length === 0 ? (
         <EmptyState
-          title={showArchived ? 'Sem conversas arquivadas' : 'Ainda não tem conversas'}
+          title={
+            showArchived ? t('dash.messages.emptyArchivedTitle') : t('dash.messages.emptyTitle')
+          }
           description={
-            showArchived
-              ? 'As conversas que arquivar ficam guardadas aqui.'
-              : 'Quando contactar um criador ou um prestador de serviços, a conversa aparece aqui.'
+            showArchived ? t('dash.messages.emptyArchivedDesc') : t('dash.messages.emptyDesc')
           }
           titleAs="h2"
         />
       ) : (
         <div className="space-y-3">
-          <h2 className="sr-only">{showArchived ? 'Conversas arquivadas' : 'Conversas activas'}</h2>
+          <h2 className="sr-only">
+            {showArchived ? t('dash.messages.archivedHeading') : t('dash.messages.activeHeading')}
+          </h2>
           {threads.map((thread) => {
             const isOwner = user?.id === thread.owner.id
             const otherName = isOwner
               ? thread.breeder
                 ? thread.breeder.businessName
-                : (thread.service?.title ?? 'Conversa')
+                : (thread.service?.title ?? t('dash.messages.threadFallback'))
               : `${thread.owner.firstName} ${thread.owner.lastName}`
             const lastMessage = thread.messages[0]
-            const lastBody = lastMessage?.deletedAt ? '(mensagem eliminada)' : lastMessage?.body
+            const lastBody = lastMessage?.deletedAt
+              ? t('dash.messages.deletedMessage')
+              : lastMessage?.body
             return (
               <Card
                 key={thread.id}
@@ -1024,7 +1039,7 @@ export function MessagesTab() {
                     )}
                   </div>
                   <span className="ml-4 shrink-0 text-xs text-subtle">
-                    {formatSmart(thread.updatedAt)}
+                    {formatSmartForLocale(thread.updatedAt, locale)}
                   </span>
                 </div>
               </Card>
@@ -1042,7 +1057,11 @@ export function MessagesTab() {
         }}
         onSubmit={(values) => createThreadMutation.mutate(values)}
         breederName={targetBreeder?.businessName}
-        defaultSubject={targetBreeder ? `Contacto sobre ${targetBreeder.businessName}` : undefined}
+        defaultSubject={
+          targetBreeder
+            ? t('dash.messages.defaultSubject', { name: targetBreeder.businessName })
+            : undefined
+        }
         isSubmitting={createThreadMutation.isPending}
         errorMessage={newThreadError}
       />
@@ -1050,4 +1069,3 @@ export function MessagesTab() {
     </>
   )
 }
-// ──────────────────────────── SettingsTab ────────────────────────────

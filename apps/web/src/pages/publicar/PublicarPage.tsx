@@ -1,4 +1,5 @@
 import { Link } from '../../i18n/LocalizedLink'
+import { useLocale } from '../../i18n/LocaleContext'
 import type { ReactNode } from 'react'
 import { Card } from '../../components/ui/Card'
 import { usePageMeta } from '../../hooks/usePageMeta'
@@ -17,10 +18,12 @@ import { usePageMeta } from '../../hooks/usePageMeta'
  * permissoes derivam do que ele tem (perfil/servicos), nao do role.
  */
 export function PublicarPage() {
+  const { t } = useLocale()
+
   // Pagina de fluxo autenticado (gated por <ProtectedRoute> em App.tsx) —
   // bloqueada em robots.txt; noIndex no HTML como defesa em profundidade.
   usePageMeta({
-    title: 'Publicar anúncio',
+    title: t('publish.metaTitle'),
     canonicalPath: '/publicar',
     noIndex: true,
   })
@@ -28,16 +31,14 @@ export function PublicarPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">
       <div className="mb-8 text-center">
-        <h1 className="text-2xl font-bold text-gray-900">Publicar um anúncio</h1>
-        <p className="mt-2 text-sm text-gray-600">
-          Escolha o tipo de anúncio que pretende criar. Pode ter ambos na mesma conta.
-        </p>
+        <h1 className="text-2xl font-bold text-gray-900">{t('publish.title')}</h1>
+        <p className="mt-2 text-sm text-gray-600">{t('publish.subtitle')}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <PublishOptionCard
           to="/publicar/criador"
-          ariaLabel="Criar perfil de criador"
+          ariaLabel={t('publish.breederAria')}
           iconBgClass="bg-caramel-100 text-caramel-700"
           icon={
             <svg
@@ -56,15 +57,15 @@ export function PublicarPage() {
               />
             </svg>
           }
-          title="Anúncio de criador"
-          description="Tem um canil e cria cães. Vai precisar de NIF e número DGAV."
-          cta="Criar perfil de criador"
+          title={t('publish.breederTitle')}
+          description={t('publish.breederDesc')}
+          cta={t('publish.breederCta')}
           ctaClass="text-caramel-700"
         />
 
         <PublishOptionCard
           to="/publicar/servico"
-          ariaLabel="Criar anúncio de serviço"
+          ariaLabel={t('publish.serviceAria')}
           iconBgClass="bg-blue-100 text-blue-700"
           icon={
             <svg
@@ -88,9 +89,9 @@ export function PublicarPage() {
               />
             </svg>
           }
-          title="Anúncio de serviço"
-          description="Presta serviços a animais (banhos, treino, passeios, hospedagem…). Indique categoria, preço e zona de cobertura."
-          cta="Criar anúncio de serviço"
+          title={t('publish.serviceTitle')}
+          description={t('publish.serviceDesc')}
+          cta={t('publish.serviceCta')}
           ctaClass="text-blue-700"
         />
       </div>

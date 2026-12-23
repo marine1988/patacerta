@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { extractApiError } from '../../lib/errors'
+import { useLocale } from '../../i18n/LocaleContext'
 import {
   Button,
   EmptyState,
@@ -31,6 +32,7 @@ type UnifiedReview = (BreederReview & { kind: 'breeder' }) | (ServiceReview & { 
  * descendente. Permite eliminar (chama o endpoint correto consoante o tipo).
  */
 export function MyReviewsTab() {
+  const { t } = useLocale()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
   const [deleteError, setDeleteError] = useState<string | null>(null)
@@ -56,7 +58,7 @@ export function MyReviewsTab() {
       queryClient.invalidateQueries({ queryKey: ['my-reviews'] })
     },
     onError: (err) => {
-      setDeleteError(extractApiError(err, 'Erro ao eliminar avaliação.'))
+      setDeleteError(extractApiError(err, t('dash.myReviews.deleteError')))
     },
   })
   const deleteServiceReview = useMutation({
@@ -66,13 +68,13 @@ export function MyReviewsTab() {
       queryClient.invalidateQueries({ queryKey: ['my-reviews'] })
     },
     onError: (err) => {
-      setDeleteError(extractApiError(err, 'Erro ao eliminar avaliação.'))
+      setDeleteError(extractApiError(err, t('dash.myReviews.deleteError')))
     },
   })
 
   if (breederQuery.isLoading || serviceQuery.isLoading) {
     return (
-      <div className="space-y-4 py-4" aria-busy="true" aria-label="A carregar avaliações">
+      <div className="space-y-4 py-4" aria-busy="true" aria-label={t('dash.reviews.loadingAria')}>
         {Array.from({ length: 3 }).map((_, i) => (
           <div key={i} className="rounded-lg border border-line/60 bg-surface p-4">
             <SkeletonAvatarLine size={40} lines={2} />
@@ -86,8 +88,8 @@ export function MyReviewsTab() {
   if (breederQuery.isError && serviceQuery.isError) {
     return (
       <EmptyState
-        title="Erro ao carregar avaliações"
-        description="Tente novamente daqui a alguns instantes."
+        title={t('dash.reviews.loadErrorTitle')}
+        description={t('dash.reviews.loadErrorDesc')}
       />
     )
   }
@@ -114,8 +116,8 @@ export function MyReviewsTab() {
   if (reviews.length === 0) {
     return (
       <EmptyState
-        title="Ainda não escreveu avaliações"
-        description="Partilhe a sua experiência com criadores e prestadores de serviços que contactou — ajuda outros donos de cães a decidir."
+        title={t('dash.myReviews.emptyTitle')}
+        description={t('dash.myReviews.emptyDesc')}
       />
     )
   }
@@ -133,7 +135,9 @@ export function MyReviewsTab() {
       {reviews.map((r) => {
         const isService = r.kind === 'service'
         const targetName = isService ? r.service.title : r.breeder.businessName
-        const contextLabel = isService ? `Serviço · ${targetName}` : `Criador · ${targetName}`
+        const contextLabel = isService
+          ? t('dash.reviews.contextService', { name: targetName })
+          : t('dash.reviews.contextBreeder', { name: targetName })
         const contextTo = isService ? `/servicos/${r.service.slug ?? r.service.id}` : undefined
         return (
           <ReviewCard
@@ -143,7 +147,9 @@ export function MyReviewsTab() {
             showAuthor={false}
             showStatusBadge
             showModerationReason
-            replyLabel={isService ? 'Resposta do prestador' : 'Resposta do criador'}
+            replyLabel={
+              isService ? t('dash.reviews.replyProvider') : t('dash.reviews.replyBreeder')
+            }
             actions={
               <Button
                 variant="danger"
@@ -151,9 +157,9 @@ export function MyReviewsTab() {
                 loading={isService ? deleteServiceReview.isPending : deleteBreederReview.isPending}
                 onClick={async () => {
                   const ok = await confirm({
-                    title: 'Eliminar avaliação',
-                    message: 'Eliminar esta avaliação? Esta acção não pode ser desfeita.',
-                    confirmLabel: 'Eliminar',
+                    title: t('dash.myReviews.deleteTitle'),
+                    message: t('dash.myReviews.deleteMsg'),
+                    confirmLabel: t('common.delete'),
                     variant: 'danger',
                   })
                   if (!ok) return
@@ -162,7 +168,7 @@ export function MyReviewsTab() {
                   else deleteBreederReview.mutate(r.id)
                 }}
               >
-                Eliminar
+                {t('common.delete')}
               </Button>
             }
           />

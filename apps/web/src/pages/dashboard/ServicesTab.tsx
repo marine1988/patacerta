@@ -19,10 +19,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { createServiceSchema, SERVICE_MAX_DOGS_MAX, SERVICE_MAX_DOGS_MIN } from '@patacerta/shared'
 import { extractApiError } from '../../lib/errors'
 import {
-  SERVICE_AMENITY_OPTIONS,
-  SERVICE_LANGUAGE_OPTIONS,
-  SERVICE_OFFERED_OPTIONS,
+  serviceAmenityOptions,
+  serviceLanguageOptions,
+  serviceOfferedOptions,
 } from '../../lib/serviceProfile'
+import { useLocale } from '../../i18n/LocaleContext'
 import { formatPrice, parsePriceToCents, type ServicePriceUnit } from '../../lib/format'
 import {
   type ServiceBase,
@@ -31,7 +32,7 @@ import {
   type ServiceStatusValue,
 } from '../../lib/services'
 import { api } from '../../lib/api'
-import { formatSmart } from '../../lib/dates'
+import { formatSmartForLocale } from '../../lib/dates'
 import { useDistricts, useMunicipalities, useServiceCategories } from '../../lib/useLookups'
 import type { DistrictOption, MunicipalityOption } from '../../lib/lookups'
 import { PhotoGalleryManager } from '../../components/shared/PhotoGalleryManager'
@@ -73,11 +74,15 @@ const TITLE_MIN = 5
 const DESCRIPTION_MAX = 5000
 const DESCRIPTION_MIN = 50
 
-const priceUnitOptions: Array<{ value: ServicePriceUnit; label: string }> = [
-  { value: 'FIXED', label: 'Valor fixo' },
-  { value: 'HOURLY', label: 'Por hora' },
-  { value: 'PER_SESSION', label: 'Por sessão' },
-]
+function priceUnitOptions(
+  t: (key: string) => string,
+): Array<{ value: ServicePriceUnit; label: string }> {
+  return [
+    { value: 'FIXED', label: t('dash.services.unitFixed') },
+    { value: 'HOURLY', label: t('dash.services.unitHourly') },
+    { value: 'PER_SESSION', label: t('dash.services.unitSession') },
+  ]
+}
 
 const serviceStatusVariant: Record<ServiceStatusValue, 'green' | 'yellow' | 'red' | 'gray'> = {
   DRAFT: 'yellow',
@@ -86,11 +91,11 @@ const serviceStatusVariant: Record<ServiceStatusValue, 'green' | 'yellow' | 'red
   SUSPENDED: 'red',
 }
 
-const serviceStatusLabel: Record<ServiceStatusValue, string> = {
-  DRAFT: 'Rascunho',
-  ACTIVE: 'Publicado',
-  PAUSED: 'Pausado',
-  SUSPENDED: 'Suspenso',
+const serviceStatusKey: Record<ServiceStatusValue, string> = {
+  DRAFT: 'dash.services.statusDraft',
+  ACTIVE: 'dash.services.statusActive',
+  PAUSED: 'dash.services.statusPaused',
+  SUSPENDED: 'dash.services.statusSuspended',
 }
 
 interface ServiceFormState {
@@ -151,7 +156,14 @@ const DEFAULT_OPEN_SECTIONS: Record<FormSectionKey, boolean> = {
 // ── Componente ────────────────────────────────────────────────────────
 
 export function ServicesTab() {
+  const { t, locale } = useLocale()
   const queryClient = useQueryClient()
+
+  const fieldLabel = (path: unknown): string => {
+    const key = `dash.field.${String(path ?? '')}`
+    const tr = t(key)
+    return tr === key ? String(path ?? '') : tr
+  }
   const [searchParams, setSearchParams] = useSearchParams()
 
   const [mode, setMode] = useState<'list' | 'edit'>('list')
@@ -194,11 +206,11 @@ export function ServicesTab() {
       setEditingId(created.id)
       setMsg({
         type: 'success',
-        text: 'Rascunho criado. Adicione pelo menos uma foto para publicar.',
+        text: t('dash.services.draftCreated'),
       })
     },
     onError: (err) => {
-      setMsg({ type: 'error', text: extractApiError(err, 'Erro ao criar anúncio.') })
+      setMsg({ type: 'error', text: extractApiError(err, t('dash.services.createError')) })
     },
   })
 
@@ -207,10 +219,10 @@ export function ServicesTab() {
       api.patch<ServiceItem>(`/services/${id}`, payload).then((r) => r.data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['services', 'mine'] })
-      setMsg({ type: 'success', text: 'Anúncio actualizado com sucesso.' })
+      setMsg({ type: 'success', text: t('dash.services.updated') })
     },
     onError: (err) => {
-      setMsg({ type: 'error', text: extractApiError(err, 'Erro ao actualizar anúncio.') })
+      setMsg({ type: 'error', text: extractApiError(err, t('dash.services.updateError')) })
     },
   })
 
@@ -218,10 +230,10 @@ export function ServicesTab() {
     mutationFn: (id: number) => api.post(`/services/${id}/publish`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['services', 'mine'] })
-      setMsg({ type: 'success', text: 'Anúncio publicado.' })
+      setMsg({ type: 'success', text: t('dash.services.published') })
     },
     onError: (err) => {
-      setMsg({ type: 'error', text: extractApiError(err, 'Erro ao publicar anúncio.') })
+      setMsg({ type: 'error', text: extractApiError(err, t('dash.services.publishError')) })
     },
   })
 
@@ -229,10 +241,10 @@ export function ServicesTab() {
     mutationFn: (id: number) => api.post(`/services/${id}/pause`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['services', 'mine'] })
-      setMsg({ type: 'success', text: 'Anúncio pausado.' })
+      setMsg({ type: 'success', text: t('dash.services.paused') })
     },
     onError: (err) => {
-      setMsg({ type: 'error', text: extractApiError(err, 'Erro ao pausar anúncio.') })
+      setMsg({ type: 'error', text: extractApiError(err, t('dash.services.pauseError')) })
     },
   })
 
@@ -245,11 +257,11 @@ export function ServicesTab() {
         setMode('list')
         setEditingId(null)
       }
-      setMsg({ type: 'success', text: 'Anúncio removido.' })
+      setMsg({ type: 'success', text: t('dash.services.removed') })
     },
     onError: (err) => {
       setDeleteId(null)
-      setMsg({ type: 'error', text: extractApiError(err, 'Erro ao remover anúncio.') })
+      setMsg({ type: 'error', text: extractApiError(err, t('dash.services.removeError')) })
     },
   })
 
@@ -260,11 +272,14 @@ export function ServicesTab() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['services', 'mine'] })
-      setPhotoMsg({ type: 'success', text: 'Fotos enviadas.' })
+      setPhotoMsg({ type: 'success', text: t('dash.services.photosUploaded') })
       if (photoInputRef.current) photoInputRef.current.value = ''
     },
     onError: (err) => {
-      setPhotoMsg({ type: 'error', text: extractApiError(err, 'Erro ao enviar fotos.') })
+      setPhotoMsg({
+        type: 'error',
+        text: extractApiError(err, t('dash.services.photosUploadError')),
+      })
     },
   })
 
@@ -273,10 +288,13 @@ export function ServicesTab() {
       api.delete(`/services/${serviceId}/photos/${photoId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['services', 'mine'] })
-      setPhotoMsg({ type: 'success', text: 'Foto eliminada.' })
+      setPhotoMsg({ type: 'success', text: t('dash.services.photoDeleted') })
     },
     onError: (err) => {
-      setPhotoMsg({ type: 'error', text: extractApiError(err, 'Erro ao eliminar foto.') })
+      setPhotoMsg({
+        type: 'error',
+        text: extractApiError(err, t('dash.services.photoDeleteError')),
+      })
     },
   })
 
@@ -311,7 +329,10 @@ export function ServicesTab() {
       if (ctx?.prev) {
         queryClient.setQueryData(['services', 'mine'], ctx.prev)
       }
-      setPhotoMsg({ type: 'error', text: extractApiError(err, 'Erro ao reordenar fotos.') })
+      setPhotoMsg({
+        type: 'error',
+        text: extractApiError(err, t('dash.services.photoReorderError')),
+      })
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['services', 'mine'] })
@@ -329,7 +350,7 @@ export function ServicesTab() {
       categoryId: String(editingService.categoryId),
       title: editingService.title,
       description: editingService.description,
-      price: (editingService.priceCents / 100).toFixed(2).replace('.', ','),
+      price: (editingService.priceCents / 100).toFixed(2).replace('.', locale === 'pt' ? ',' : '.'),
       priceUnit: editingService.priceUnit,
       districtId: String(editingService.districtId),
       municipalityId: String(editingService.municipalityId),
@@ -343,7 +364,7 @@ export function ServicesTab() {
       servicesOffered: editingService.servicesOffered ?? [],
       maxDogs: editingService.maxDogs != null ? String(editingService.maxDogs) : '',
     })
-  }, [mode, editingService])
+  }, [mode, editingService, locale])
 
   // ── Auto-abrir form quando vem com ?new=1 (de /publicar/servico) ──
   useEffect(() => {
@@ -394,18 +415,18 @@ export function ServicesTab() {
     // Pré-checks que precisam de feedback orientado por secção (campos vazios
     // ou parsing de preço). O safeParse cobre depois min/max/regex/etc.
     if (!form.categoryId) {
-      setMsg({ type: 'error', text: 'Seleccione uma categoria.' })
+      setMsg({ type: 'error', text: t('dash.services.selectCategory') })
       setOpenSections((p) => ({ ...p, basics: true }))
       return
     }
     const priceCents = parsePriceToCents(form.price)
     if (priceCents === null) {
-      setMsg({ type: 'error', text: 'Indique um preço válido (ex.: 15,00).' })
+      setMsg({ type: 'error', text: t('dash.services.invalidPrice') })
       setOpenSections((p) => ({ ...p, basics: true }))
       return
     }
     if (!form.districtId || !form.municipalityId) {
-      setMsg({ type: 'error', text: 'Seleccione distrito e concelho.' })
+      setMsg({ type: 'error', text: t('dash.services.selectLocation') })
       setOpenSections((p) => ({ ...p, location: true }))
       return
     }
@@ -422,7 +443,10 @@ export function ServicesTab() {
       ) {
         setMsg({
           type: 'error',
-          text: `Máximo de cães deve ser um número inteiro entre ${SERVICE_MAX_DOGS_MIN} e ${SERVICE_MAX_DOGS_MAX}.`,
+          text: t('dash.services.maxDogsRange', {
+            min: SERVICE_MAX_DOGS_MIN,
+            max: SERVICE_MAX_DOGS_MAX,
+          }),
         })
         setOpenSections((p) => ({ ...p, profile: true }))
         return
@@ -477,7 +501,13 @@ export function ServicesTab() {
       }
       const section = sectionByField[path]
       if (section) setOpenSections((p) => ({ ...p, [section]: true }))
-      setMsg({ type: 'error', text: first.message })
+      setMsg({
+        type: 'error',
+        text:
+          locale === 'en'
+            ? t('dash.validation.checkField', { field: fieldLabel(path) })
+            : first.message,
+      })
       return
     }
 
@@ -491,7 +521,7 @@ export function ServicesTab() {
   function handleUploadPhotos(e: ChangeEvent<HTMLInputElement>) {
     setPhotoMsg(null)
     if (editingId === null) {
-      setPhotoMsg({ type: 'error', text: 'Guarde o rascunho antes de enviar fotos.' })
+      setPhotoMsg({ type: 'error', text: t('dash.services.saveDraftFirst') })
       return
     }
     const files = e.target.files
@@ -500,7 +530,7 @@ export function ServicesTab() {
     if (current + files.length > SERVICE_MAX_PHOTOS) {
       setPhotoMsg({
         type: 'error',
-        text: `Máximo ${SERVICE_MAX_PHOTOS} fotos (tem ${current}).`,
+        text: t('dash.services.maxPhotos', { max: SERVICE_MAX_PHOTOS, current }),
       })
       e.target.value = ''
       return
@@ -512,7 +542,7 @@ export function ServicesTab() {
     if (tooLarge) {
       setPhotoMsg({
         type: 'error',
-        text: `"${tooLarge.name}" excede o limite de 2 MB por foto.`,
+        text: t('dash.photos.tooLarge', { name: tooLarge.name }),
       })
       e.target.value = ''
       return
@@ -527,7 +557,7 @@ export function ServicesTab() {
   // ── Render: loading ────────────────────────────────────────────────
   if (isLoading) {
     return (
-      <div className="space-y-4 py-4" aria-busy="true" aria-label="A carregar anúncios">
+      <div className="space-y-4 py-4" aria-busy="true" aria-label={t('dash.services.loading')}>
         {Array.from({ length: 4 }).map((_, i) => (
           <div
             key={i}
@@ -600,14 +630,11 @@ export function ServicesTab() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <h3 className="text-lg font-semibold text-gray-900">Os meus anúncios</h3>
-          <p className="text-sm text-gray-500">
-            Crie e faça a gestão dos seus anúncios de passeios, pet-sitting, treino, tosquia, pet
-            hotel e visitas diárias.
-          </p>
+          <h3 className="text-lg font-semibold text-gray-900">{t('dash.services.title')}</h3>
+          <p className="text-sm text-gray-500">{t('dash.services.subtitle')}</p>
         </div>
         <Button className="shrink-0" onClick={startNew}>
-          Novo anúncio
+          {t('dash.services.newListing')}
         </Button>
       </div>
 
@@ -624,7 +651,7 @@ export function ServicesTab() {
             type="button"
             onClick={() => setMsg(null)}
             className="text-current opacity-60 hover:opacity-100"
-            aria-label="Fechar mensagem"
+            aria-label={t('dash.services.dismissMessage')}
           >
             ×
           </button>
@@ -633,9 +660,9 @@ export function ServicesTab() {
 
       {items.length === 0 ? (
         <EmptyState
-          title="Ainda não tem anúncios"
-          description="Crie o seu primeiro anúncio para começar a receber contactos."
-          action={<Button onClick={startNew}>Criar anúncio</Button>}
+          title={t('dash.services.emptyTitle')}
+          description={t('dash.services.emptyDesc')}
+          action={<Button onClick={startNew}>{t('dash.services.createListing')}</Button>}
         />
       ) : (
         <>
@@ -643,11 +670,11 @@ export function ServicesTab() {
           <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-3">
             {(
               [
-                ['ALL', 'Todos'],
-                ['ACTIVE', 'Publicados'],
-                ['DRAFT', 'Rascunhos'],
-                ['PAUSED', 'Pausados'],
-                ['SUSPENDED', 'Suspensos'],
+                ['ALL', t('dash.services.filterAll')],
+                ['ACTIVE', t('dash.services.filterActive')],
+                ['DRAFT', t('dash.services.filterDraft')],
+                ['PAUSED', t('dash.services.filterPaused')],
+                ['SUSPENDED', t('dash.services.filterSuspended')],
               ] as const
             ).map(([key, label]) => {
               const count = counts[key]
@@ -672,7 +699,9 @@ export function ServicesTab() {
           </div>
 
           {filtered.length === 0 ? (
-            <p className="py-6 text-center text-sm text-gray-500">Não tem anúncios neste estado.</p>
+            <p className="py-6 text-center text-sm text-gray-500">
+              {t('dash.services.emptyFilter')}
+            </p>
           ) : (
             <div className="space-y-3">
               {filtered.map((s) => {
@@ -699,31 +728,40 @@ export function ServicesTab() {
                             {s.title}
                           </h4>
                           <Badge className="shrink-0" variant={serviceStatusVariant[s.status]}>
-                            {serviceStatusLabel[s.status]}
+                            {t(serviceStatusKey[s.status])}
                           </Badge>
                         </div>
                         <p className="mt-1 text-sm text-gray-600">
                           {s.category.namePt} · {s.municipality.namePt}, {s.district.namePt}
                         </p>
                         <p className="mt-1 text-sm font-medium text-gray-900">
-                          {formatPrice(s.priceCents, s.priceUnit)}
+                          {formatPrice(s.priceCents, s.priceUnit, locale)}
                         </p>
                         {s.reviewCount > 0 && s.avgRating != null && (
                           <p className="mt-1 text-xs text-gray-600">
                             <span className="text-amber-500">★</span>{' '}
-                            <span className="font-medium">{Number(s.avgRating).toFixed(1)}</span>{' '}
+                            <span className="font-medium">
+                              {new Intl.NumberFormat(locale === 'pt' ? 'pt-PT' : 'en-GB', {
+                                minimumFractionDigits: 1,
+                                maximumFractionDigits: 1,
+                              }).format(Number(s.avgRating))}
+                            </span>{' '}
                             <span className="text-gray-500">
-                              ({s.reviewCount} {s.reviewCount === 1 ? 'avaliação' : 'avaliações'})
+                              {s.reviewCount === 1
+                                ? t('dash.services.reviewOne', { count: s.reviewCount })
+                                : t('dash.services.reviewMany', { count: s.reviewCount })}
                             </span>
                           </p>
                         )}
                         <p className="mt-1 text-xs text-gray-500">
-                          Actualizado {formatSmart(s.updatedAt)}
+                          {t('dash.services.updatedAt', {
+                            when: formatSmartForLocale(s.updatedAt, locale),
+                          })}
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2 lg:flex-col lg:items-end lg:shrink-0">
                         <Button size="sm" variant="secondary" onClick={() => startEdit(s.id)}>
-                          Editar
+                          {t('common.edit')}
                         </Button>
                         {s.status === 'ACTIVE' && (
                           <Button
@@ -733,7 +771,7 @@ export function ServicesTab() {
                             disabled={pauseMutation.isPending || publishMutation.isPending}
                             onClick={() => pauseMutation.mutate(s.id)}
                           >
-                            Pausar
+                            {t('dash.services.pause')}
                           </Button>
                         )}
                         {s.status === 'PAUSED' && (
@@ -745,7 +783,7 @@ export function ServicesTab() {
                             disabled={pauseMutation.isPending || publishMutation.isPending}
                             onClick={() => publishMutation.mutate(s.id)}
                           >
-                            Retomar
+                            {t('dash.services.resume')}
                           </Button>
                         )}
                         {s.status === 'DRAFT' && s.photos.length > 0 && (
@@ -757,12 +795,12 @@ export function ServicesTab() {
                             disabled={pauseMutation.isPending || publishMutation.isPending}
                             onClick={() => publishMutation.mutate(s.id)}
                           >
-                            Publicar
+                            {t('dash.services.publish')}
                           </Button>
                         )}
                         {s.status !== 'SUSPENDED' && (
                           <Button size="sm" variant="danger" onClick={() => setDeleteId(s.id)}>
-                            Remover
+                            {t('common.remove')}
                           </Button>
                         )}
                       </div>
@@ -775,20 +813,22 @@ export function ServicesTab() {
         </>
       )}
 
-      <Modal isOpen={deleteId !== null} onClose={() => setDeleteId(null)} title="Remover anúncio">
-        <p className="text-sm text-gray-700 mb-4">
-          Tem a certeza que pretende remover este anúncio? Deixará de aparecer nas pesquisas.
-        </p>
+      <Modal
+        isOpen={deleteId !== null}
+        onClose={() => setDeleteId(null)}
+        title={t('dash.services.removeTitle')}
+      >
+        <p className="text-sm text-gray-700 mb-4">{t('dash.services.removeMsg')}</p>
         <div className="flex justify-end gap-3">
           <Button variant="secondary" onClick={() => setDeleteId(null)}>
-            Cancelar
+            {t('common.cancel')}
           </Button>
           <Button
             variant="danger"
             loading={deleteMutation.isPending}
             onClick={() => deleteId !== null && deleteMutation.mutate(deleteId)}
           >
-            Remover
+            {t('common.remove')}
           </Button>
         </div>
       </Modal>
@@ -826,6 +866,7 @@ interface ServiceEditViewProps {
 }
 
 function ServiceEditView(props: ServiceEditViewProps) {
+  const { t, locale } = useLocale()
   const {
     isNew,
     editingService: s,
@@ -873,8 +914,8 @@ function ServiceEditView(props: ServiceEditViewProps) {
     const priceCents = parsePriceToCents(form.price) ?? 0
     return {
       id: s?.id ?? 0,
-      title: form.title || 'Título do anúncio',
-      description: form.description || 'Descrição do serviço',
+      title: form.title || t('dash.services.previewTitlePlaceholder'),
+      description: form.description || t('dash.services.previewDescPlaceholder'),
       priceCents,
       priceUnit: form.priceUnit,
       district: { id: previewDistrict.id, namePt: previewDistrict.namePt },
@@ -892,54 +933,56 @@ function ServiceEditView(props: ServiceEditViewProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <Button variant="secondary" onClick={onCancel}>
-          ← Voltar à lista
+          {t('dash.services.backToList')}
         </Button>
         {s && (
-          <Badge variant={serviceStatusVariant[s.status]}>{serviceStatusLabel[s.status]}</Badge>
+          <Badge variant={serviceStatusVariant[s.status]}>{t(serviceStatusKey[s.status])}</Badge>
         )}
       </div>
 
       <Card hover={false}>
         <h3 className="text-lg font-semibold text-gray-900 mb-4">
-          {isNew ? 'Novo anúncio de serviço' : 'Editar anúncio'}
+          {isNew ? t('dash.services.newTitle') : t('dash.services.editTitle')}
         </h3>
 
         <form onSubmit={onSubmit} className="space-y-4">
           <Accordion>
             {/* Secção 1: Sobre o serviço */}
             <AccordionSection
-              title="Sobre o serviço"
-              eyebrow="Identificação"
+              title={t('dash.services.aboutTitle')}
+              eyebrow={t('dash.services.identEyebrow')}
               open={openSections.basics}
               onToggle={() => toggleSection('basics')}
             >
               <div className="space-y-4">
                 <Select
-                  label="Categoria"
+                  label={t('dash.services.categoryLabel')}
                   options={categories.map((c) => ({ value: String(c.id), label: c.namePt }))}
-                  placeholder="Seleccionar categoria"
+                  placeholder={t('dash.services.categoryPlaceholder')}
                   value={form.categoryId}
                   onChange={(e) => setForm((p) => ({ ...p, categoryId: e.target.value }))}
                 />
 
                 <div>
                   <Input
-                    label="Título"
+                    label={t('dash.services.titleLabel')}
                     value={form.title}
                     onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-                    placeholder="Ex.: Passeios no Parque da Cidade"
+                    placeholder={t('dash.services.titlePlaceholder')}
                     maxLength={TITLE_MAX}
                   />
                   <CharCounter value={form.title} max={TITLE_MAX} min={TITLE_MIN} />
                 </div>
 
                 <div>
-                  <label className="label">Descrição</label>
+                  <label className="label">{t('dash.services.descriptionLabel')}</label>
                   <textarea
                     className="input min-h-[120px]"
                     value={form.description}
                     onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
-                    placeholder={`Descreva o seu serviço com detalhe (mínimo ${DESCRIPTION_MIN} caracteres).`}
+                    placeholder={t('dash.services.descriptionPlaceholder', {
+                      min: DESCRIPTION_MIN,
+                    })}
                     maxLength={DESCRIPTION_MAX}
                   />
                   <CharCounter
@@ -951,15 +994,15 @@ function ServiceEditView(props: ServiceEditViewProps) {
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Input
-                    label="Preço (€)"
+                    label={t('dash.services.priceLabel')}
                     value={form.price}
                     onChange={(e) => setForm((p) => ({ ...p, price: e.target.value }))}
-                    placeholder="Ex.: 15,00"
+                    placeholder={t('dash.services.pricePlaceholder')}
                     inputMode="decimal"
                   />
                   <Select
-                    label="Unidade"
-                    options={priceUnitOptions.map((o) => ({ value: o.value, label: o.label }))}
+                    label={t('dash.services.unitLabel')}
+                    options={priceUnitOptions(t).map((o) => ({ value: o.value, label: o.label }))}
                     value={form.priceUnit}
                     onChange={(e) =>
                       setForm((p) => ({ ...p, priceUnit: e.target.value as ServicePriceUnit }))
@@ -971,17 +1014,17 @@ function ServiceEditView(props: ServiceEditViewProps) {
 
             {/* Secção 2: Localização */}
             <AccordionSection
-              title="Localização"
-              eyebrow="Onde presta"
+              title={t('dash.services.locationTitle')}
+              eyebrow={t('dash.services.locationEyebrow')}
               open={openSections.location}
               onToggle={() => toggleSection('location')}
             >
               <div className="space-y-4">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Select
-                    label="Distrito"
+                    label={t('dash.form.district')}
                     options={districts.map((d) => ({ value: String(d.id), label: d.namePt }))}
-                    placeholder="Seleccionar distrito"
+                    placeholder={t('dash.form.districtPlaceholder')}
                     value={form.districtId}
                     onChange={(e) =>
                       setForm((p) => ({
@@ -993,9 +1036,9 @@ function ServiceEditView(props: ServiceEditViewProps) {
                     }
                   />
                   <Select
-                    label="Concelho"
+                    label={t('dash.form.municipality')}
                     options={municipalities.map((m) => ({ value: String(m.id), label: m.namePt }))}
-                    placeholder="Seleccionar concelho"
+                    placeholder={t('dash.form.municipalityPlaceholder')}
                     value={form.municipalityId}
                     onChange={(e) => {
                       const next = e.target.value
@@ -1014,41 +1057,40 @@ function ServiceEditView(props: ServiceEditViewProps) {
                 </div>
 
                 <Input
-                  label="Morada (opcional)"
+                  label={t('dash.services.addressLabel')}
                   value={form.addressLine}
                   onChange={(e) => setForm((p) => ({ ...p, addressLine: e.target.value }))}
-                  placeholder="Rua, número, código postal"
+                  placeholder={t('dash.services.addressPlaceholder')}
                   maxLength={255}
                 />
 
                 <Input
-                  label="Raio de deslocação (km, opcional)"
+                  label={t('dash.services.radiusLabel')}
                   value={form.serviceRadiusKm}
                   onChange={(e) => setForm((p) => ({ ...p, serviceRadiusKm: e.target.value }))}
                   type="number"
                   min={1}
                   max={100}
-                  placeholder="Até onde se desloca"
+                  placeholder={t('dash.services.radiusPlaceholder')}
                 />
 
                 {/* Concelhos adicionais cobertos pelo serviço (além do principal). */}
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                    Concelhos adicionais cobertos (opcional)
+                    {t('dash.services.coverageLabel')}
                   </label>
                   <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">
-                    Seleccione outros concelhos do mesmo distrito onde também presta este serviço.
-                    Máximo {COVERAGE_MAX}.
+                    {t('dash.services.coverageHint', { max: COVERAGE_MAX })}
                   </p>
                   {!form.districtId ? (
                     <p className="text-sm text-gray-500 dark:text-gray-400">
-                      Seleccione primeiro o distrito.
+                      {t('dash.services.coverageSelectDistrictFirst')}
                     </p>
                   ) : municipalities.length === 0 ? (
                     <div
                       className="flex flex-wrap gap-2"
                       aria-busy="true"
-                      aria-label="A carregar concelhos"
+                      aria-label={t('dash.services.coverageLoading')}
                     >
                       {Array.from({ length: 6 }).map((_, i) => (
                         <Skeleton key={i} height="h-7" width="w-20" rounded="rounded-full" />
@@ -1092,7 +1134,10 @@ function ServiceEditView(props: ServiceEditViewProps) {
                           })}
                       </div>
                       <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                        {form.coverageMunicipalityIds.length} de {COVERAGE_MAX} seleccionados
+                        {t('dash.services.coverageSelected', {
+                          count: form.coverageMunicipalityIds.length,
+                          max: COVERAGE_MAX,
+                        })}
                       </p>
                     </>
                   )}
@@ -1102,40 +1147,39 @@ function ServiceEditView(props: ServiceEditViewProps) {
 
             {/* Secção 3: Perfil do serviço */}
             <AccordionSection
-              title="Perfil do serviço"
-              eyebrow="Idiomas e comodidades"
+              title={t('dash.services.profileTitle')}
+              eyebrow={t('dash.services.profileEyebrow')}
               open={openSections.profile}
               onToggle={() => toggleSection('profile')}
             >
               <div className="space-y-5">
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Opcional. Estes dados aparecem no seu anúncio e ajudam os tutores a filtrar a
-                  pesquisa.
+                  {t('dash.services.profileHint')}
                 </p>
 
                 <CheckboxGroup
-                  legend="Idiomas falados"
-                  hint="Seleccione os idiomas em que consegue comunicar com os tutores."
+                  legend={t('dash.services.languagesLegend')}
+                  hint={t('dash.services.languagesHint')}
                   name="languages"
-                  options={SERVICE_LANGUAGE_OPTIONS}
+                  options={serviceLanguageOptions(locale)}
                   value={form.languages}
                   onChange={(next) => setForm((p) => ({ ...p, languages: next }))}
                 />
 
                 <CheckboxGroup
-                  legend="Ambiente e comodidades"
-                  hint="Onde e em que condições presta o serviço."
+                  legend={t('dash.services.amenitiesLegend')}
+                  hint={t('dash.services.amenitiesHint')}
                   name="amenities"
-                  options={SERVICE_AMENITY_OPTIONS}
+                  options={serviceAmenityOptions(locale)}
                   value={form.amenities}
                   onChange={(next) => setForm((p) => ({ ...p, amenities: next }))}
                 />
 
                 <CheckboxGroup
-                  legend="Serviços oferecidos"
-                  hint="O que está incluído neste anúncio."
+                  legend={t('dash.services.offeredLegend')}
+                  hint={t('dash.services.offeredHint')}
                   name="servicesOffered"
-                  options={SERVICE_OFFERED_OPTIONS}
+                  options={serviceOfferedOptions(locale)}
                   value={form.servicesOffered}
                   onChange={(next) => setForm((p) => ({ ...p, servicesOffered: next }))}
                 />
@@ -1143,16 +1187,19 @@ function ServiceEditView(props: ServiceEditViewProps) {
                 <div className="w-full sm:w-56">
                   <Input
                     name="maxDogs"
-                    label="Máximo de cães por serviço (opcional)"
+                    label={t('dash.services.maxDogsLabel')}
                     value={form.maxDogs}
                     onChange={(e) => setForm((p) => ({ ...p, maxDogs: e.target.value }))}
                     type="number"
                     min={SERVICE_MAX_DOGS_MIN}
                     max={SERVICE_MAX_DOGS_MAX}
-                    placeholder={`Ex.: 3 (${SERVICE_MAX_DOGS_MIN}–${SERVICE_MAX_DOGS_MAX})`}
+                    placeholder={t('dash.services.maxDogsPlaceholder', {
+                      min: SERVICE_MAX_DOGS_MIN,
+                      max: SERVICE_MAX_DOGS_MAX,
+                    })}
                   />
                   <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                    Máximo de cães em simultâneo. Deixe em branco se não se aplica.
+                    {t('dash.services.maxDogsHint')}
                   </p>
                 </div>
               </div>
@@ -1160,21 +1207,21 @@ function ServiceEditView(props: ServiceEditViewProps) {
 
             {/* Secção 4: Contactos */}
             <AccordionSection
-              title="Contactos (opcional)"
-              eyebrow="Telefone e website"
+              title={t('dash.services.contactTitle')}
+              eyebrow={t('dash.services.contactEyebrow')}
               open={openSections.contact}
               onToggle={() => toggleSection('contact')}
             >
               <div className="space-y-4">
                 <Input
-                  label="Telefone (opcional)"
+                  label={t('dash.services.phoneLabel')}
                   value={form.phone}
                   onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
                   placeholder="+351 912 345 678"
                   type="tel"
                 />
                 <Input
-                  label="Website (opcional)"
+                  label={t('dash.services.websiteLabel')}
                   value={form.website}
                   onChange={(e) => setForm((p) => ({ ...p, website: e.target.value }))}
                   placeholder="https://..."
@@ -1198,10 +1245,10 @@ function ServiceEditView(props: ServiceEditViewProps) {
 
           <div className="flex flex-wrap gap-3">
             <Button type="submit" loading={isSubmitting}>
-              {isNew ? 'Criar rascunho' : 'Guardar alterações'}
+              {isNew ? t('dash.services.createDraft') : t('dash.services.saveChanges')}
             </Button>
             <Button variant="secondary" type="button" onClick={onCancel}>
-              Cancelar
+              {t('common.cancel')}
             </Button>
           </div>
         </form>
@@ -1211,8 +1258,10 @@ function ServiceEditView(props: ServiceEditViewProps) {
       {previewData && (
         <Card hover={false}>
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-gray-900">Pré-visualização</h3>
-            <span className="text-xs text-gray-500">Como aparece no diretório</span>
+            <h3 className="text-lg font-semibold text-gray-900">
+              {t('dash.services.previewTitle')}
+            </h3>
+            <span className="text-xs text-gray-500">{t('dash.services.previewHint')}</span>
           </div>
           <div className="max-w-sm">
             {/* Desactiva o link interno do ServiceCard durante preview */}
@@ -1221,9 +1270,7 @@ function ServiceEditView(props: ServiceEditViewProps) {
             </div>
           </div>
           {previewData.photos.length === 0 && (
-            <p className="mt-3 text-xs text-gray-500">
-              Adicione fotos abaixo para ver a capa no cartão.
-            </p>
+            <p className="mt-3 text-xs text-gray-500">{t('dash.services.previewNoPhotos')}</p>
           )}
         </Card>
       )}
@@ -1233,8 +1280,8 @@ function ServiceEditView(props: ServiceEditViewProps) {
         <PhotoGalleryManager
           photos={s.photos}
           max={SERVICE_MAX_PHOTOS}
-          title="Fotos"
-          emptyHint="Ainda não adicionou fotos. É necessária pelo menos uma para publicar."
+          title={t('dash.services.photosTitle')}
+          emptyHint={t('dash.services.photosEmptyHint')}
           onUpload={onUploadPhotos}
           uploadInputRef={photoInputRef}
           isUploading={isUploadingPhotos}
@@ -1247,31 +1294,31 @@ function ServiceEditView(props: ServiceEditViewProps) {
       {/* Estado */}
       {s && s.status !== 'SUSPENDED' && (
         <Card hover={false}>
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Estado do anúncio</h3>
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">
+            {t('dash.services.statusCardTitle')}
+          </h3>
           <div className="flex flex-wrap gap-3">
             {canPublish && (
               <Button loading={isPublishing} onClick={onPublish}>
-                Publicar
+                {t('dash.services.publish')}
               </Button>
             )}
             {canResume && (
               <Button loading={isPublishing} onClick={onPublish}>
-                Retomar publicação
+                {t('dash.services.resumePublishing')}
               </Button>
             )}
             {canPause && (
               <Button variant="secondary" loading={isPausing} onClick={onPause}>
-                Pausar
+                {t('dash.services.pause')}
               </Button>
             )}
             <Button variant="danger" onClick={onDelete}>
-              Remover anúncio
+              {t('dash.services.removeListing')}
             </Button>
           </div>
           {s.status === 'DRAFT' && s.photos.length === 0 && (
-            <p className="mt-3 text-sm text-gray-500">
-              Adicione pelo menos uma foto para poder publicar.
-            </p>
+            <p className="mt-3 text-sm text-gray-500">{t('dash.services.needPhotoToPublish')}</p>
           )}
         </Card>
       )}
@@ -1343,6 +1390,7 @@ interface CharCounterProps {
 }
 
 function CharCounter({ value, max, min }: CharCounterProps) {
+  const { t } = useLocale()
   const len = value.length
   const tooShort = min != null && len < min
   const nearMax = len > max * 0.9
@@ -1353,9 +1401,7 @@ function CharCounter({ value, max, min }: CharCounterProps) {
       }`}
     >
       {tooShort ? (
-        <>
-          {len}/{max} (mín. {min})
-        </>
+        <>{t('dash.counter.min', { len, max, min: min ?? 0 })}</>
       ) : (
         <>
           {len}/{max}

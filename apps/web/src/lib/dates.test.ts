@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatRelative } from './dates'
+import { formatDateTimeForLocale, formatRelative, formatSmartForLocale } from './dates'
 
 // `now` fixo para testes deterministas (não depende do relógio real).
 const NOW = new Date('2026-07-01T12:00:00.000Z')
@@ -48,5 +48,43 @@ describe('formatRelative', () => {
     const result = formatRelative(ago(10 * DAY), NOW)
     expect(result).not.toMatch(/^há /)
     expect(result).toContain('2026')
+  })
+})
+
+describe('formatSmartForLocale (EN)', () => {
+  it('hoje mostra a hora', () => {
+    const result = formatSmartForLocale(new Date(NOW.getTime() - 2 * HOUR), 'en', NOW)
+    expect(result).toMatch(/^\d{2}:\d{2}$/)
+  })
+
+  it('esta semana mostra o dia da semana em inglês', () => {
+    expect(formatSmartForLocale(new Date(NOW.getTime() - 3 * DAY), 'en', NOW)).toBe('Sun')
+  })
+
+  it('mais antigo mostra a data EN', () => {
+    const result = formatSmartForLocale(new Date(NOW.getTime() - 30 * DAY), 'en', NOW)
+    expect(result).toContain('2026')
+    expect(result).not.toContain(' de ')
+  })
+
+  it('PT delega em formatSmart (pt-PT)', () => {
+    expect(formatSmartForLocale(new Date(NOW.getTime() - 2 * HOUR), 'pt', NOW)).toMatch(
+      /^\d{2}:\d{2}$/,
+    )
+  })
+})
+
+describe('formatDateTimeForLocale', () => {
+  it('EN usa mês curto inglês e não meses PT', () => {
+    const result = formatDateTimeForLocale('2026-07-01T14:30:00.000Z', 'en')
+    expect(result).toContain('Jul')
+    expect(result).toContain('2026')
+    expect(result).not.toContain(' de ')
+  })
+
+  it('PT usa o formato pt-PT', () => {
+    const result = formatDateTimeForLocale('2026-07-01T14:30:00.000Z', 'pt')
+    expect(result).toContain('2026')
+    expect(result).toMatch(/^\d{1,2}\/\d{2}\/\d{4}/)
   })
 })

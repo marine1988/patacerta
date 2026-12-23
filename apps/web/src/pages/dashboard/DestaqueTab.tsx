@@ -17,9 +17,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Link } from '../../i18n/LocalizedLink'
+import { useLocale } from '../../i18n/LocaleContext'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { extractApiError } from '../../lib/errors'
+import { formatCurrency, formatDateIntl } from '../../i18n/dictionary'
 import { queryKeys } from '../../lib/queryKeys'
 import { useBreeds, type BreedOption } from '../../lib/useLookups'
 import type {
@@ -35,25 +37,12 @@ interface BreederProfileProbe {
   status: string
 }
 
-const PAYMENT_STATUS_LABEL: Record<SponsoredSlotPaymentStatus, string> = {
-  LEGACY: 'Cortesia',
-  PENDING: 'Pagamento pendente',
-  PAID: 'Activo',
-  FAILED: 'Pagamento falhou',
-  REFUNDED: 'Reembolsado',
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('pt-PT', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  })
-}
-
-function formatPrice(cents: number | null, currency: string | null): string {
-  if (cents == null) return '—'
-  return `${(cents / 100).toFixed(2)} ${(currency ?? 'EUR').toUpperCase()}`
+const PAYMENT_STATUS_KEYS: Record<SponsoredSlotPaymentStatus, string> = {
+  LEGACY: 'dash.destaque.statusLegacy',
+  PENDING: 'dash.destaque.statusPending',
+  PAID: 'dash.destaque.statusPaid',
+  FAILED: 'dash.destaque.statusFailed',
+  REFUNDED: 'dash.destaque.statusRefunded',
 }
 
 function getStatusVariant(slot: MySponsoredSlot): 'green' | 'yellow' | 'red' | 'gray' {
@@ -65,6 +54,7 @@ function getStatusVariant(slot: MySponsoredSlot): 'green' | 'yellow' | 'red' | '
 }
 
 export function DestaqueTab() {
+  const { t, locale } = useLocale()
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
   const [msg, setMsg] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null)
@@ -134,12 +124,12 @@ export function DestaqueTab() {
       if (slot) {
         setMsg({
           type: 'success',
-          text: `Pagamento confirmado! O seu destaque para ${slot.breed.namePt} está agora activo.`,
+          text: t('dash.destaque.paymentConfirmed', { breed: slot.breed.namePt }),
         })
       }
     }
     prevPendingIdsRef.current = currentPending
-  }, [slots])
+  }, [slots, t])
 
   // ── Reagir aos query params de retorno do Stripe ─────────────────
   useEffect(() => {
@@ -151,7 +141,7 @@ export function DestaqueTab() {
     if (checkout === 'success') {
       setMsg({
         type: 'success',
-        text: 'Pagamento recebido. Se pagou com cartão, o destaque já está activo. Se escolheu Multibanco, fica activo assim que a referência for paga — pode levar alguns minutos a algumas horas.',
+        text: t('dash.destaque.checkoutSuccess'),
       })
       queryClient.invalidateQueries({ queryKey: queryKeys.payments.all() })
       next.delete('checkout')
@@ -160,7 +150,7 @@ export function DestaqueTab() {
     } else if (checkout === 'cancelled') {
       setMsg({
         type: 'info',
-        text: 'Compra cancelada. Nenhum valor foi cobrado.',
+        text: t('dash.destaque.checkoutCancelled'),
       })
       next.delete('checkout')
       dirty = true
@@ -177,7 +167,7 @@ export function DestaqueTab() {
     }
 
     if (dirty) setSearchParams(next, { replace: true })
-  }, [searchParams, setSearchParams, queryClient])
+  }, [searchParams, setSearchParams, queryClient, t])
 
   if (breederLoading) {
     return (
@@ -191,11 +181,9 @@ export function DestaqueTab() {
     return (
       <Card>
         <div className="text-center">
-          <p className="eyebrow-muted mb-2">— Erro</p>
-          <h3 className="font-serif text-xl text-ink">Não foi possível carregar o seu perfil</h3>
-          <p className="mt-2 text-sm text-muted">
-            Tente recarregar a página daqui a alguns instantes.
-          </p>
+          <p className="eyebrow-muted mb-2">{t('dash.destaque.errorEyebrow')}</p>
+          <h3 className="font-serif text-xl text-ink">{t('dash.destaque.loadProfileError')}</h3>
+          <p className="mt-2 text-sm text-muted">{t('dash.destaque.reloadHint')}</p>
         </div>
       </Card>
     )
@@ -205,16 +193,15 @@ export function DestaqueTab() {
     return (
       <Card>
         <div className="text-center">
-          <p className="eyebrow-muted mb-2">— Destaque indisponível</p>
-          <h3 className="font-serif text-xl text-ink">Apenas criadores verificados</h3>
-          <p className="mt-2 text-sm text-muted">
-            Conclua a verificação do seu perfil de criador para poder destacar a sua ficha no
-            simulador de raça.
-          </p>
+          <p className="eyebrow-muted mb-2">{t('dash.destaque.unavailableEyebrow')}</p>
+          <h3 className="font-serif text-xl text-ink">{t('dash.destaque.verifiedOnlyTitle')}</h3>
+          <p className="mt-2 text-sm text-muted">{t('dash.destaque.verifiedOnlyDesc')}</p>
         </div>
       </Card>
     )
   }
+
+  const fixedPrice = formatCurrency(1000, locale)
 
   return (
     <div className="flex flex-col gap-6">
@@ -237,40 +224,36 @@ export function DestaqueTab() {
       <Card>
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="eyebrow-muted">— Destaque no simulador</p>
-            <h2 className="font-serif text-xl text-ink">
-              Apareça como criador recomendado para uma raça
-            </h2>
+            <p className="eyebrow-muted">{t('dash.destaque.eyebrow')}</p>
+            <h2 className="font-serif text-xl text-ink">{t('dash.destaque.heroTitle')}</h2>
             <p className="mt-2 text-sm text-muted">
-              A sua ficha aparece a quem conclui o simulador e recebe essa raça como recomendação.
-              Preço fixo: <strong className="text-ink">10,00 € por 30 dias</strong> por raça. Máximo
-              3 criadores destacados em simultâneo na mesma raça.
+              {t('dash.destaque.heroDescBefore')}{' '}
+              <strong className="text-ink">
+                {fixedPrice} {t('dash.destaque.pricePerDays')}
+              </strong>{' '}
+              {t('dash.destaque.heroDescAfter')}
             </p>
           </div>
           <div>
-            <Button onClick={() => setPurchaseOpen(true)}>Comprar destaque</Button>
+            <Button onClick={() => setPurchaseOpen(true)}>{t('dash.destaque.buy')}</Button>
           </div>
         </div>
       </Card>
 
       {/* Slots activos / pendentes */}
       <section>
-        <h3 className="mb-3 font-serif text-lg text-ink">Destaques actuais</h3>
+        <h3 className="mb-3 font-serif text-lg text-ink">{t('dash.destaque.activeTitle')}</h3>
         {slotsLoading ? (
           <div className="flex justify-center py-8">
             <Spinner />
           </div>
         ) : slotsError ? (
           <Card>
-            <p className="text-sm text-red-700">
-              Erro ao carregar destaques. Tente recarregar a página.
-            </p>
+            <p className="text-sm text-red-700">{t('dash.destaque.loadError')}</p>
           </Card>
         ) : activeSlots.length === 0 ? (
           <Card>
-            <p className="text-sm text-muted">
-              Ainda não tem destaques activos. Compre o primeiro com o botão «Comprar destaque».
-            </p>
+            <p className="text-sm text-muted">{t('dash.destaque.empty')}</p>
           </Card>
         ) : (
           <div className="flex flex-col gap-3">
@@ -284,7 +267,7 @@ export function DestaqueTab() {
       {/* Histórico */}
       {pastSlots.length > 0 && (
         <section>
-          <h3 className="mb-3 font-serif text-lg text-ink">Histórico</h3>
+          <h3 className="mb-3 font-serif text-lg text-ink">{t('dash.destaque.history')}</h3>
           <div className="flex flex-col gap-3">
             {pastSlots.map((s) => (
               <SlotRow key={s.id} slot={s} muted />
@@ -312,6 +295,7 @@ interface SlotRowProps {
 }
 
 function SlotRow({ slot, muted }: SlotRowProps) {
+  const { t, locale } = useLocale()
   const variant = getStatusVariant(slot)
   return (
     <Card className={muted ? 'opacity-70' : undefined}>
@@ -319,29 +303,41 @@ function SlotRow({ slot, muted }: SlotRowProps) {
         <div>
           <div className="flex items-center gap-2">
             <h4 className="font-serif text-lg text-ink">{slot.breed.namePt}</h4>
-            <Badge variant={variant}>{PAYMENT_STATUS_LABEL[slot.paymentStatus]}</Badge>
+            <Badge variant={variant}>{t(PAYMENT_STATUS_KEYS[slot.paymentStatus])}</Badge>
           </div>
           <p className="mt-1 text-xs text-muted">
             {slot.paymentStatus === 'PAID' || slot.paymentStatus === 'LEGACY' ? (
               <>
-                Activo de {formatDate(slot.startsAt)} a {formatDate(slot.endsAt)}
+                {t('dash.destaque.activeFromTo', {
+                  from: formatDateIntl(slot.startsAt, locale),
+                  to: formatDateIntl(slot.endsAt, locale),
+                })}
               </>
             ) : slot.paymentStatus === 'PENDING' ? (
-              <>Aguarda confirmação do pagamento (válido até {formatDate(slot.endsAt)})</>
+              <>
+                {t('dash.destaque.awaitingPayment', {
+                  to: formatDateIntl(slot.endsAt, locale),
+                })}
+              </>
             ) : (
-              <>Iniciado em {formatDate(slot.createdAt)}</>
+              <>
+                {t('dash.destaque.startedOn', {
+                  date: formatDateIntl(slot.createdAt, locale),
+                })}
+              </>
             )}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-4 text-xs text-muted">
           <span>
-            <strong className="text-ink">{slot.impressionCount}</strong> impressões
+            <strong className="text-ink">{slot.impressionCount}</strong>{' '}
+            {t('dash.destaque.impressions')}
           </span>
           <span>
-            <strong className="text-ink">{slot.clickCount}</strong> cliques
+            <strong className="text-ink">{slot.clickCount}</strong> {t('dash.destaque.clicks')}
           </span>
-          <span>{formatPrice(slot.priceCents, slot.currency)}</span>
+          <span>{slot.priceCents == null ? '—' : formatCurrency(slot.priceCents, locale)}</span>
           {slot.stripeReceiptUrl && (
             <a
               href={slot.stripeReceiptUrl}
@@ -349,7 +345,7 @@ function SlotRow({ slot, muted }: SlotRowProps) {
               rel="noopener noreferrer"
               className="text-caramel-600 underline-offset-2 hover:underline"
             >
-              Recibo
+              {t('dash.destaque.receipt')}
             </a>
           )}
         </div>
@@ -379,6 +375,7 @@ function PurchaseModal({
   prefillBreedId,
   onError,
 }: PurchaseModalProps) {
+  const { t, locale } = useLocale()
   const { data: breeds } = useBreeds()
   const [breedId, setBreedId] = useState<number | null>(null)
 
@@ -411,18 +408,18 @@ function PurchaseModal({
       try {
         target = new URL(data.url)
       } catch {
-        onError('Resposta de pagamento inválida.')
+        onError(t('dash.destaque.invalidPaymentResponse'))
         return
       }
       const allowedHosts = ['checkout.stripe.com']
       if (target.protocol !== 'https:' || !allowedHosts.includes(target.hostname)) {
-        onError('URL de pagamento não autorizada.')
+        onError(t('dash.destaque.unauthorizedPaymentUrl'))
         return
       }
       window.location.href = target.toString()
     },
     onError: (err) => {
-      onError(extractApiError(err, 'Não foi possível iniciar o pagamento.'))
+      onError(extractApiError(err, t('dash.destaque.checkoutError')))
     },
   })
 
@@ -434,46 +431,47 @@ function PurchaseModal({
   const alreadyOwned = breedId != null && existingBreedIds.includes(breedId)
   const noVacancy = availability != null && availability.available <= 0 && !alreadyOwned
   const canBuy = !!breedId && !alreadyOwned && !noVacancy && !availFetching
+  const fixedPrice = formatCurrency(1000, locale)
 
   return (
-    <Modal isOpen={open} onClose={onClose} title="Comprar destaque" size="md">
+    <Modal isOpen={open} onClose={onClose} title={t('dash.destaque.buy')} size="md">
       <div className="flex flex-col gap-4">
         <p className="text-sm text-muted">
-          Escolha a raça em que quer aparecer em destaque. Será cobrado{' '}
-          <strong className="text-ink">10,00 € por 30 dias</strong>. O pagamento é processado pela
-          Stripe (cartão, Multibanco, MB Way, Google Pay).
+          {t('dash.destaque.modalIntroBefore')}{' '}
+          <strong className="text-ink">
+            {fixedPrice} {t('dash.destaque.pricePerDays')}
+          </strong>
+          {t('dash.destaque.modalIntroAfter')}
         </p>
 
         <Select
-          label="Raça"
+          label={t('dash.destaque.breedLabel')}
           value={breedId == null ? '' : String(breedId)}
           onChange={(e) => {
             const v = e.target.value
             setBreedId(v ? Number(v) : null)
           }}
-          placeholder="— Seleccione uma raça —"
+          placeholder={t('dash.destaque.breedPlaceholder')}
           options={sortedBreeds.map((b) => ({ value: String(b.id), label: b.namePt }))}
         />
 
         {breedId && (
           <div className="rounded-lg border border-line bg-cream-50 px-4 py-3 text-sm">
             {availFetching ? (
-              <p className="text-muted">A verificar disponibilidade…</p>
+              <p className="text-muted">{t('dash.destaque.checking')}</p>
             ) : alreadyOwned ? (
-              <p className="text-amber-800">
-                Já tem um destaque activo ou pendente nesta raça. Aguarde que expire para comprar
-                outro.
-              </p>
+              <p className="text-amber-800">{t('dash.destaque.alreadyOwned')}</p>
             ) : availability ? (
               availability.available > 0 ? (
                 <p className="text-ink">
-                  <strong>{availability.available}</strong> de {availability.maxSlots} vagas
-                  disponíveis nesta raça.
+                  {t('dash.destaque.availability', {
+                    available: availability.available,
+                    max: availability.maxSlots,
+                  })}
                 </p>
               ) : (
                 <p className="text-red-800">
-                  Esta raça já tem {availability.maxSlots} criadores destacados. Tente outra raça ou
-                  aguarde que um destaque expire.
+                  {t('dash.destaque.full', { max: availability.maxSlots })}
                 </p>
               )
             ) : null}
@@ -482,18 +480,18 @@ function PurchaseModal({
 
         <div className="flex flex-col gap-3 pt-2">
           <p className="text-xs text-subtle">
-            Ao avançar, aceita os{' '}
+            {t('dash.destaque.termsBefore')}{' '}
             <Link to="/termos-pagamento" className="link-inline">
-              Termos de Pagamento
+              {t('dash.destaque.termsLink')}
             </Link>
             .
           </p>
           <div className="flex justify-end gap-3">
             <Button variant="ghost" onClick={onClose} disabled={checkoutMutation.isPending}>
-              Cancelar
+              {t('common.cancel')}
             </Button>
             <Button onClick={handleSubmit} disabled={!canBuy} loading={checkoutMutation.isPending}>
-              Avançar para pagamento
+              {t('dash.destaque.continueToPayment')}
             </Button>
           </div>
         </div>

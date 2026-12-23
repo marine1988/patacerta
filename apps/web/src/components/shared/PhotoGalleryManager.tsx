@@ -11,6 +11,7 @@
 // vivem no consumidor. Recebe `photos` (em ordem actual) e callbacks.
 
 import { useState, type ChangeEvent, type DragEvent, type RefObject } from 'react'
+import { useLocale } from '../../i18n/LocaleContext'
 import { Card } from '../ui/Card'
 import { ImageFallback } from '../ui/ImageFallback'
 
@@ -50,8 +51,8 @@ interface PhotoGalleryManagerProps {
 export function PhotoGalleryManager({
   photos,
   max,
-  title = 'Fotos',
-  emptyHint = 'Ainda não adicionou fotos.',
+  title,
+  emptyHint,
   onUpload,
   uploadInputRef,
   isUploading,
@@ -61,6 +62,7 @@ export function PhotoGalleryManager({
   wrapInCard = true,
   showHeader = true,
 }: PhotoGalleryManagerProps) {
+  const { t } = useLocale()
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [overIndex, setOverIndex] = useState<number | null>(null)
 
@@ -104,12 +106,10 @@ export function PhotoGalleryManager({
       {showHeader && (
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-lg font-semibold text-gray-900">
-            {title} ({photos.length}/{max})
+            {title ?? t('gallery.defaultTitle')} ({photos.length}/{max})
           </h3>
           {photos.length > 1 && (
-            <p className="hidden text-xs text-gray-500 sm:block">
-              Arraste para reordenar · a primeira é a capa
-            </p>
+            <p className="hidden text-xs text-gray-500 sm:block">{t('gallery.reorderHint')}</p>
           )}
         </div>
       )}
@@ -143,7 +143,7 @@ export function PhotoGalleryManager({
 
               {idx === 0 && (
                 <span className="absolute left-1 top-1 rounded-md bg-caramel-600 px-2 py-0.5 text-xs font-semibold text-white shadow-sm">
-                  Capa
+                  {t('gallery.cover')}
                 </span>
               )}
 
@@ -153,7 +153,7 @@ export function PhotoGalleryManager({
                   onClick={() => move(idx, idx - 1)}
                   disabled={idx === 0}
                   className="rounded-md bg-white/90 px-1.5 py-1 text-xs font-medium text-gray-700 shadow-sm hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
-                  aria-label="Mover para a esquerda"
+                  aria-label={t('gallery.moveLeft')}
                 >
                   ←
                 </button>
@@ -162,7 +162,7 @@ export function PhotoGalleryManager({
                   onClick={() => move(idx, idx + 1)}
                   disabled={idx === photos.length - 1}
                   className="rounded-md bg-white/90 px-1.5 py-1 text-xs font-medium text-gray-700 shadow-sm hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
-                  aria-label="Mover para a direita"
+                  aria-label={t('gallery.moveRight')}
                 >
                   →
                 </button>
@@ -172,20 +172,20 @@ export function PhotoGalleryManager({
                 type="button"
                 onClick={() => onDelete(photo.id)}
                 className="absolute right-1 top-1 rounded-md bg-white/90 px-2 py-1 text-xs font-medium text-red-600 shadow-sm hover:bg-white"
-                aria-label="Remover foto"
+                aria-label={t('gallery.removePhoto')}
               >
-                Remover
+                {t('common.remove')}
               </button>
             </div>
           ))}
         </div>
       ) : (
-        <p className="mb-4 text-sm text-gray-500">{emptyHint}</p>
+        <p className="mb-4 text-sm text-gray-500">{emptyHint ?? t('gallery.emptyDefault')}</p>
       )}
 
       {photos.length < max && (
         <div>
-          <label className="label">Adicionar fotos (máx. 2 MB cada)</label>
+          <label className="label">{t('gallery.addLabel')}</label>
           <input
             ref={uploadInputRef}
             type="file"

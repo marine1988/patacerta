@@ -17,6 +17,7 @@
 // aria-activedescendant. Cada opção tem id estável.
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useLocale } from '../../i18n/LocaleContext'
 
 interface BreedOption {
   id: number
@@ -43,9 +44,10 @@ export function BreedMultiCombobox({
   breeds,
   selectedIds,
   onChange,
-  placeholder = 'Pesquisar raça…',
+  placeholder,
   disabled = false,
 }: Props) {
+  const { t } = useLocale()
   const reactId = useId()
   const listboxId = `${reactId}-listbox`
   const containerRef = useRef<HTMLDivElement>(null)
@@ -156,7 +158,7 @@ export function BreedMultiCombobox({
                 removeBreed(id)
               }}
               className="text-caramel-700 hover:text-caramel-900"
-              aria-label={`Remover ${byId.get(id) ?? id}`}
+              aria-label={t('combobox.remove', { name: byId.get(id) ?? String(id) })}
               disabled={disabled}
             >
               ×
@@ -178,7 +180,7 @@ export function BreedMultiCombobox({
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          placeholder={selectedIds.length === 0 ? placeholder : ''}
+          placeholder={selectedIds.length === 0 ? (placeholder ?? t('combobox.placeholder')) : ''}
           className="min-w-[8rem] flex-1 border-0 bg-transparent p-1 text-sm text-gray-800 outline-none placeholder:text-gray-400 focus:ring-0"
           disabled={disabled}
         />
@@ -194,10 +196,10 @@ export function BreedMultiCombobox({
           {filtered.length === 0 ? (
             <li className="px-3 py-2 text-sm text-gray-500">
               {query.trim()
-                ? 'Sem resultados.'
+                ? t('combobox.noResults')
                 : selectedIds.length === breeds.length
-                  ? 'Todas as raças seleccionadas.'
-                  : 'Comece a escrever para pesquisar.'}
+                  ? t('combobox.allSelected')
+                  : t('combobox.startTyping')}
             </li>
           ) : (
             filtered.map((b, idx) => (
@@ -228,8 +230,9 @@ export function BreedMultiCombobox({
       {/* Contador */}
       {selectedIds.length > 0 && (
         <p className="mt-2 text-xs text-gray-600">
-          {selectedIds.length}{' '}
-          {selectedIds.length === 1 ? 'raça seleccionada' : 'raças seleccionadas'}.
+          {selectedIds.length === 1
+            ? t('combobox.selectedOne', { count: selectedIds.length })
+            : t('combobox.selectedMany', { count: selectedIds.length })}
         </p>
       )}
     </div>

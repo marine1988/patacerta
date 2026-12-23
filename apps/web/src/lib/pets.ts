@@ -44,6 +44,25 @@ export const PET_SEX_LABELS: Record<PetSexValue, string> = {
   UNKNOWN: 'Não sei',
 }
 
+export const PET_SEX_LABELS_EN: Record<PetSexValue, string> = {
+  MALE: 'Male',
+  FEMALE: 'Female',
+  UNKNOWN: 'Not sure',
+}
+
+export function petSexLabel(sex: PetSexValue, locale: 'pt' | 'en' = 'pt'): string {
+  return (locale === 'en' ? PET_SEX_LABELS_EN : PET_SEX_LABELS)[sex] ?? sex
+}
+
+export function petSexOptions(
+  locale: 'pt' | 'en' = 'pt',
+): Array<{ value: PetSexValue; label: string }> {
+  return (['UNKNOWN', 'MALE', 'FEMALE'] as PetSexValue[]).map((value) => ({
+    value,
+    label: petSexLabel(value, locale),
+  }))
+}
+
 export const PET_SEX_OPTIONS: Array<{ value: PetSexValue; label: string }> = [
   { value: 'UNKNOWN', label: PET_SEX_LABELS.UNKNOWN },
   { value: 'MALE', label: PET_SEX_LABELS.MALE },
@@ -61,6 +80,7 @@ export const PET_SEX_OPTIONS: Array<{ value: PetSexValue; label: string }> = [
 export function formatPetAge(
   birthDate: string | null | undefined,
   now: Date = new Date(),
+  locale: 'pt' | 'en' = 'pt',
 ): string | null {
   if (!birthDate) return null
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(birthDate)
@@ -74,6 +94,12 @@ export function formatPetAge(
   let months = (now.getFullYear() - year) * 12 + (now.getMonth() + 1 - month)
   if (now.getDate() < day) months -= 1
   if (months < 0) return null
+  if (locale === 'en') {
+    if (months === 0) return 'Under 1 month'
+    if (months < 12) return months === 1 ? '1 month' : `${months} months`
+    const years = Math.floor(months / 12)
+    return years === 1 ? '1 year' : `${years} years`
+  }
   if (months === 0) return 'Com menos de 1 mês'
   if (months < 12) return months === 1 ? '1 mês' : `${months} meses`
 

@@ -1,4 +1,5 @@
 import { forwardRef, useState, type InputHTMLAttributes } from 'react'
+import { useLocale } from '../../i18n/LocaleContext'
 
 interface PasswordInputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string
@@ -54,6 +55,7 @@ function EyeOffIcon() {
  */
 export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
   ({ label, error, hint, id, className = '', ...props }, ref) => {
+    const { t } = useLocale()
     const [visible, setVisible] = useState(false)
     const inputId = id || props.name || label?.toLowerCase().replace(/\s+/g, '-')
 
@@ -78,7 +80,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             type="button"
             onClick={() => setVisible((v) => !v)}
             className="absolute inset-y-0 right-0 flex items-center px-1 text-subtle transition-colors hover:text-ink focus:outline-none focus-visible:text-caramel-500"
-            aria-label={visible ? 'Ocultar palavra-passe' : 'Mostrar palavra-passe'}
+            aria-label={visible ? t('auth.passwordHide') : t('auth.passwordShow')}
             aria-pressed={visible}
             tabIndex={-1}
           >

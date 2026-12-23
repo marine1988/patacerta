@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import { useLocale } from '../../i18n/LocaleContext'
 
 interface MessageActionsMenuProps {
   canEdit: boolean
@@ -24,6 +25,7 @@ export function MessageActionsMenu({
   onReport,
   variant = 'other',
 }: MessageActionsMenuProps) {
+  const { t } = useLocale()
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement | null>(null)
 
@@ -54,7 +56,7 @@ export function MessageActionsMenu({
     <div ref={rootRef} className="relative">
       <button
         type="button"
-        aria-label="Acções da mensagem"
+        aria-label={t('message.actionsAria')}
         onClick={() => setOpen((v) => !v)}
         className={`rounded p-1 transition-colors ${btnColor}`}
       >
@@ -75,7 +77,7 @@ export function MessageActionsMenu({
                 onEdit?.()
               }}
             >
-              Editar
+              {t('common.edit')}
             </button>
           )}
           {canDelete && (
@@ -87,7 +89,7 @@ export function MessageActionsMenu({
                 onDelete?.()
               }}
             >
-              Eliminar
+              {t('common.delete')}
             </button>
           )}
           {canReport && (
@@ -99,7 +101,7 @@ export function MessageActionsMenu({
                 onReport?.()
               }}
             >
-              Denunciar
+              {t('common.report')}
             </button>
           )}
         </div>

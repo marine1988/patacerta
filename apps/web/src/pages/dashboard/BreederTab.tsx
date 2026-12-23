@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, type FormEvent, type ChangeEvent } from 'react'
-import { useLocalizedNavigate } from '../../i18n/LocaleContext'
+import { useLocalizedNavigate, useLocale } from '../../i18n/LocaleContext'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { extractApiError } from '../../lib/errors'
@@ -77,7 +77,14 @@ interface VerificationDoc {
 }
 
 export function BreederTab() {
+  const { t, locale } = useLocale()
   const queryClient = useQueryClient()
+
+  const fieldLabel = (path: unknown): string => {
+    const key = `dash.field.${String(path ?? '')}`
+    const tr = t(key)
+    return tr === key ? String(path ?? '') : tr
+  }
 
   const { data: breeder, isLoading } = useQuery<BreederProfile>({
     queryKey: ['breeder-profile'],
@@ -254,9 +261,7 @@ export function BreederTab() {
       setEditing(false)
       setMsg({
         type: 'success',
-        text: breeder
-          ? 'Perfil de criador actualizado com sucesso.'
-          : 'Perfil de criador criado com sucesso. Adicione documentos para verificação.',
+        text: breeder ? t('dash.breeder.updated') : t('dash.breeder.created'),
       })
     },
     onError: (err) => {
@@ -264,7 +269,7 @@ export function BreederTab() {
         type: 'error',
         text: extractApiError(
           err,
-          breeder ? 'Erro ao actualizar perfil de criador.' : 'Erro ao criar perfil de criador.',
+          breeder ? t('dash.breeder.updateError') : t('dash.breeder.createError'),
         ),
       })
     },
@@ -277,11 +282,11 @@ export function BreederTab() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['breeder-profile'] })
-      setUploadMsg({ type: 'success', text: 'Documento enviado com sucesso.' })
+      setUploadMsg({ type: 'success', text: t('dash.breeder.docUploaded') })
       if (fileInputRef.current) fileInputRef.current.value = ''
     },
     onError: (err) => {
-      setUploadMsg({ type: 'error', text: extractApiError(err, 'Erro ao enviar documento.') })
+      setUploadMsg({ type: 'error', text: extractApiError(err, t('dash.breeder.docUploadError')) })
     },
   })
 
@@ -292,7 +297,7 @@ export function BreederTab() {
       queryClient.invalidateQueries({ queryKey: ['breeder-profile'] })
     },
     onError: (err) => {
-      setUploadMsg({ type: 'error', text: extractApiError(err, 'Erro ao eliminar documento.') })
+      setUploadMsg({ type: 'error', text: extractApiError(err, t('dash.breeder.docDeleteError')) })
     },
   })
 
@@ -300,10 +305,10 @@ export function BreederTab() {
     mutationFn: () => api.post('/breeders/me/submit-verification'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['breeder-profile'] })
-      setMsg({ type: 'success', text: 'Submetido para verificação com sucesso.' })
+      setMsg({ type: 'success', text: t('dash.breeder.submitted') })
     },
     onError: (err) => {
-      setMsg({ type: 'error', text: extractApiError(err, 'Erro ao submeter para verificação.') })
+      setMsg({ type: 'error', text: extractApiError(err, t('dash.breeder.submitError')) })
     },
   })
 
@@ -337,7 +342,7 @@ export function BreederTab() {
       navigate('/area-pessoal')
     },
     onError: (err: unknown) => {
-      setDeleteError(extractApiError(err, 'Erro ao eliminar perfil de criador.'))
+      setDeleteError(extractApiError(err, t('dash.breeder.deleteError')))
     },
   })
 
@@ -349,11 +354,14 @@ export function BreederTab() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['breeder-profile'] })
-      setPhotoMsg({ type: 'success', text: 'Fotos enviadas com sucesso.' })
+      setPhotoMsg({ type: 'success', text: t('dash.breeder.photosUploaded') })
       if (photoInputRef.current) photoInputRef.current.value = ''
     },
     onError: (err) => {
-      setPhotoMsg({ type: 'error', text: extractApiError(err, 'Erro ao enviar fotos.') })
+      setPhotoMsg({
+        type: 'error',
+        text: extractApiError(err, t('dash.breeder.photosUploadError')),
+      })
     },
   })
 
@@ -363,7 +371,7 @@ export function BreederTab() {
       queryClient.invalidateQueries({ queryKey: ['breeder-profile'] })
     },
     onError: (err) => {
-      setPhotoMsg({ type: 'error', text: extractApiError(err, 'Erro ao remover foto.') })
+      setPhotoMsg({ type: 'error', text: extractApiError(err, t('dash.breeder.photoDeleteError')) })
     },
   })
 
@@ -391,7 +399,10 @@ export function BreederTab() {
       if (context?.previous) {
         queryClient.setQueryData(['breeder-profile'], context.previous)
       }
-      setPhotoMsg({ type: 'error', text: extractApiError(err, 'Erro ao reordenar fotos.') })
+      setPhotoMsg({
+        type: 'error',
+        text: extractApiError(err, t('dash.breeder.photoReorderError')),
+      })
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['breeder-profile'] })
@@ -406,7 +417,7 @@ export function BreederTab() {
     if (existing + files.length > MAX_BREEDER_PHOTOS) {
       setPhotoMsg({
         type: 'error',
-        text: `Máximo ${MAX_BREEDER_PHOTOS} fotos (tem ${existing}).`,
+        text: t('dash.breeder.maxPhotos', { max: MAX_BREEDER_PHOTOS, existing }),
       })
       return
     }
@@ -415,7 +426,7 @@ export function BreederTab() {
     if (tooLarge) {
       setPhotoMsg({
         type: 'error',
-        text: `"${tooLarge.name}" excede o limite de 2 MB por foto.`,
+        text: t('dash.photos.tooLarge', { name: tooLarge.name }),
       })
       // Limpa o input para permitir reescolher o mesmo ficheiro depois de reduzir.
       if (e.target) e.target.value = ''
@@ -433,25 +444,26 @@ export function BreederTab() {
     if (form.breedIds.length === 0 && !otherBreedsNote) {
       setMsg({
         type: 'error',
-        text: 'Indique pelo menos uma raça do catálogo ou descreva as raças em "Outras raças".',
+        text: t('dash.breeder.minBreed'),
       })
       return
     }
     // No modo "criar" os campos abaixo são obrigatórios.
     if (!breeder) {
       const requiredMissing: string[] = []
-      if (!form.businessName.trim()) requiredMissing.push('Nome comercial')
-      if (!form.nif.trim()) requiredMissing.push('NIF')
-      if (!form.dgavNumber.trim()) requiredMissing.push('Número DGAV')
-      if (!form.districtId) requiredMissing.push('Distrito')
-      if (!form.municipalityId) requiredMissing.push('Concelho')
-      if (form.description.trim().length < 80) requiredMissing.push('Apresentação (mín. 80)')
-      if (pendingPhotos.length === 0) requiredMissing.push('Pelo menos 1 foto')
-      if (!pendingDgavFile) requiredMissing.push('Documento DGAV')
+      if (!form.businessName.trim()) requiredMissing.push(t('dash.breeder.reqBusinessName'))
+      if (!form.nif.trim()) requiredMissing.push(t('dash.breeder.reqNif'))
+      if (!form.dgavNumber.trim()) requiredMissing.push(t('dash.breeder.reqDgavNumber'))
+      if (!form.districtId) requiredMissing.push(t('dash.breeder.reqDistrict'))
+      if (!form.municipalityId) requiredMissing.push(t('dash.breeder.reqMunicipality'))
+      if (form.description.trim().length < 80)
+        requiredMissing.push(t('dash.breeder.reqDescription'))
+      if (pendingPhotos.length === 0) requiredMissing.push(t('dash.breeder.reqPhoto'))
+      if (!pendingDgavFile) requiredMissing.push(t('dash.breeder.reqDgavDoc'))
       if (requiredMissing.length > 0) {
         setMsg({
           type: 'error',
-          text: `Preencha os campos obrigatórios: ${requiredMissing.join(', ')}.`,
+          text: t('dash.breeder.missingFields', { fields: requiredMissing.join(', ') }),
         })
         return
       }
@@ -494,7 +506,13 @@ export function BreederTab() {
       // contrário o utilizador corrige um campo, faz Submit, vê outro
       // erro, corrige, etc. Frustrante. Truncamos a 5 para a mensagem
       // não explodir visualmente.
-      const messages = parsed.error.issues.slice(0, 5).map((e) => e.message)
+      const messages = parsed.error.issues
+        .slice(0, 5)
+        .map((e) =>
+          locale === 'en'
+            ? t('dash.validation.checkField', { field: fieldLabel(e.path[0]) })
+            : e.message,
+        )
       const more = parsed.error.issues.length > 5 ? ` (+${parsed.error.issues.length - 5})` : ''
       setMsg({ type: 'error', text: messages.join(' • ') + more })
       return
@@ -545,12 +563,12 @@ export function BreederTab() {
         queryClient.invalidateQueries({ queryKey: ['breeder-profile'] })
         setMsg({
           type: 'success',
-          text: 'Perfil criado com fotos e documento DGAV. Pode agora submeter para verificação.',
+          text: t('dash.breeder.createdWithFiles'),
         })
       } catch (err) {
         setMsg({
           type: 'error',
-          text: extractApiError(err, 'Erro ao criar perfil ou enviar ficheiros.'),
+          text: extractApiError(err, t('dash.breeder.createFilesError')),
         })
       }
       return
@@ -564,13 +582,13 @@ export function BreederTab() {
     setUploadMsg(null)
     const file = fileInputRef.current?.files?.[0]
     if (!file) {
-      setUploadMsg({ type: 'error', text: 'Seleccione um ficheiro.' })
+      setUploadMsg({ type: 'error', text: t('dash.breeder.selectFile') })
       return
     }
     if (file.size > MAX_DGAV_BYTES) {
       setUploadMsg({
         type: 'error',
-        text: `"${file.name}" excede o limite de 5 MB para certificados DGAV.`,
+        text: t('dash.breeder.dgavTooLarge', { name: file.name }),
       })
       return
     }
@@ -582,7 +600,7 @@ export function BreederTab() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6 py-4" aria-busy="true" aria-label="A carregar perfil">
+      <div className="space-y-6 py-4" aria-busy="true" aria-label={t('dash.breeder.loading')}>
         {/* Header */}
         <div className="flex items-center gap-4">
           <Skeleton height="h-20" width="w-20" rounded="rounded-full" />
@@ -609,7 +627,7 @@ export function BreederTab() {
   // depois do perfil ser criado.
   const noProfile = !breeder
 
-  const docTypeOptions = [{ value: 'DGAV', label: 'DGAV (obrigatório)' }]
+  const docTypeOptions = [{ value: 'DGAV', label: t('dash.breeder.docTypeDgav') }]
 
   const docStatusVariant: Record<string, 'green' | 'yellow' | 'red' | 'gray'> = {
     PENDING: 'yellow',
@@ -617,10 +635,10 @@ export function BreederTab() {
     REJECTED: 'red',
   }
 
-  const docStatusLabel: Record<string, string> = {
-    PENDING: 'Pendente',
-    APPROVED: 'Aprovado',
-    REJECTED: 'Rejeitado',
+  const docStatusKey: Record<string, string> = {
+    PENDING: 'verification.PENDING',
+    APPROVED: 'verification.APPROVED',
+    REJECTED: 'verification.REJECTED',
   }
 
   // Quando o criador ainda não está verificado (DRAFT, PENDING_VERIFICATION
@@ -637,17 +655,17 @@ export function BreederTab() {
     <PhotoGalleryManager
       photos={breeder.photos ?? []}
       max={MAX_BREEDER_PHOTOS}
-      title="Galeria do criador"
-      emptyHint="Ainda não adicionou fotos. Mostre as suas instalações, cuidados, ambiente."
+      title={t('dash.breeder.galleryTitle')}
+      emptyHint={t('dash.breeder.galleryEmpty')}
       onUpload={handleUploadPhotos}
       uploadInputRef={photoInputRef}
       isUploading={uploadPhotosMutation.isPending}
       uploadMsg={photoMsg}
       onDelete={async (photoId: number) => {
         const ok = await confirm({
-          title: 'Eliminar foto',
-          message: 'Eliminar esta foto da galeria? A acção não pode ser revertida.',
-          confirmLabel: 'Eliminar',
+          title: t('dash.breeder.deletePhotoTitle'),
+          message: t('dash.breeder.deletePhotoMsg'),
+          confirmLabel: t('common.delete'),
           variant: 'danger',
         })
         if (ok) deletePhotoMutation.mutate(photoId)
@@ -684,7 +702,7 @@ export function BreederTab() {
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
                   <Badge variant={docStatusVariant[doc.status] ?? 'gray'}>
-                    {docStatusLabel[doc.status] ?? doc.status}
+                    {t(docStatusKey[doc.status] ?? doc.status)}
                   </Badge>
                   {canDelete && (
                     <Button
@@ -693,15 +711,15 @@ export function BreederTab() {
                       loading={deleteDocMutation.isPending}
                       onClick={async () => {
                         const ok = await confirm({
-                          title: 'Eliminar certificado DGAV',
-                          message: `Eliminar o certificado "${doc.fileName}"? Terá de submeter um novo certificado para voltar a ser verificado.`,
-                          confirmLabel: 'Eliminar',
+                          title: t('dash.breeder.deleteDocTitle'),
+                          message: t('dash.breeder.deleteDocMsg', { name: doc.fileName }),
+                          confirmLabel: t('common.delete'),
                           variant: 'danger',
                         })
                         if (ok) deleteDocMutation.mutate(doc.id)
                       }}
                     >
-                      Eliminar
+                      {t('common.delete')}
                     </Button>
                   )}
                 </div>
@@ -710,9 +728,7 @@ export function BreederTab() {
           })}
         </div>
       ) : (
-        <p className="mb-6 text-sm text-gray-500">
-          Ainda não enviou documentos. O certificado DGAV é obrigatório para a verificação.
-        </p>
+        <p className="mb-6 text-sm text-gray-500">{t('dash.breeder.noDocs')}</p>
       )}
 
       {/* Upload — escondido quando ja existe um DGAV (so se permite 1) ou
@@ -720,13 +736,13 @@ export function BreederTab() {
       {canUploadMoreDocs && !dgavLocked ? (
         <form onSubmit={handleUpload} className="flex flex-wrap items-end gap-3">
           <Select
-            label="Tipo de documento"
+            label={t('dash.breeder.documentTypeLabel')}
             options={docTypeOptions}
             value={uploadDocType}
             onChange={(e) => setUploadDocType(e.target.value)}
           />
           <div>
-            <label className="label">Ficheiro</label>
+            <label className="label">{t('dash.breeder.fileLabel')}</label>
             <input
               ref={fileInputRef}
               type="file"
@@ -734,19 +750,13 @@ export function BreederTab() {
             />
           </div>
           <Button type="submit" loading={uploadMutation.isPending}>
-            Enviar
+            {t('dash.breeder.upload')}
           </Button>
         </form>
       ) : dgavLocked ? (
-        <p className="text-xs text-muted">
-          O certificado DGAV fica bloqueado depois da verificação do perfil. Para o substituir,
-          contacte o suporte.
-        </p>
+        <p className="text-xs text-muted">{t('dash.breeder.dgavLocked')}</p>
       ) : (
-        <p className="text-xs text-muted">
-          Para enviar um novo certificado DGAV, elimine primeiro o actual (apenas possível enquanto
-          estiver pendente).
-        </p>
+        <p className="text-xs text-muted">{t('dash.breeder.dgavDeleteFirst')}</p>
       )}
       {uploadMsg && (
         <p
@@ -768,12 +778,10 @@ export function BreederTab() {
           disabled={!hasDgavDoc}
           onClick={() => submitVerificationMutation.mutate()}
         >
-          Submeter para verificação
+          {t('dash.breeder.submitVerification')}
         </Button>
         {!hasDgavDoc && (
-          <p className="text-xs text-red-600">
-            Envie o certificado DGAV antes de submeter para verificação.
-          </p>
+          <p className="text-xs text-red-600">{t('dash.breeder.dgavRequiredToSubmit')}</p>
         )}
       </div>
     ) : null
@@ -788,8 +796,11 @@ export function BreederTab() {
             topo. Em "criar" usa-se o uploader simples mais abaixo. */}
         {!noProfile && breeder && (
           <AccordionSection
-            title={`Galeria do criador (${breeder.photos?.length ?? 0}/${MAX_BREEDER_PHOTOS})`}
-            eyebrow="Apresentação visual *"
+            title={t('dash.breeder.gallerySectionTitle', {
+              count: breeder.photos?.length ?? 0,
+              max: MAX_BREEDER_PHOTOS,
+            })}
+            eyebrow={t('dash.breeder.eyebrowPresentation')}
             defaultOpen
           >
             {galeriaSection}
@@ -798,16 +809,22 @@ export function BreederTab() {
         {/* Certificado DGAV — segunda seccao em modo edit, pelo papel
             critico que tem na verificacao do perfil. */}
         {!noProfile && breeder && (
-          <AccordionSection title="Certificado DGAV" eyebrow="Documento obrigatório *" defaultOpen>
+          <AccordionSection
+            title={t('dash.breeder.dgavSectionTitle')}
+            eyebrow={t('dash.breeder.eyebrowRequiredDoc')}
+            defaultOpen
+          >
             {documentosSection}
           </AccordionSection>
         )}
         {noProfile && (
-          <AccordionSection title="Fotos do canil" eyebrow="Apresentação visual *" defaultOpen>
+          <AccordionSection
+            title={t('dash.breeder.kennelPhotosTitle')}
+            eyebrow={t('dash.breeder.eyebrowPresentation')}
+            defaultOpen
+          >
             <p className="mb-3 text-xs text-gray-600">
-              Comece por escolher pelo menos uma foto — pode continuar a preencher o formulário
-              enquanto o navegador processa as miniaturas. Pode adicionar até {MAX_BREEDER_PHOTOS}{' '}
-              fotos. Formatos aceites: JPG, PNG, WebP.
+              {t('dash.breeder.kennelPhotosDesc', { max: MAX_BREEDER_PHOTOS })}
             </p>
             <input
               ref={pendingPhotosRef}
@@ -830,7 +847,7 @@ export function BreederTab() {
                 if (rejectedTooLarge) {
                   setMsg({
                     type: 'error',
-                    text: `"${rejectedTooLarge}" excede o limite de 2 MB e foi ignorada.`,
+                    text: t('dash.breeder.photoIgnored', { name: rejectedTooLarge }),
                   })
                 }
               }}
@@ -878,7 +895,7 @@ export function BreederTab() {
                           setPendingPhotos((prev) => prev.filter((_, i) => i !== idx))
                         }}
                         className="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white hover:bg-black/80"
-                        aria-label={`Remover ${file.name}`}
+                        aria-label={t('combobox.remove', { name: file.name })}
                       >
                         <svg
                           className="h-3.5 w-3.5"
@@ -897,25 +914,32 @@ export function BreederTab() {
                 })}
               </div>
             ) : (
-              <p className="mt-2 text-xs text-gray-500">Nenhuma foto seleccionada (mín. 1).</p>
+              <p className="mt-2 text-xs text-gray-500">{t('dash.breeder.noPhotosSelected')}</p>
             )}
             {pendingPhotos.length > 0 && (
               <p className="mt-2 text-xs text-gray-500">
-                {pendingPhotos.length}/{MAX_BREEDER_PHOTOS} foto(s) seleccionada(s) ·{' '}
                 {loadedThumbs.size === pendingPhotos.length
-                  ? 'pré-visualizações prontas'
-                  : `a processar ${pendingPhotos.length - loadedThumbs.size}…`}
+                  ? t('dash.breeder.photosReady', {
+                      count: pendingPhotos.length,
+                      max: MAX_BREEDER_PHOTOS,
+                    })
+                  : t('dash.breeder.photosProcessing', {
+                      count: pendingPhotos.length,
+                      max: MAX_BREEDER_PHOTOS,
+                      pending: pendingPhotos.length - loadedThumbs.size,
+                    })}
               </p>
             )}
           </AccordionSection>
         )}
 
         {noProfile && (
-          <AccordionSection title="Documento DGAV" eyebrow="Verificação *" defaultOpen>
-            <p className="mb-3 text-xs text-gray-600">
-              Envie o seu certificado DGAV. Este documento é obrigatório para submeter o perfil para
-              verificação. Formatos aceites: PDF, JPG, PNG.
-            </p>
+          <AccordionSection
+            title={t('dash.breeder.dgavDocTitle')}
+            eyebrow={t('dash.breeder.eyebrowVerification')}
+            defaultOpen
+          >
+            <p className="mb-3 text-xs text-gray-600">{t('dash.breeder.dgavDocDesc')}</p>
             <input
               ref={pendingDgavRef}
               type="file"
@@ -925,7 +949,7 @@ export function BreederTab() {
                 if (file && file.size > MAX_DGAV_BYTES) {
                   setMsg({
                     type: 'error',
-                    text: `"${file.name}" excede o limite de 5 MB para certificados DGAV.`,
+                    text: t('dash.breeder.dgavTooLarge', { name: file.name }),
                   })
                   setPendingDgavFile(null)
                   if (e.target) e.target.value = ''
@@ -937,16 +961,20 @@ export function BreederTab() {
             />
             <p className="mt-2 text-xs text-gray-500">
               {pendingDgavFile
-                ? `Ficheiro: ${pendingDgavFile.name}`
-                : 'Nenhum ficheiro seleccionado.'}
+                ? t('dash.breeder.fileChosen', { name: pendingDgavFile.name })
+                : t('dash.breeder.noFileChosen')}
             </p>
           </AccordionSection>
         )}
 
-        <AccordionSection title="Identificação" eyebrow="Dados oficiais" defaultOpen>
+        <AccordionSection
+          title={t('dash.breeder.identTitle')}
+          eyebrow={t('dash.breeder.eyebrowOfficial')}
+          defaultOpen
+        >
           <div className="space-y-4">
             <Input
-              label="Nome comercial / canil"
+              label={t('dash.breeder.businessNameLabel')}
               value={form.businessName}
               onChange={(e) => setForm((p) => ({ ...p, businessName: e.target.value }))}
               disabled={isLocked}
@@ -954,15 +982,15 @@ export function BreederTab() {
             />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Input
-                label="NIF"
+                label={t('dash.breeder.nifLabel')}
                 value={form.nif}
                 onChange={(e) => setForm((p) => ({ ...p, nif: e.target.value }))}
                 disabled={isLocked}
-                placeholder="9 dígitos"
+                placeholder={t('dash.breeder.nifPlaceholder')}
                 required={noProfile}
               />
               <Input
-                label="Número DGAV"
+                label={t('dash.breeder.dgavNumberLabel')}
                 value={form.dgavNumber}
                 onChange={(e) => setForm((p) => ({ ...p, dgavNumber: e.target.value }))}
                 disabled={isLocked}
@@ -971,13 +999,13 @@ export function BreederTab() {
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Input
-                label="Website"
+                label={t('dash.breeder.websiteLabel')}
                 placeholder="https://"
                 value={form.website}
                 onChange={(e) => setForm((p) => ({ ...p, website: e.target.value }))}
               />
               <Input
-                label="Telefone"
+                label={t('dash.breeder.phoneLabel')}
                 placeholder="+351 912 345 678"
                 value={form.phone}
                 onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
@@ -985,12 +1013,15 @@ export function BreederTab() {
               />
             </div>
             <div>
-              <label className="label">Apresentação{noProfile ? ' *' : ''}</label>
+              <label className="label">
+                {t('dash.breeder.descriptionLabel')}
+                {noProfile ? ' *' : ''}
+              </label>
               <textarea
                 className="input min-h-[100px]"
                 value={form.description}
                 onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
-                placeholder="Conte-nos sobre o seu canil — experiência, filosofia, raças, instalações… (mín. 80 caracteres)"
+                placeholder={t('dash.breeder.descriptionPlaceholder')}
                 maxLength={2000}
                 required={noProfile}
               />
@@ -1006,11 +1037,13 @@ export function BreederTab() {
                 }`}
               >
                 {form.description.length === 0 ? (
-                  <>0/2000 (mín. 80)</>
+                  <>{t('dash.breeder.descCounterMin')}</>
                 ) : form.description.length < 80 ? (
                   <>
-                    {form.description.length}/2000 — faltam {80 - form.description.length}{' '}
-                    caracteres
+                    {t('dash.breeder.descCounterMissing', {
+                      n: form.description.length,
+                      missing: 80 - form.description.length,
+                    })}
                   </>
                 ) : (
                   <>{form.description.length}/2000</>
@@ -1020,12 +1053,16 @@ export function BreederTab() {
           </div>
         </AccordionSection>
 
-        <AccordionSection title="Localização" eyebrow="Onde está" defaultOpen={noProfile}>
+        <AccordionSection
+          title={t('dash.breeder.locationTitle')}
+          eyebrow={t('dash.breeder.eyebrowWhere')}
+          defaultOpen={noProfile}
+        >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Select
-              label="Distrito"
+              label={t('dash.form.district')}
               options={(districts ?? []).map((d) => ({ value: String(d.id), label: d.namePt }))}
-              placeholder="Seleccionar distrito"
+              placeholder={t('dash.form.districtPlaceholder')}
               value={form.districtId}
               onChange={(e) =>
                 setForm((p) => ({ ...p, districtId: e.target.value, municipalityId: '' }))
@@ -1033,12 +1070,12 @@ export function BreederTab() {
               required={noProfile}
             />
             <Select
-              label="Concelho"
+              label={t('dash.form.municipality')}
               options={(municipalities ?? []).map((m) => ({
                 value: String(m.id),
                 label: m.namePt,
               }))}
-              placeholder="Seleccionar concelho"
+              placeholder={t('dash.form.municipalityPlaceholder')}
               value={form.municipalityId}
               onChange={(e) => setForm((p) => ({ ...p, municipalityId: e.target.value }))}
               disabled={!form.districtId}
@@ -1047,11 +1084,12 @@ export function BreederTab() {
           </div>
         </AccordionSection>
 
-        <AccordionSection title="Raças" eyebrow="O que cria" defaultOpen={noProfile}>
-          <p className="mb-3 text-xs text-gray-600">
-            Seleccione as raças do catálogo (LOP/CPC). Se trabalha com raças não listadas, pode
-            descrevê-las em "Outras raças".
-          </p>
+        <AccordionSection
+          title={t('dash.breeder.breedsTitle')}
+          eyebrow={t('dash.breeder.eyebrowBreeds')}
+          defaultOpen={noProfile}
+        >
+          <p className="mb-3 text-xs text-gray-600">{t('dash.breeder.breedsDesc')}</p>
           <BreedMultiCombobox
             breeds={breedsCatalog ?? []}
             selectedIds={form.breedIds}
@@ -1065,24 +1103,29 @@ export function BreederTab() {
                 onChange={(e) => setForm((p) => ({ ...p, hasOtherBreeds: e.target.checked }))}
                 className="h-4 w-4 rounded border-gray-300 text-caramel-600 focus:ring-caramel-500"
               />
-              Tenho outras raças não listadas
+              {t('dash.breeder.otherBreeds')}
             </label>
             {form.hasOtherBreeds && (
               <textarea
                 className="input mt-2 min-h-[80px]"
                 value={form.otherBreedsNote}
                 onChange={(e) => setForm((p) => ({ ...p, otherBreedsNote: e.target.value }))}
-                placeholder="Indique as raças que cria (máx. 500 caracteres)…"
+                placeholder={t('dash.breeder.otherBreedsPlaceholder')}
                 maxLength={500}
               />
             )}
           </div>
         </AccordionSection>
 
-        <AccordionSection title="Reconhecimentos e inclusões" eyebrow="Credibilidade">
+        <AccordionSection
+          title={t('dash.breeder.accredTitle')}
+          eyebrow={t('dash.breeder.eyebrowCredibility')}
+        >
           <div className="space-y-5">
             <div>
-              <h4 className="mb-2 text-sm font-semibold text-gray-700">Reconhecimentos oficiais</h4>
+              <h4 className="mb-2 text-sm font-semibold text-gray-700">
+                {t('dash.breeder.officialAccred')}
+              </h4>
               <div className="flex flex-wrap gap-4">
                 <label className="flex items-center gap-2 text-sm text-gray-700">
                   <input
@@ -1091,7 +1134,7 @@ export function BreederTab() {
                     onChange={(e) => setForm((p) => ({ ...p, cpcMember: e.target.checked }))}
                     className="rounded border-gray-300 text-caramel-600 focus:ring-caramel-500"
                   />
-                  Membro do CPC (Clube Português de Canicultura)
+                  {t('dash.breeder.cpcMember')}
                 </label>
                 <label className="flex items-center gap-2 text-sm text-gray-700">
                   <input
@@ -1100,26 +1143,26 @@ export function BreederTab() {
                     onChange={(e) => setForm((p) => ({ ...p, fciAffiliated: e.target.checked }))}
                     className="rounded border-gray-300 text-caramel-600 focus:ring-caramel-500"
                   />
-                  Filiado FCI (Fédération Cynologique Internationale)
+                  {t('dash.breeder.fciAffiliated')}
                 </label>
               </div>
             </div>
 
             <div>
               <h4 className="mb-2 text-sm font-semibold text-gray-700">
-                O que está incluído com cada cachorro
+                {t('dash.breeder.includedTitle')}
               </h4>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {(
                   [
-                    { key: 'vetCheckup', label: 'Check-up veterinário' },
-                    { key: 'microchip', label: 'Microchip implantado' },
-                    { key: 'vaccinations', label: 'Vacinação em dia' },
-                    { key: 'lopRegistry', label: 'Registo no LOP' },
-                    { key: 'kennelName', label: 'Nome de canil' },
-                    { key: 'salesInvoice', label: 'Factura de venda' },
-                    { key: 'food', label: 'Alimentação inicial' },
-                    { key: 'initialTraining', label: 'Treino inicial' },
+                    { key: 'vetCheckup', label: t('dash.breeder.incVetCheckup') },
+                    { key: 'microchip', label: t('dash.breeder.incMicrochip') },
+                    { key: 'vaccinations', label: t('dash.breeder.incVaccinations') },
+                    { key: 'lopRegistry', label: t('dash.breeder.incLopRegistry') },
+                    { key: 'kennelName', label: t('dash.breeder.incKennelName') },
+                    { key: 'salesInvoice', label: t('dash.breeder.incSalesInvoice') },
+                    { key: 'food', label: t('dash.breeder.incFood') },
+                    { key: 'initialTraining', label: t('dash.breeder.incInitialTraining') },
                   ] as const
                 ).map(({ key, label }) => (
                   <label key={key} className="flex items-center gap-2 text-sm text-gray-700">
@@ -1137,22 +1180,23 @@ export function BreederTab() {
 
             <div>
               <h4 className="mb-2 text-sm font-semibold text-gray-700">
-                Vídeo de apresentação (YouTube)
+                {t('dash.breeder.youtubeTitle')}
               </h4>
               <Input
-                label="URL ou ID do vídeo"
+                label={t('dash.breeder.youtubeLabel')}
                 placeholder="https://www.youtube.com/watch?v=..."
                 value={form.youtubeVideoId}
                 onChange={(e) => setForm((p) => ({ ...p, youtubeVideoId: e.target.value }))}
               />
-              <p className="mt-1 text-xs text-gray-500">
-                Cole o link completo ou apenas o ID. Deixe vazio para remover.
-              </p>
+              <p className="mt-1 text-xs text-gray-500">{t('dash.breeder.youtubeHint')}</p>
             </div>
           </div>
         </AccordionSection>
 
-        <AccordionSection title="Recolha e entrega" eyebrow="Levar para casa">
+        <AccordionSection
+          title={t('dash.breeder.pickupTitle')}
+          eyebrow={t('dash.breeder.eyebrowPickup')}
+        >
           <div className="flex flex-col gap-2">
             <label className="flex items-center gap-2 text-sm text-gray-700">
               <input
@@ -1161,7 +1205,7 @@ export function BreederTab() {
                 onChange={(e) => setForm((p) => ({ ...p, pickupInPerson: e.target.checked }))}
                 className="rounded border-gray-300 text-caramel-600 focus:ring-caramel-500"
               />
-              Recolha presencial no canil
+              {t('dash.breeder.pickupInPerson')}
             </label>
             <label className="flex items-center gap-2 text-sm text-gray-700">
               <input
@@ -1170,7 +1214,7 @@ export function BreederTab() {
                 onChange={(e) => setForm((p) => ({ ...p, deliveryByCar: e.target.checked }))}
                 className="rounded border-gray-300 text-caramel-600 focus:ring-caramel-500"
               />
-              Entrega ao domicílio
+              {t('dash.breeder.deliveryByCar')}
             </label>
             <label className="flex items-center gap-2 text-sm text-gray-700">
               <input
@@ -1179,16 +1223,16 @@ export function BreederTab() {
                 onChange={(e) => setForm((p) => ({ ...p, deliveryByPlane: e.target.checked }))}
                 className="rounded border-gray-300 text-caramel-600 focus:ring-caramel-500"
               />
-              Envio aéreo (companhias autorizadas)
+              {t('dash.breeder.deliveryByPlane')}
             </label>
           </div>
           <div className="mt-3">
-            <label className="label">Notas sobre recolha / entrega</label>
+            <label className="label">{t('dash.breeder.pickupNotesLabel')}</label>
             <textarea
               className="input min-h-[80px]"
               value={form.pickupNotes}
               onChange={(e) => setForm((p) => ({ ...p, pickupNotes: e.target.value }))}
-              placeholder="Custos, condições, zonas cobertas..."
+              placeholder={t('dash.breeder.pickupNotesPlaceholder')}
               maxLength={1000}
             />
           </div>
@@ -1213,7 +1257,7 @@ export function BreederTab() {
             (form.description.trim().length < 80 || pendingPhotos.length === 0 || !pendingDgavFile)
           }
         >
-          {noProfile ? 'Criar perfil' : 'Guardar'}
+          {noProfile ? t('dash.breeder.createProfile') : t('dash.breeder.save')}
         </Button>
         {!noProfile && (
           <Button
@@ -1221,13 +1265,13 @@ export function BreederTab() {
             type="button"
             onClick={() => {
               if (isFormDirty()) {
-                const ok = window.confirm('Tem alterações por guardar. Sair sem guardar?')
+                const ok = window.confirm(t('dash.breeder.unsavedConfirm'))
                 if (!ok) return
               }
               setEditing(false)
             }}
           >
-            Cancelar
+            {t('common.cancel')}
           </Button>
         )}
       </div>
@@ -1241,13 +1285,10 @@ export function BreederTab() {
         <Card hover={false}>
           <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-caramel-500">
             <span>◆</span>
-            <span className="italic">Tornar-me criador</span>
+            <span className="italic">{t('dash.breeder.becomeEyebrow')}</span>
           </div>
-          <h2 className="mt-1 font-serif text-2xl text-ink">Criar perfil de criador</h2>
-          <p className="mt-2 text-sm text-muted">
-            Preencha os campos abaixo para criar o seu perfil. A apresentação, pelo menos uma foto e
-            o documento DGAV são obrigatórios. Após criar, poderá submeter para verificação.
-          </p>
+          <h2 className="mt-1 font-serif text-2xl text-ink">{t('dash.breeder.createTitle')}</h2>
+          <p className="mt-2 text-sm text-muted">{t('dash.breeder.createDesc')}</p>
         </Card>
       )}
 
@@ -1259,7 +1300,9 @@ export function BreederTab() {
           {/* Estado + accoes */}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <h3 className="text-lg font-semibold text-gray-900">Estado do criador</h3>
+              <h3 className="text-lg font-semibold text-gray-900">
+                {t('dash.breeder.statusTitle')}
+              </h3>
               <div className="mt-2">
                 <VerificationBadge status={breeder.status} />
               </div>
@@ -1267,7 +1310,7 @@ export function BreederTab() {
             {!editing && (
               <div className="flex shrink-0 flex-wrap items-center gap-2">
                 <Button variant="secondary" onClick={() => setEditing(true)}>
-                  Editar
+                  {t('common.edit')}
                 </Button>
                 {isUnverified && (
                   <Button
@@ -1277,7 +1320,7 @@ export function BreederTab() {
                       setDeleteOpen(true)
                     }}
                   >
-                    Eliminar
+                    {t('common.delete')}
                   </Button>
                 )}
               </div>
@@ -1313,24 +1356,27 @@ export function BreederTab() {
       <Modal
         isOpen={deleteOpen}
         onClose={() => setDeleteOpen(false)}
-        title="Eliminar perfil de criador"
+        title={t('dash.breeder.deleteTitle')}
       >
         <div className="space-y-4">
           <p className="text-sm text-ink">
-            Tem a certeza que pretende eliminar o seu perfil de criador? Esta acção é{' '}
-            <strong className="text-red-600">irreversível</strong> e vai apagar:
+            {t('dash.breeder.deleteIntroBefore')}{' '}
+            <strong className="text-red-600">{t('dash.breeder.irreversible')}</strong>{' '}
+            {t('dash.breeder.deleteIntroAfter')}
           </p>
           <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
-            <li>Todos os dados do perfil ({breeder?.businessName ?? '—'})</li>
-            <li>Galeria ({breeder?.photos?.length ?? 0} foto(s))</li>
-            <li>Documentos de verificação ({breeder?.verificationDocs.length ?? 0})</li>
-            <li>Raças associadas</li>
-            <li>Conversas e mensagens recebidas</li>
-            <li>Avaliações recebidas</li>
+            <li>{t('dash.breeder.deleteItemProfile', { name: breeder?.businessName ?? '—' })}</li>
+            <li>{t('dash.breeder.deleteItemGallery', { count: breeder?.photos?.length ?? 0 })}</li>
+            <li>
+              {t('dash.breeder.deleteItemDocs', {
+                count: breeder?.verificationDocs.length ?? 0,
+              })}
+            </li>
+            <li>{t('dash.breeder.deleteItemBreeds')}</li>
+            <li>{t('dash.breeder.deleteItemMessages')}</li>
+            <li>{t('dash.breeder.deleteItemReviews')}</li>
           </ul>
-          <p className="text-xs text-muted">
-            A sua conta é mantida — pode voltar a criar um perfil de criador no futuro.
-          </p>
+          <p className="text-xs text-muted">{t('dash.breeder.deleteAccountNote')}</p>
           {deleteError && <p className="text-sm text-red-600">{deleteError}</p>}
           <div className="flex justify-end gap-2">
             <Button
@@ -1339,7 +1385,7 @@ export function BreederTab() {
               onClick={() => setDeleteOpen(false)}
               disabled={deleteProfileMutation.isPending}
             >
-              Cancelar
+              {t('common.cancel')}
             </Button>
             <Button
               type="button"
@@ -1347,7 +1393,7 @@ export function BreederTab() {
               loading={deleteProfileMutation.isPending}
               onClick={() => deleteProfileMutation.mutate()}
             >
-              Eliminar definitivamente
+              {t('common.deleteForever')}
             </Button>
           </div>
         </div>
@@ -1356,5 +1402,3 @@ export function BreederTab() {
     </div>
   )
 }
-
-// ──────────────────────────── MessagesTab ────────────────────────────

@@ -4,8 +4,10 @@ import { api } from '../../lib/api'
 import { useAuth } from '../../hooks/useAuth'
 import { Card, Avatar, Badge, Button, Input, PasswordInput, useConfirm } from '../../components/ui'
 import { extractApiError } from '../../lib/errors'
-import { validatePassword } from '../../lib/validation'
+import { validatePasswordLocalized } from '../../lib/validation'
+import { useLocale } from '../../i18n/LocaleContext'
 export function ProfileTab() {
+  const { t } = useLocale()
   const { user, updateUser } = useAuth()
   const [editing, setEditing] = useState(false)
   const [firstName, setFirstName] = useState(user?.firstName ?? '')
@@ -28,9 +30,9 @@ export function ProfileTab() {
 
   async function handleRemoveAvatar() {
     const ok = await confirm({
-      title: 'Remover avatar',
-      message: 'Remover o seu avatar? Voltará a ver as iniciais do seu nome.',
-      confirmLabel: 'Remover',
+      title: t('dash.profile.removeAvatarTitle'),
+      message: t('dash.profile.removeAvatarMsg'),
+      confirmLabel: t('common.remove'),
       variant: 'danger',
     })
     if (!ok) return
@@ -52,10 +54,10 @@ export function ProfileTab() {
     onSuccess: (res) => {
       updateUser(res.data)
       setEditing(false)
-      setProfileMsg({ type: 'success', text: 'Perfil actualizado com sucesso.' })
+      setProfileMsg({ type: 'success', text: t('dash.profile.updated') })
     },
     onError: (err) => {
-      setProfileMsg({ type: 'error', text: extractApiError(err, 'Erro ao actualizar perfil.') })
+      setProfileMsg({ type: 'error', text: extractApiError(err, t('dash.profile.updateError')) })
     },
   })
 
@@ -66,15 +68,12 @@ export function ProfileTab() {
       setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
-      setPwMsg({ type: 'success', text: 'Palavra-passe alterada com sucesso.' })
+      setPwMsg({ type: 'success', text: t('dash.profile.passwordChanged') })
     },
     onError: (err) => {
       setPwMsg({
         type: 'error',
-        text: extractApiError(
-          err,
-          'Erro ao alterar palavra-passe. Verifique a palavra-passe actual.',
-        ),
+        text: extractApiError(err, t('dash.profile.passwordError')),
       })
     },
   })
@@ -90,10 +89,13 @@ export function ProfileTab() {
     },
     onSuccess: (data) => {
       updateUser(data)
-      setAvatarMsg({ type: 'success', text: 'Avatar actualizado.' })
+      setAvatarMsg({ type: 'success', text: t('dash.profile.avatarUpdated') })
     },
     onError: (err) => {
-      setAvatarMsg({ type: 'error', text: extractApiError(err, 'Erro ao carregar avatar.') })
+      setAvatarMsg({
+        type: 'error',
+        text: extractApiError(err, t('dash.profile.avatarUploadError')),
+      })
     },
   })
 
@@ -101,10 +103,13 @@ export function ProfileTab() {
     mutationFn: () => api.delete('/users/me/avatar'),
     onSuccess: () => {
       updateUser({ ...user!, avatarUrl: null })
-      setAvatarMsg({ type: 'success', text: 'Avatar removido.' })
+      setAvatarMsg({ type: 'success', text: t('dash.profile.avatarRemoved') })
     },
     onError: (err) => {
-      setAvatarMsg({ type: 'error', text: extractApiError(err, 'Erro ao remover avatar.') })
+      setAvatarMsg({
+        type: 'error',
+        text: extractApiError(err, t('dash.profile.avatarRemoveError')),
+      })
     },
   })
 
@@ -116,11 +121,11 @@ export function ProfileTab() {
     setAvatarMsg(null)
     // Validacao client-side (defesa em profundidade; backend valida tambem)
     if (file.size > 2 * 1024 * 1024) {
-      setAvatarMsg({ type: 'error', text: 'O ficheiro não pode exceder 2 MB.' })
+      setAvatarMsg({ type: 'error', text: t('dash.profile.avatarTooLarge') })
       return
     }
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      setAvatarMsg({ type: 'error', text: 'Formato inválido. Use JPG, PNG ou WebP.' })
+      setAvatarMsg({ type: 'error', text: t('dash.profile.avatarBadType') })
       return
     }
     avatarUploadMutation.mutate(file)
@@ -136,14 +141,14 @@ export function ProfileTab() {
     e.preventDefault()
     setPwMsg(null)
     if (newPassword !== confirmPassword) {
-      setPwMsg({ type: 'error', text: 'As palavras-passe não coincidem.' })
+      setPwMsg({ type: 'error', text: t('dash.profile.passwordMismatch') })
       return
     }
     // Politica unificada com registo/reset (lib/validation.ts).
     // Sem isto, o change-password client-side aceitava passwords mais fracas
     // do que o registo (apenas length >= 8) — o backend ainda enforces via
     // passwordSchema, mas a UX era ma' (mensagem generica pos-submit).
-    const pwErr = validatePassword(newPassword)
+    const pwErr = validatePasswordLocalized(newPassword, t)
     if (pwErr) {
       setPwMsg({ type: 'error', text: pwErr })
       return
@@ -156,7 +161,11 @@ export function ProfileTab() {
   const roleBadgeVariant =
     user.role === 'BREEDER' ? 'green' : user.role === 'ADMIN' ? 'blue' : 'gray'
   const roleLabel =
-    user.role === 'BREEDER' ? 'Criador' : user.role === 'ADMIN' ? 'Administrador' : 'Utilizador'
+    user.role === 'BREEDER'
+      ? t('dash.profile.roleBreeder')
+      : user.role === 'ADMIN'
+        ? t('dash.profile.roleAdmin')
+        : t('dash.profile.roleUser')
 
   return (
     <div className="space-y-6">
@@ -197,7 +206,7 @@ export function ProfileTab() {
                 onClick={() => avatarInputRef.current?.click()}
                 loading={avatarUploadMutation.isPending}
               >
-                {user.avatarUrl ? 'Alterar foto' : 'Carregar foto'}
+                {user.avatarUrl ? t('dash.profile.changePhoto') : t('dash.profile.uploadPhoto')}
               </Button>
               {user.avatarUrl && (
                 <Button
@@ -207,7 +216,7 @@ export function ProfileTab() {
                   onClick={handleRemoveAvatar}
                   loading={avatarDeleteMutation.isPending}
                 >
-                  Remover
+                  {t('common.remove')}
                 </Button>
               )}
             </div>
@@ -225,7 +234,7 @@ export function ProfileTab() {
           {!editing && (
             <div className="flex shrink-0 justify-center lg:justify-end">
               <Button variant="secondary" onClick={() => setEditing(true)}>
-                Editar perfil
+                {t('dash.profile.edit')}
               </Button>
             </div>
           )}
@@ -235,26 +244,26 @@ export function ProfileTab() {
           <form onSubmit={handleProfileSave} className="mt-6 space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Input
-                label="Nome"
+                label={t('dash.profile.firstName')}
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
                 required
               />
               <Input
-                label="Apelido"
+                label={t('dash.profile.lastName')}
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
                 required
               />
             </div>
             <Input
-              label="Telefone"
+              label={t('dash.profile.phone')}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               type="tel"
               inputMode="tel"
               pattern="^[+0-9 ()\-]{7,20}$"
-              title="Apenas dígitos, espaços, parênteses, + ou -. Mínimo 7 caracteres."
+              title={t('dash.profile.phoneTitle')}
             />
             {profileMsg && (
               <p
@@ -267,10 +276,10 @@ export function ProfileTab() {
             )}
             <div className="flex gap-3">
               <Button type="submit" loading={profileMutation.isPending}>
-                Guardar
+                {t('common.save')}
               </Button>
               <Button variant="secondary" type="button" onClick={() => setEditing(false)}>
-                Cancelar
+                {t('common.cancel')}
               </Button>
             </div>
           </form>
@@ -288,23 +297,25 @@ export function ProfileTab() {
       </Card>
 
       <Card hover={false}>
-        <h3 className="text-lg font-semibold text-gray-900">Alterar palavra-passe</h3>
+        <h3 className="text-lg font-semibold text-gray-900">
+          {t('dash.profile.changePasswordTitle')}
+        </h3>
         <form onSubmit={handlePasswordSave} className="mt-4 space-y-4">
           <PasswordInput
-            label="Palavra-passe actual"
+            label={t('dash.profile.currentPassword')}
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
             required
           />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <PasswordInput
-              label="Nova palavra-passe"
+              label={t('dash.profile.newPassword')}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               required
             />
             <PasswordInput
-              label="Confirmar nova palavra-passe"
+              label={t('dash.profile.confirmNewPassword')}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               required
@@ -320,7 +331,7 @@ export function ProfileTab() {
             </p>
           )}
           <Button type="submit" loading={passwordMutation.isPending}>
-            Alterar palavra-passe
+            {t('dash.profile.changePassword')}
           </Button>
         </form>
       </Card>

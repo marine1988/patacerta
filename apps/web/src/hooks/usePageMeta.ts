@@ -167,7 +167,12 @@ export function usePageMeta(options: PageMetaOptions): void {
       locale === 'en' ? enUrl : canonicalUrlFromPath(localizePath(basePath, locale))
 
     let desiredAlternates: ManagedAlternate[]
-    if (alternatePaths === 'self') {
+    if (noIndex) {
+      // Páginas privadas (área pessoal, publicar): `noindex,nofollow` + canonical
+      // próprio do idioma, sem `hreflang` alternates — não são páginas de
+      // aterragem indexáveis nem fazem sentido como par PT⇄EN para crawlers.
+      desiredAlternates = []
+    } else if (alternatePaths === 'self') {
       desiredAlternates = [{ hreflang: HTML_LANG[locale], href: finalCanonical }]
     } else if (alternatePaths) {
       desiredAlternates = []

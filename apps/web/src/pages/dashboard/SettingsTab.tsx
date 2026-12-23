@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { useLocalizedNavigate } from '../../i18n/LocaleContext'
+import { useLocalizedNavigate, useLocale } from '../../i18n/LocaleContext'
 import { useMutation } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { extractApiError } from '../../lib/errors'
 import { useAuth } from '../../hooks/useAuth'
 import { Card, Button, Modal, Input } from '../../components/ui'
 export function SettingsTab() {
+  const { t } = useLocale()
   const { user, logout } = useAuth()
   const navigate = useLocalizedNavigate()
 
@@ -14,6 +15,7 @@ export function SettingsTab() {
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [exportError, setExportError] = useState<string | null>(null)
   const [exportLoading, setExportLoading] = useState(false)
+  const deleteWord = t('dash.settings.deleteWord')
 
   const deleteMutation = useMutation({
     mutationFn: () => api.delete('/users/me'),
@@ -22,7 +24,7 @@ export function SettingsTab() {
       navigate('/')
     },
     onError: (err) => {
-      setDeleteError(extractApiError(err, 'Erro ao eliminar conta. Tente novamente.'))
+      setDeleteError(extractApiError(err, t('dash.settings.deleteError')))
     },
   })
 
@@ -51,29 +53,28 @@ export function SettingsTab() {
       a.remove()
       URL.revokeObjectURL(url)
     } catch (err) {
-      setExportError(extractApiError(err, 'Erro ao exportar dados. Tente novamente.'))
+      setExportError(extractApiError(err, t('dash.settings.exportError')))
     } finally {
       setExportLoading(false)
     }
   }
 
-  const canConfirmDelete = deleteConfirmText.trim().toUpperCase() === 'ELIMINAR'
+  const canConfirmDelete = deleteConfirmText.trim().toUpperCase() === deleteWord
 
   return (
     <div className="space-y-6">
       <Card hover={false}>
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Notificações</h3>
-        <p className="text-sm text-gray-600">
-          Em breve poderá escolher que notificações recebe. Para já, os avisos importantes da
-          plataforma chegam ao email associado à sua conta.
-        </p>
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">
+          {t('dash.settings.notificationsTitle')}
+        </h3>
+        <p className="text-sm text-gray-600">{t('dash.settings.notificationsBody')}</p>
       </Card>
 
       <Card hover={false}>
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Dados e privacidade</h3>
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">{t('dash.settings.dataTitle')}</h3>
         <div className="flex flex-wrap gap-3">
           <Button variant="secondary" onClick={handleExport} disabled={exportLoading}>
-            {exportLoading ? 'A exportar...' : 'Exportar dados (RGPD)'}
+            {exportLoading ? t('dash.settings.exporting') : t('dash.settings.export')}
           </Button>
           <Button
             variant="danger"
@@ -83,7 +84,7 @@ export function SettingsTab() {
               setShowDeleteModal(true)
             }}
           >
-            Eliminar conta
+            {t('dash.settings.deleteAccount')}
           </Button>
         </div>
         {exportError && <p className="mt-3 text-sm text-red-600">{exportError}</p>}
@@ -97,23 +98,20 @@ export function SettingsTab() {
           setDeleteConfirmText('')
           setDeleteError(null)
         }}
-        title="Eliminar conta"
+        title={t('dash.settings.deleteAccount')}
         size="sm"
       >
         <div className="space-y-4">
+          <p className="text-sm text-gray-600">{t('dash.settings.deleteIntro')}</p>
           <p className="text-sm text-gray-600">
-            Esta acção desactiva a sua conta e anonimiza os seus dados pessoais (nome, email,
-            telefone) de forma irreversível, em conformidade com o RGPD. Não poderá voltar a iniciar
-            sessão com este email.
-          </p>
-          <p className="text-sm text-gray-600">
-            Para confirmar, escreva <strong>ELIMINAR</strong> em maiúsculas no campo abaixo:
+            {t('dash.settings.confirmBefore')} <strong>{deleteWord}</strong>{' '}
+            {t('dash.settings.confirmAfter')}
           </p>
           <Input
-            label="Confirmação"
+            label={t('dash.settings.confirmLabel')}
             value={deleteConfirmText}
             onChange={(e) => setDeleteConfirmText(e.target.value)}
-            placeholder="ELIMINAR"
+            placeholder={deleteWord}
             autoFocus
           />
           {deleteError && <p className="text-sm text-red-600">{deleteError}</p>}
@@ -128,7 +126,7 @@ export function SettingsTab() {
             }}
             disabled={deleteMutation.isPending}
           >
-            Cancelar
+            {t('common.cancel')}
           </Button>
           <Button
             variant="danger"
@@ -139,7 +137,7 @@ export function SettingsTab() {
               deleteMutation.mutate()
             }}
           >
-            Eliminar definitivamente
+            {t('common.deleteForever')}
           </Button>
         </div>
       </Modal>

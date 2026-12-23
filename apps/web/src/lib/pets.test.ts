@@ -3,7 +3,13 @@
 // ============================================
 
 import { describe, it, expect } from 'vitest'
-import { formatPetAge, petBirthDateInputValue, todayDateInputValue } from './pets'
+import {
+  formatPetAge,
+  petBirthDateInputValue,
+  petSexLabel,
+  petSexOptions,
+  todayDateInputValue,
+} from './pets'
 
 const NOW = new Date(2026, 11, 23, 12, 0, 0) // 23 Dez 2026, hora local
 
@@ -57,5 +63,32 @@ describe('petBirthDateInputValue', () => {
 describe('todayDateInputValue', () => {
   it('devolve a data local em YYYY-MM-DD', () => {
     expect(todayDateInputValue(NOW)).toBe('2026-12-23')
+  })
+})
+
+describe('formatPetAge (EN)', () => {
+  it('traduz os intervalos para inglês', () => {
+    expect(formatPetAge('2026-12-23', NOW, 'en')).toBe('Under 1 month')
+    expect(formatPetAge('2026-11-23', NOW, 'en')).toBe('1 month')
+    expect(formatPetAge('2026-10-23', NOW, 'en')).toBe('2 months')
+    expect(formatPetAge('2025-12-23', NOW, 'en')).toBe('1 year')
+    expect(formatPetAge('2024-12-23', NOW, 'en')).toBe('2 years')
+  })
+})
+
+describe('petSexLabel / petSexOptions', () => {
+  it('traduz labels de sexo e preserva PT por omissão', () => {
+    expect(petSexLabel('MALE')).toBe('Macho')
+    expect(petSexLabel('MALE', 'en')).toBe('Male')
+    expect(petSexLabel('FEMALE', 'en')).toBe('Female')
+    expect(petSexLabel('UNKNOWN', 'en')).toBe('Not sure')
+  })
+
+  it('opções EN pela mesma ordem', () => {
+    expect(petSexOptions('en')).toEqual([
+      { value: 'UNKNOWN', label: 'Not sure' },
+      { value: 'MALE', label: 'Male' },
+      { value: 'FEMALE', label: 'Female' },
+    ])
   })
 })

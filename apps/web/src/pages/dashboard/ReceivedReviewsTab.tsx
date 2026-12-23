@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { extractApiError } from '../../lib/errors'
+import { useLocale } from '../../i18n/LocaleContext'
 import { Button, EmptyState, SkeletonAvatarLine, SkeletonText } from '../../components/ui'
 import { Pagination } from '../../components/ui/Pagination'
 import { ReviewCard } from '../../components/reviews/ReviewCard'
@@ -31,6 +32,7 @@ interface ReceivedReviewsTabProps {
  * correto consoante o tipo.
  */
 export function ReceivedReviewsTab({ includeBreeder, includeServices }: ReceivedReviewsTabProps) {
+  const { t } = useLocale()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
   const [replyTarget, setReplyTarget] = useState<UnifiedReview | null>(null)
@@ -58,7 +60,7 @@ export function ReceivedReviewsTab({ includeBreeder, includeServices }: Received
       queryClient.invalidateQueries({ queryKey: ['received-reviews'] })
     },
     onError: (err) => {
-      setReplyError(extractApiError(err, 'Erro ao publicar resposta.'))
+      setReplyError(extractApiError(err, t('dash.received.replyError')))
     },
   })
   const replyService = useMutation({
@@ -70,7 +72,7 @@ export function ReceivedReviewsTab({ includeBreeder, includeServices }: Received
       queryClient.invalidateQueries({ queryKey: ['received-reviews'] })
     },
     onError: (err) => {
-      setReplyError(extractApiError(err, 'Erro ao publicar resposta.'))
+      setReplyError(extractApiError(err, t('dash.received.replyError')))
     },
   })
 
@@ -79,7 +81,7 @@ export function ReceivedReviewsTab({ includeBreeder, includeServices }: Received
 
   if (isLoading) {
     return (
-      <div className="space-y-4 py-4" aria-busy="true" aria-label="A carregar avaliações">
+      <div className="space-y-4 py-4" aria-busy="true" aria-label={t('dash.reviews.loadingAria')}>
         {Array.from({ length: 3 }).map((_, i) => (
           <div key={i} className="rounded-lg border border-line/60 bg-surface p-4">
             <SkeletonAvatarLine size={40} lines={2} />
@@ -98,8 +100,8 @@ export function ReceivedReviewsTab({ includeBreeder, includeServices }: Received
   if (allFailed && (includeBreeder || includeServices)) {
     return (
       <EmptyState
-        title="Erro ao carregar avaliações"
-        description="Tente novamente daqui a alguns instantes."
+        title={t('dash.reviews.loadErrorTitle')}
+        description={t('dash.reviews.loadErrorDesc')}
       />
     )
   }
@@ -122,8 +124,8 @@ export function ReceivedReviewsTab({ includeBreeder, includeServices }: Received
   if (reviews.length === 0) {
     return (
       <EmptyState
-        title="Ainda não recebeu avaliações"
-        description="Quando alguém avaliar o seu perfil de criador ou um dos seus serviços, a avaliação aparece aqui."
+        title={t('dash.received.emptyTitle')}
+        description={t('dash.received.emptyDesc')}
       />
     )
   }
@@ -133,7 +135,9 @@ export function ReceivedReviewsTab({ includeBreeder, includeServices }: Received
       {reviews.map((r) => {
         const isService = r.kind === 'service'
         const targetName = isService ? r.service.title : r.breeder.businessName
-        const contextLabel = isService ? `Serviço · ${targetName}` : `Criador · ${targetName}`
+        const contextLabel = isService
+          ? t('dash.reviews.contextService', { name: targetName })
+          : t('dash.reviews.contextBreeder', { name: targetName })
         const contextTo = isService ? `/servicos/${r.service.slug ?? r.service.id}` : undefined
         return (
           <ReviewCard
@@ -141,7 +145,7 @@ export function ReceivedReviewsTab({ includeBreeder, includeServices }: Received
             review={r}
             context={{ label: contextLabel, to: contextTo }}
             showStatusBadge
-            replyLabel="A sua resposta"
+            replyLabel={t('dash.received.replyLabel')}
             onReplyEdit={
               r.reply
                 ? () => {
@@ -160,7 +164,7 @@ export function ReceivedReviewsTab({ includeBreeder, includeServices }: Received
                     setReplyTarget(r)
                   }}
                 >
-                  Responder
+                  {t('dash.received.reply')}
                 </Button>
               ) : null
             }

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { useAuth } from '../../hooks/useAuth'
+import { useLocale } from '../../i18n/LocaleContext'
 import { usePageMeta } from '../../hooks/usePageMeta'
 import { Tabs, Spinner } from '../../components/ui'
 
@@ -44,14 +45,15 @@ function withFallback(node: React.ReactNode) {
 }
 
 export default function DashboardPage() {
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const { user } = useAuth()
+  const { t } = useLocale()
 
   // Defesa em profundidade: a area pessoal ja' esta bloqueada no
   // robots.txt mas o noindex no HTML evita preview/title incorrecto em
   // partilhas sociais e cobre crawlers que ignorem robots.txt.
   usePageMeta({
-    title: 'Área pessoal',
+    title: t('nav.dashboard'),
     canonicalPath: '/area-pessoal',
     noIndex: true,
   })
@@ -100,7 +102,7 @@ export default function DashboardPage() {
   const tabs = [
     {
       id: 'profile',
-      label: 'Perfil',
+      label: t('dash.tabProfile'),
       icon: (
         <svg
           className="h-4 w-4"
@@ -120,7 +122,7 @@ export default function DashboardPage() {
     },
     {
       id: 'matilha',
-      label: 'A minha matilha',
+      label: t('dash.tabPack'),
       icon: (
         <svg
           className="h-4 w-4"
@@ -146,7 +148,7 @@ export default function DashboardPage() {
       ? [
           {
             id: 'criador',
-            label: hasBreederProfile ? 'Criador' : 'Tornar-me criador',
+            label: hasBreederProfile ? t('dash.tabBreeder') : t('dash.tabBecomeBreeder'),
             icon: (
               <svg
                 className="h-4 w-4"
@@ -170,7 +172,7 @@ export default function DashboardPage() {
       ? [
           {
             id: 'destaque',
-            label: 'Destaque',
+            label: t('dash.tabFeatured'),
             icon: (
               <svg
                 className="h-4 w-4"
@@ -194,7 +196,7 @@ export default function DashboardPage() {
       ? [
           {
             id: 'servicos',
-            label: 'Serviços',
+            label: t('dash.tabServices'),
             icon: (
               <svg
                 className="h-4 w-4"
@@ -217,7 +219,7 @@ export default function DashboardPage() {
       : []),
     {
       id: 'mensagens',
-      label: 'Mensagens',
+      label: t('dash.tabMessages'),
       icon: (
         <svg
           className="h-4 w-4"
@@ -237,7 +239,7 @@ export default function DashboardPage() {
     },
     {
       id: 'avaliacoes',
-      label: 'As minhas avaliações',
+      label: t('dash.tabMyReviews'),
       icon: (
         <svg
           className="h-4 w-4"
@@ -259,7 +261,7 @@ export default function DashboardPage() {
       ? [
           {
             id: 'avaliacoes-recebidas',
-            label: 'Avaliações sobre mim',
+            label: t('dash.tabReceivedReviews'),
             icon: (
               <svg
                 className="h-4 w-4"
@@ -283,7 +285,7 @@ export default function DashboardPage() {
       : []),
     {
       id: 'definicoes',
-      label: 'Definições',
+      label: t('dash.tabSettings'),
       icon: (
         <svg
           className="h-4 w-4"
@@ -304,16 +306,29 @@ export default function DashboardPage() {
     },
   ]
 
-  const defaultTab = tabs.some((t) => t.id === tabParam) ? tabParam : 'profile'
+  const defaultTab = tabs.some((tab) => tab.id === tabParam) ? tabParam : 'profile'
 
   return (
     <div className="page-container">
       <div className="page-header">
-        <h1 className="page-title">Área pessoal</h1>
-        <p className="page-subtitle">Gerir o seu perfil, anúncios, mensagens e avaliações.</p>
+        <h1 className="page-title">{t('nav.dashboard')}</h1>
+        <p className="page-subtitle">{t('dash.subtitle')}</p>
       </div>
 
-      <Tabs tabs={tabs} defaultTab={defaultTab} />
+      <Tabs
+        tabs={tabs}
+        defaultTab={defaultTab}
+        onChange={(tabId) =>
+          setSearchParams(
+            (prev) => {
+              const next = new URLSearchParams(prev)
+              next.set('tab', tabId)
+              return next
+            },
+            { replace: true },
+          )
+        }
+      />
     </div>
   )
 }
