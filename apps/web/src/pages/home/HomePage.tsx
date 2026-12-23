@@ -464,7 +464,11 @@ function HomeReviewsSection({
   summary: HomeReviewsResponse['summary']
   items: HomeReviewItem[]
 }) {
-  const avgLabel = formatRating(summary.avgRating)
+  const avgValue = summary.avgRating
+  const avgLabel =
+    avgValue == null || !Number.isFinite(avgValue) || avgValue <= 0
+      ? null
+      : avgValue.toFixed(1).replace('.', ',')
 
   return (
     <section
