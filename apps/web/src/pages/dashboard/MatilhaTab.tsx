@@ -325,15 +325,32 @@ function PetFormModal({ open, pet, onClose, onSaved }: PetFormModalProps) {
     setSavedWithoutPhoto(false)
   }, [open, pet])
 
-  // Pré-visualização local da fotografia escolhida (object URL revogado no fim).
+  // Pré-visualização local da fotografia escolhida via FileReader (`data:`).
+  // A CSP do web (`img-src 'self' data: https:`) bloqueia `blob:`, por isso a
+  // preview usa uma data URL (já permitida) em vez de `URL.createObjectURL`.
+  // `cancelled` + `abort` garantem que uma leitura antiga (ficheiro trocado
+  // depressa) ou fora de montagem nunca escreve no estado.
   useEffect(() => {
     if (!file) {
       setPreviewUrl(null)
       return
     }
-    const url = URL.createObjectURL(file)
-    setPreviewUrl(url)
-    return () => URL.revokeObjectURL(url)
+    let cancelled = false
+    const reader = new FileReader()
+    setPreviewUrl(null)
+    reader.onload = () => {
+      if (cancelled) return
+      if (typeof reader.result === 'string') setPreviewUrl(reader.result)
+    }
+    reader.onerror = () => {
+      if (cancelled) return
+      setPreviewUrl(null)
+    }
+    reader.readAsDataURL(file)
+    return () => {
+      cancelled = true
+      if (reader.readyState === FileReader.LOADING) reader.abort()
+    }
   }, [file])
 
   const breedOptions = useMemo(

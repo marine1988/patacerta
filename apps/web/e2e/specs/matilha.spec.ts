@@ -14,7 +14,7 @@
  */
 
 import { test, expect, type Page } from '../fixtures/test'
-import type { Response } from '@playwright/test'
+import type { ConsoleMessage, Response } from '@playwright/test'
 import { loginViaApi, dismissConsentBanner } from '../fixtures/auth'
 import { API_BASE_URL, DEMO_CLIENT_EMAILS, DEMO_PASSWORD } from '../fixtures/demo-data'
 import { seedSkipReason } from '../fixtures/env'
@@ -284,11 +284,37 @@ test.describe('"A minha matilha" — CRUD no dashboard', () => {
       await card.getByRole('button', { name: /Editar/ }).click()
       const dialog = page.getByRole('dialog')
       await expect(dialog).toBeVisible()
-      await dialog.getByLabel('Fotografia do cão').setInputFiles({
-        name: 'fotogenico.png',
-        mimeType: 'image/png',
-        buffer: PNG_1X1,
-      })
+
+      // Consola recolhida durante a escolha do ficheiro. Em stage/prod a CSP
+      // (`img-src 'self' data: https:`) bloqueia `blob:` — a pré-visualização
+      // tem de mostrar a data URL e não pode gerar violação de CSP.
+      const consoleMessages: string[] = []
+      const onConsole = (msg: ConsoleMessage) => consoleMessages.push(msg.text())
+      page.on('console', onConsole)
+      try {
+        await dialog.getByLabel('Fotografia do cão').setInputFiles({
+          name: 'fotogenico.png',
+          mimeType: 'image/png',
+          buffer: PNG_1X1,
+        })
+        const preview = dialog.locator('img')
+        await expect(preview).toBeVisible({ timeout: 20_000 })
+        await expect(preview).toHaveAttribute('src', /^data:image\//)
+        await expect
+          .poll(() => preview.evaluate((el: HTMLImageElement) => el.naturalWidth), {
+            timeout: 10_000,
+          })
+          .toBeGreaterThan(0)
+        // NÃO pode aparecer o empty state "Sem fotografia" com a foto escolhida.
+        await expect(dialog.getByTestId('image-fallback')).toHaveCount(0)
+        expect(
+          consoleMessages.filter((m) => /Content Security Policy/i.test(m)),
+          `Violação de CSP ao pré-visualizar a foto:\n${consoleMessages.join('\n')}`,
+        ).toEqual([])
+      } finally {
+        page.off('console', onConsole)
+      }
+
       await dialog.getByRole('button', { name: 'Guardar alterações' }).click()
       await expect(dialog).toBeHidden({ timeout: 20_000 })
 
