@@ -20,8 +20,8 @@ Observações:
 PataCerta passa a ser um hub com várias verticais, descobertas a partir de uma única entrada **Explorar**:
 
 - **Criadores** (vertical actual)
-- **Serviços** (nova vertical) — começa com passeio de cães (`passeio`) e pet sitting (`pet-sitting`), categorias já seeded em `schema.sql`
-- **(Futuro)** Veterinário, Tosquia, Treino, Transporte, Fotografia, Outro — já todas seeded em `service_categories`
+- **Serviços** (nova vertical) — arrancou com passeio de cães (`passeio`) e pet sitting (`pet-sitting`); actualmente activas: `passeio`, `pet-sitting`, `treino`, `tosquia`, `pet-hotel`, `visitas-diarias`
+- **(Futuro)** Veterinário, Transporte, Fotografia, Outro — já todas seeded em `service_categories` mas inactivas
 
 ## 2. Decisões de produto (confirmadas)
 
@@ -38,10 +38,19 @@ PataCerta passa a ser um hub com várias verticais, descobertas a partir de uma 
 
 ### Categorias activas (já seeded no `schema.sql` §8c)
 
+Activas (`is_active = true`):
+
 - `passeio` — "Passeio de Cães"
 - `pet-sitting` — "Pet Sitting"
+- `treino` — "Treino / Comportamento"
+- `tosquia` — "Tosquia / Grooming" (activada na migração `00005_add_extra_service_categories`)
+- `pet-hotel` — "Pet Hotel / Hospedagem" (criada na migração `00005_add_extra_service_categories`)
+- `visitas-diarias` — "Visitas Diárias" (criada na migração `00005_add_extra_service_categories`)
 
-As outras categorias (`veterinario`, `tosquia`, `treino`, `transporte`, `fotografia`, `outro`) ficam na tabela mas **filtradas fora da UI pública** por uma coluna `is_active_mvp` (ou whitelist hardcoded no controller). Assim podemos acender verticais novas sem mudanças de schema.
+As restantes categorias (`veterinario`, `transporte`, `fotografia`, `outro`) ficam na tabela
+**inactivas** (`is_active = false`) e são filtradas fora da UI pública pelo endpoint
+`GET /api/services/categories` (que devolve só `isActive = true`). Assim podemos acender verticais
+novas sem mudanças de schema — a lista activa é dados, não código.
 
 ### Fora do scope MVP
 
@@ -92,7 +101,7 @@ model ServiceCategory {
   id       Int    @id @default(autoincrement())
   nameSlug String @unique @map("name_slug") @db.VarChar(50)
   namePt   String @map("name_pt") @db.VarChar(100)
-  isActive Boolean @default(false) @map("is_active")  // UI whitelist — MVP: só passeio e pet-sitting true
+  isActive Boolean @default(false) @map("is_active")  // UI whitelist — activas: passeio, pet-sitting, treino, tosquia, pet-hotel, visitas-diarias
 
   services Service[]
 

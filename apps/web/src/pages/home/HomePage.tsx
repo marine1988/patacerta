@@ -356,11 +356,29 @@ export function HomePage() {
               description="Treinadores que trabalham obediência, comportamento e socialização — métodos de reforço positivo, sessões individuais ou em grupo."
               href="/pesquisar?tipo=servicos&categoria=treino"
             />
+            <ServiceCategoryCard
+              eyebrow="04"
+              title="Tosquia"
+              description="Banhos, tosquias e cuidados de pelagem em salão ou ao domicílio. Profissionais que respeitam o ritmo do cão e explicam cada passo."
+              href="/pesquisar?tipo=servicos&categoria=tosquia"
+            />
+            <ServiceCategoryCard
+              eyebrow="05"
+              title="Pet hotel"
+              description="Alojamento com supervisão enquanto está de viagem. Espaço próprio, rotina próxima da de casa e actualizações durante a estadia."
+              href="/pesquisar?tipo=servicos&categoria=pet-hotel"
+            />
+            <ServiceCategoryCard
+              eyebrow="06"
+              title="Visitas diárias"
+              description="Visitas ao seu domicílio para alimentar, passear e fazer companhia — ideal para dias longos ou viagens curtas."
+              href="/pesquisar?tipo=servicos&categoria=visitas-diarias"
+            />
           </div>
 
           <div className="mt-8 flex flex-col items-start gap-5 border-t border-line pt-6 sm:mt-10 sm:flex-row sm:items-center sm:justify-between sm:pt-8">
             <p className="font-serif text-lg italic text-muted">
-              Mais categorias a chegar — banhos, transporte, veterinária.
+              Em breve: veterinária, transporte e fotografia.
             </p>
             <Link to="/pesquisar?tipo=servicos" className="btn-primary">
               Ver todos os serviços

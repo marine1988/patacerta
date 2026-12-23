@@ -1085,7 +1085,10 @@ export const getServiceById = asyncHandler(async (req, res) => {
  */
 export const listActiveCategories = asyncHandler(async (_req, res) => {
   // Categorias activas mudam raramente (gestao admin). Cache 1h.
-  const categories = await cacheGetOrSet('services:active-categories:v1', 3600_000, async () =>
+  // v2: as categorias activas mudaram (tosquia, pet-hotel, visitas-diarias) —
+  // a chave nova evita servir a lista antiga (3 categorias) durante 1h depois
+  // do deploy da migração 00005.
+  const categories = await cacheGetOrSet('services:active-categories:v2', 3600_000, async () =>
     prisma.serviceCategory.findMany({
       where: { isActive: true },
       orderBy: { namePt: 'asc' },

@@ -301,15 +301,19 @@ async function main() {
   console.log(`  ✓ ${BREEDS.length} breeds seeded`)
 
   // ---- Service Categories ----
-  // Apenas passeio e pet-sitting activas no MVP; restantes na tabela para
-  // activar em iterações futuras sem migração.
+  // Activas: passeio, pet-sitting, treino, tosquia, pet-hotel, visitas-diarias.
+  // As restantes ficam na tabela inactivas para activar em iterações futuras
+  // sem migração. A mesma mudança de dados vive também na migração
+  // 00005_add_extra_service_categories (o seed está OFF em stage/prod).
   console.log('\nSeeding service categories...')
   const serviceCategoriesData = [
     { nameSlug: 'passeio', namePt: 'Passeio de Cães', isActive: true },
     { nameSlug: 'pet-sitting', namePt: 'Pet Sitting', isActive: true },
     { nameSlug: 'treino', namePt: 'Treino / Comportamento', isActive: true },
+    { nameSlug: 'tosquia', namePt: 'Tosquia / Grooming', isActive: true },
+    { nameSlug: 'pet-hotel', namePt: 'Pet Hotel / Hospedagem', isActive: true },
+    { nameSlug: 'visitas-diarias', namePt: 'Visitas Diárias', isActive: true },
     { nameSlug: 'veterinario', namePt: 'Veterinário', isActive: false },
-    { nameSlug: 'tosquia', namePt: 'Tosquia / Grooming', isActive: false },
     { nameSlug: 'transporte', namePt: 'Transporte de Animais', isActive: false },
     { nameSlug: 'fotografia', namePt: 'Fotografia Animal', isActive: false },
     { nameSlug: 'outro', namePt: 'Outro', isActive: false },

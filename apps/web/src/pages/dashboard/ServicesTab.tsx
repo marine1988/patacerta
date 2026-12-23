@@ -3,7 +3,7 @@
 // ============================================
 //
 // Tab "Serviços" no Painel: gestão dos próprios anúncios
-// (passeios + pet-sitting + treino) com:
+// (passeios, pet-sitting, treino, tosquia, pet hotel, visitas diárias) com:
 //   - Lista filtrável por estado (tabs)
 //   - Form de criação/edição em secções colapsáveis
 //   - Drag-and-drop + botões para reordenar fotos
@@ -548,7 +548,8 @@ export function ServicesTab() {
         <div className="min-w-0">
           <h3 className="text-lg font-semibold text-gray-900">Os meus anúncios</h3>
           <p className="text-sm text-gray-500">
-            Crie e faça a gestão dos seus anúncios de passeios, pet-sitting e treino.
+            Crie e faça a gestão dos seus anúncios de passeios, pet-sitting, treino, tosquia, pet
+            hotel e visitas diárias.
           </p>
         </div>
         <Button className="shrink-0" onClick={startNew}>

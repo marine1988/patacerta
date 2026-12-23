@@ -1,8 +1,9 @@
-import { lazy, Suspense, useCallback } from 'react'
+import { lazy, Suspense, useCallback, useEffect } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { usePageMeta } from '../../hooks/usePageMeta'
 import { breadcrumbListJsonLd } from '../../lib/jsonld'
+import { useServiceCategories } from '../../lib/useLookups'
 import { Breadcrumbs, type BreadcrumbItem } from '../../components/shared/Breadcrumbs'
 
 // As views são lazy-loaded para que quem entra em /pesquisar só
@@ -73,6 +74,23 @@ export function PesquisarPage() {
   const tipo: PesquisarTipo = searchParams.get('tipo') === 'servicos' ? 'servicos' : 'criadores'
   const vista: PesquisarVista = searchParams.get('vista') === 'mapa' ? 'mapa' : 'lista'
 
+  // Links de categoria (homepage, página de detalhe) chegam como slug
+  // (`?categoria=pet-hotel`), mas o filtro das vistas trabalha com o id
+  // numérico (`?categoryId=9`). Traduzimos o slug assim que o catálogo
+  // carrega e reescrevemos a URL (replace, sem entrada extra no histórico).
+  const { data: categories = [] } = useServiceCategories()
+  useEffect(() => {
+    if (tipo !== 'servicos') return
+    const slug = searchParams.get('categoria')
+    if (!slug || searchParams.get('categoryId') || categories.length === 0) return
+    const match = categories.find((c) => c.nameSlug === slug)
+    if (!match) return
+    const params = new URLSearchParams(searchParams)
+    params.delete('categoria')
+    params.set('categoryId', String(match.id))
+    setSearchParams(params, { replace: true })
+  }, [tipo, searchParams, categories, setSearchParams])
+
   // SEO: título e descrição mudam com o tipo, mas o canónico é sempre
   // /pesquisar (ignoramos query params para não criar URLs duplicadas).
   // Breadcrumb partilhada visual + schema.
@@ -93,7 +111,7 @@ export function PesquisarPage() {
         : 'Pesquisar Criadores Verificados em Portugal',
     description:
       tipo === 'servicos'
-        ? 'Pesquise serviços para cães em Portugal: passeios, pet-sitting, treino, banhos e tosquia. Filtre por distrito, concelho e preço.'
+        ? 'Pesquise serviços para cães em Portugal: passeios, pet-sitting, treino, tosquia, pet hotel e visitas diárias. Filtre por distrito, concelho e preço.'
         : 'Pesquise criadores de cães verificados em Portugal. Filtre por raça, distrito e concelho. Perfis com NIF, número DGAV e avaliações reais.',
     canonicalPath: '/pesquisar',
     jsonLd: breadcrumbListJsonLd(breadcrumbs),
@@ -109,6 +127,7 @@ export function PesquisarPage() {
       params.delete('speciesId')
     } else {
       params.delete('categoryId')
+      params.delete('categoria')
       params.delete('priceMin')
       params.delete('priceMax')
       params.delete('municipalityId')

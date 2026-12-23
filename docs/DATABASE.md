@@ -366,7 +366,7 @@ Especies de animais (cao, gato, etc).
 
 ### ServiceCategory
 
-Categorias de servicos (passeios, pet-sitting, etc).
+Categorias de servicos (passeios, pet-sitting, treino, tosquia, pet-hotel, visitas-diarias sao as activas; veterinario, transporte, fotografia e outro ficam inactivas). A coluna `is_active` e a whitelist da UI publica — `GET /api/services/categories` devolve so as activas.
 
 ## Migracoes
 
