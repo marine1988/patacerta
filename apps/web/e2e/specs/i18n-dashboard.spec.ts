@@ -56,6 +56,38 @@ async function assertNoPortugueseUI(page: Page) {
   }
 }
 
+/**
+ * Login programático + navegação para uma rota EN, sem a corrida de refresh.
+ *
+ * O mount do AuthContext dispara `POST /api/auth/refresh` (rotação atómica do
+ * cookie) depois do `loginViaApi`. Sair logo para outra rota aborta esse
+ * pedido DEPOIS de o servidor já ter rotacionado o token → o refresh seguinte
+ * é lido como reutilização e a cadeia é revogada (aterra em /en/login).
+ * Esperar pela resposta do refresh antes de navegar elimina a corrida.
+ */
+async function loginAndGoto(
+  page: Page,
+  request: Parameters<typeof loginViaApi>[0],
+  email: string,
+  path: string,
+) {
+  let refreshDone!: () => void
+  const refresh = new Promise<void>((resolve) => {
+    refreshDone = resolve
+  })
+  const onResponse = (res: { url(): string; request(): { method(): string } }) => {
+    if (res.url().includes('/api/auth/refresh') && res.request().method() === 'POST') refreshDone()
+  }
+  page.on('response', onResponse)
+  try {
+    await loginViaApi(request, page, email)
+    await Promise.race([refresh, page.waitForTimeout(5_000)])
+  } finally {
+    page.off('response', onResponse)
+  }
+  await page.goto(path)
+}
+
 test.describe('i18n PT/EN — área pessoal e publicação @prod-safe', () => {
   test('sem sessão, /en/dashboard e /en/publish redireccionam para /en/login', async ({ page }) => {
     await page.goto('/en/dashboard')
@@ -104,8 +136,7 @@ test.describe('i18n PT/EN — área pessoal e publicação @prod-safe', () => {
       page,
       request,
     }) => {
-      await loginViaApi(request, page, CLIENT_EMAIL)
-      await page.goto('/en/dashboard')
+      await loginAndGoto(page, request, CLIENT_EMAIL, '/en/dashboard')
       await waitForMain(page)
       await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible({
         timeout: HEAD_TIMEOUT,
@@ -192,8 +223,7 @@ test.describe('i18n PT/EN — área pessoal e publicação @prod-safe', () => {
       page,
       request,
     }) => {
-      await loginViaApi(request, page, DEMO_BREEDER_EMAILS[0]!)
-      await page.goto('/en/dashboard')
+      await loginAndGoto(page, request, DEMO_BREEDER_EMAILS[0]!, '/en/dashboard')
       await waitForMain(page)
 
       await expect(page.getByRole('tab', { name: 'Breeder', exact: true })).toBeVisible({
@@ -224,9 +254,7 @@ test.describe('i18n PT/EN — área pessoal e publicação @prod-safe', () => {
       page,
       request,
     }) => {
-      await loginViaApi(request, page, CLIENT_EMAIL)
-
-      await page.goto('/en/dashboard?tab=matilha')
+      await loginAndGoto(page, request, CLIENT_EMAIL, '/en/dashboard?tab=matilha')
       await expect(page.getByRole('tab', { name: 'My pack', exact: true })).toHaveAttribute(
         'aria-selected',
         'true',
@@ -248,8 +276,7 @@ test.describe('i18n PT/EN — área pessoal e publicação @prod-safe', () => {
       page,
       request,
     }) => {
-      await loginViaApi(request, page, CLIENT_EMAIL)
-      await page.goto('/en/publish')
+      await loginAndGoto(page, request, CLIENT_EMAIL, '/en/publish')
       await waitForMain(page)
 
       await expect(page.getByRole('heading', { name: 'Post a listing', level: 1 })).toBeVisible({
@@ -275,8 +302,7 @@ test.describe('i18n PT/EN — área pessoal e publicação @prod-safe', () => {
       page,
       request,
     }) => {
-      await loginViaApi(request, page, CLIENT_EMAIL)
-      await page.goto('/en/dashboard')
+      await loginAndGoto(page, request, CLIENT_EMAIL, '/en/dashboard')
       await waitForMain(page)
 
       await page.locator('button[aria-haspopup="menu"]').first().click()
