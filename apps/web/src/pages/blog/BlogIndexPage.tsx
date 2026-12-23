@@ -120,7 +120,7 @@ function BlogCard({ post }: { post: BlogPostMeta }) {
           alt=""
           variant="generic"
           decorative
-          className="transition-transform duration-500 group-hover:scale-[1.02]"
+          imgClassName="object-top transition-transform duration-500 group-hover:scale-[1.02]"
         />
       </Link>
       <div className="flex flex-1 flex-col gap-3 p-5 sm:p-6">

@@ -196,6 +196,7 @@ export function BlogPostPage() {
                 alt={post.title}
                 variant="generic"
                 loading="eager"
+                imgClassName="object-top"
               />
             </div>
           )}
