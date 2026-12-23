@@ -133,7 +133,7 @@ test.describe('i18n PT/EN — área pessoal e publicação @prod-safe', () => {
           await expect(page.getByRole('heading', { name: 'My pack', level: 2 })).toBeVisible({
             timeout: HEAD_TIMEOUT,
           })
-          await expect(page.getByRole('button', { name: 'Add dog' })).toBeVisible()
+          await expect(page.getByRole('button', { name: 'Add dog' }).first()).toBeVisible()
         },
         criador: async () => {
           await expect(page.getByText('Create breeder profile').first()).toBeVisible({
