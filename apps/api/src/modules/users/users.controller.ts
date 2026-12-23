@@ -144,6 +144,20 @@ export const deleteMe = asyncHandler(async (req, res) => {
     })
     await tx.pet.deleteMany({ where: { userId } })
 
+    // 2c. "Pedir um serviço": os pedidos associados contêm contacto e
+    // mensagem em texto livre (PII). Anonimiza-se o conteúdo e mantém-se o
+    // registo (estatística/auditoria) — nunca sobrevive PII ao soft-delete.
+    await tx.serviceRequest.updateMany({
+      where: { userId },
+      data: {
+        contactName: 'Utilizador Eliminado',
+        contactEmail: `${deletedTag}@eliminado.patacerta.pt`,
+        contactPhone: null,
+        petDetails: null,
+        message: '',
+      },
+    })
+
     // 3. Revogar todas as sessoes activas. Sem isto, o utilizador
     // "eliminado" pseudonimizado podia continuar a obter access tokens
     // via refresh (cookie httpOnly ja' enviado pelo browser) ate' 7d.
@@ -251,6 +265,7 @@ export const exportMe = asyncHandler(async (req, res) => {
     auditLogs,
     sponsoredSlotsPaid,
     pets,
+    serviceRequests,
   ] = await Promise.all([
     prisma.breeder.findUnique({
       where: { userId },
@@ -407,6 +422,31 @@ export const exportMe = asyncHandler(async (req, res) => {
       },
       orderBy: { createdAt: 'asc' },
     }),
+    // "Pedir um serviço": pedidos submetidos enquanto autenticado, com
+    // categoria/distrito/concelho resolvidos.
+    prisma.serviceRequest.findMany({
+      where: { userId },
+      select: {
+        id: true,
+        categoryId: true,
+        category: { select: { id: true, namePt: true, nameSlug: true } },
+        districtId: true,
+        district: { select: { id: true, namePt: true } },
+        municipalityId: true,
+        municipality: { select: { id: true, namePt: true } },
+        desiredDate: true,
+        frequency: true,
+        petDetails: true,
+        message: true,
+        contactName: true,
+        contactEmail: true,
+        contactPhone: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+      orderBy: { createdAt: 'asc' },
+    }),
   ])
 
   // Messages recebidas: todas as messages nas threads em que o utilizador
@@ -459,6 +499,7 @@ export const exportMe = asyncHandler(async (req, res) => {
     },
     sponsoredSlotsPaid,
     pets,
+    serviceRequests,
     auditLog: auditLogs,
   }
 

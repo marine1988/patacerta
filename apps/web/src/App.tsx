@@ -89,6 +89,11 @@ const BlogIndexPage = lazy(() =>
 const BlogPostPage = lazy(() =>
   import('./pages/blog/BlogPostPage').then((m) => ({ default: m.BlogPostPage })),
 )
+const PedirServicoPage = lazy(() =>
+  import('./pages/pedir-servico/PedirServicoPage').then((m) => ({
+    default: m.PedirServicoPage,
+  })),
+)
 
 /**
  * Redirige rotas legadas (/diretorio, /servicos, /mapa, /explorar) para /pesquisar
@@ -173,6 +178,7 @@ export function App() {
           <Route path="/termos-pagamento" element={<PaymentTermsPage />} />
           <Route path="/perguntas-frequentes" element={<FaqPage />} />
           <Route path="/feedback" element={<FeedbackPage />} />
+          <Route path="/pedir-servico" element={<PedirServicoPage />} />
 
           {/* Protected — any authenticated user */}
           <Route

@@ -18,10 +18,13 @@ import {
   listReportsQuerySchema,
   auditLogsQuerySchema,
   listFeedbackSchema,
+  listServiceRequestsQuerySchema,
+  updateServiceRequestStatusSchema,
 } from '@patacerta/shared'
 import * as ctrl from './admin.controller.js'
 import * as sponsoredCtrl from '../sponsored-slots/admin-sponsored-slots.controller.js'
 import * as feedbackCtrl from '../feedback/feedback.controller.js'
+import * as serviceRequestsCtrl from '../service-requests/service-requests.controller.js'
 
 export const adminRouter = Router()
 
@@ -148,6 +151,20 @@ adminRouter.delete('/sponsored-slots/:id', sponsoredCtrl.deleteSponsoredSlot)
 // Feedback (admin-only): listagem paginada + export Markdown para o Hermes.
 adminRouter.get('/feedback', validate(listFeedbackSchema, 'query'), feedbackCtrl.listFeedback)
 adminRouter.get('/feedback/export.md', feedbackCtrl.exportFeedback)
+
+// Pedidos de serviço ("Pedir um serviço"): listagem paginada + filtro status
+// + actualização de estado. Sem criação aqui — o POST é público em
+// /api/service-requests.
+adminRouter.get(
+  '/service-requests',
+  validate(listServiceRequestsQuerySchema, 'query'),
+  serviceRequestsCtrl.listServiceRequests,
+)
+adminRouter.patch(
+  '/service-requests/:id',
+  validate(updateServiceRequestStatusSchema),
+  serviceRequestsCtrl.updateServiceRequestStatus,
+)
 
 // Internal/maintenance — utilitarios admin para staging
 // (bloqueados em producao pelo controller via NODE_ENV check).

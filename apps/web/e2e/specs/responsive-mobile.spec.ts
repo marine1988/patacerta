@@ -71,7 +71,13 @@ test.describe('Responsivo mobile @prod-safe', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 20_000 })
   })
 
-  for (const route of ['/', '/pesquisar', '/pesquisar?tipo=servicos', '/termos']) {
+  for (const route of [
+    '/',
+    '/pesquisar',
+    '/pesquisar?tipo=servicos',
+    '/termos',
+    '/pedir-servico',
+  ]) {
     test(`sem overflow horizontal em ${route}`, async ({ page }) => {
       await page.goto(route)
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 20_000 })

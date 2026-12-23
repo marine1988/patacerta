@@ -285,3 +285,79 @@ Equipa PataCerta`
   )
   await sendMail({ to, subject, html, text })
 }
+
+/** True quando existe um provider de email configurado (RESEND_API_KEY). */
+export function isEmailConfigured(): boolean {
+  return isConfigured()
+}
+
+export interface ServiceRequestNotificationParams {
+  requestId: number
+  categoryName: string
+  districtName: string
+  municipalityName: string
+  desiredDate: Date | null
+  frequency: string | null
+}
+
+/**
+ * Notifica a equipa de um novo pedido de serviço ("Pedir um serviço").
+ *
+ * SEM dados pessoais de propósito: só o id, o serviço, a localização e o
+ * link para o painel admin. O contacto e a mensagem ficam apenas na BD e
+ * no painel — nada de PII em caixas de correio partilhadas ou logs de
+ * provider.
+ */
+export async function sendServiceRequestNotificationEmail(
+  to: string,
+  params: ServiceRequestNotificationParams,
+): Promise<void> {
+  const { requestId, categoryName, districtName, municipalityName, desiredDate, frequency } = params
+  const clean = (v: string) => v.replace(/[\r\n]+/g, ' ').trim()
+  const safeCategory = escapeHtml(clean(categoryName))
+  const safeLocation = escapeHtml(clean(`${municipalityName}, ${districtName}`))
+  const dateFmt = desiredDate
+    ? desiredDate.toLocaleDateString('pt-PT', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+      })
+    : 'Sem data definida'
+  const subject = `Novo pedido de serviço — ${clean(categoryName)} | PataCerta`
+  const adminUrl = `${getFrontendBaseUrl()}/admin?tab=pedidos`
+
+  const row = (labelTxt: string, valueTxt: string) =>
+    `<tr>
+      <td style="padding:6px 14px 6px 0;font-family:${SANS};font-size:14px;color:${BRAND.subtle};">${escapeHtml(labelTxt)}</td>
+      <td style="padding:6px 0;font-family:${SANS};font-size:14px;font-weight:600;color:${BRAND.ink};">${escapeHtml(valueTxt)}</td>
+    </tr>`
+
+  const text = `Novo pedido de serviço na PataCerta.
+
+  Pedido: #${requestId}
+  Serviço: ${clean(categoryName)}
+  Localização: ${clean(municipalityName)}, ${clean(districtName)}
+  Data desejada: ${dateFmt}
+  Frequência: ${frequency ? clean(frequency) : 'Não indicada'}
+
+Ver os detalhes (contacto e mensagem) no painel de administração:
+${adminUrl}`
+
+  const html = baseLayout(
+    subject,
+    `${heading('Novo pedido de serviço')}
+     ${paragraph('Foi submetido um novo pedido em <strong style="color:' + BRAND.ink + '">/pedir-servico</strong>.')}
+     <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0;border-collapse:collapse;">
+       ${row('Pedido', `#${requestId}`)}
+       ${row('Serviço', safeCategory)}
+       ${row('Localização', safeLocation)}
+       ${row('Data desejada', dateFmt)}
+       ${row('Frequência', frequency ? clean(frequency) : 'Não indicada')}
+     </table>
+     ${paragraph('O contacto e a mensagem do utilizador estão apenas no painel de administração.')}
+     ${ctaButton(adminUrl, 'Abrir pedidos no admin')}
+     ${fallbackLink(adminUrl)}`,
+  )
+  await sendMail({ to, subject, html, text })
+}

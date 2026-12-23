@@ -244,6 +244,51 @@ model Pet {
 
 Migração: `apps/api/prisma/migrations/00004_add_pets/migration.sql`.
 
+### ServiceRequest — "Pedir um serviço" (lead/concierge)
+
+Pedido público recolhido pelo wizard de `/pedir-servico`. `userId` é opcional
+(pedido anónimo permitido; `SetNull` — eliminar a conta não apaga o pedido,
+que é anonimizado no `deleteMe`). `categoryId`/`districtId`/`municipalityId`
+são FKs obrigatórias (`Restrict`). Nunca há leitura pública — só o painel
+admin lê pedidos.
+
+```prisma
+enum ServiceRequestStatus {
+  NEW
+  CONTACTED
+  CLOSED
+}
+
+model ServiceRequest {
+  id             Int                  @id @default(autoincrement())
+  userId         Int?                 @map("user_id")
+  categoryId     Int                  @map("category_id")
+  districtId     Int                  @map("district_id")
+  municipalityId Int                  @map("municipality_id")
+  desiredDate    DateTime?            @map("desired_date")
+  frequency      String?              @db.VarChar(30)
+  petDetails     String?              @map("pet_details") @db.VarChar(500)
+  message        String               @db.Text
+  contactName    String               @map("contact_name") @db.VarChar(120)
+  contactEmail   String               @map("contact_email") @db.VarChar(255)
+  contactPhone   String?              @map("contact_phone") @db.VarChar(30)
+  status         ServiceRequestStatus @default(NEW)
+  createdAt      DateTime             @default(now()) @map("created_at")
+  updatedAt      DateTime             @updatedAt @map("updated_at")
+
+  user         User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  category     ServiceCategory @relation(fields: [categoryId], references: [id])
+  district     District        @relation(fields: [districtId], references: [id])
+  municipality Municipality    @relation(fields: [municipalityId], references: [id])
+
+  @@index([status, createdAt])
+  @@index([categoryId, districtId])
+  @@map("service_requests")
+}
+```
+
+Migração: `apps/api/prisma/migrations/00006_add_service_requests/migration.sql`.
+
 ## Enums
 
 ```prisma

@@ -129,6 +129,9 @@ export function HomePage() {
                 <Link to="/pesquisar?tipo=servicos" className="btn-secondary">
                   Ver serviços
                 </Link>
+                <Link to="/pedir-servico" className="btn-secondary">
+                  Pedir um serviço
+                </Link>
               </div>
             </div>
 

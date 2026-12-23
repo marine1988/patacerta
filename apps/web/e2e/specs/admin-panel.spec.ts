@@ -32,6 +32,7 @@ const ADMIN_TABS = [
   'Patrocinados',
   'Auditoria',
   'Feedback',
+  'Pedidos',
 ] as const
 
 test.describe('Painel de administração @prod-safe', () => {

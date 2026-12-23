@@ -325,6 +325,15 @@ export const feedbackCreateRateLimit = rateLimit({
   bucket: 'feedback-create',
 })
 
+// "Pedir um serviço" é público (anónimo ou autenticado) — chave por IP.
+// 10 pedidos/hora é folgado para uso humano e trava spam de formulário.
+export const serviceRequestCreateRateLimit = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  message: 'Limite de pedidos atingido. Tente novamente dentro de uma hora.',
+  bucket: 'service-request-create',
+})
+
 // Protege as mutacoes owner-side de servicos (PATCH/DELETE/publish/pause)
 // de abuso ou scripts mal-comportados. Limite generoso — reflecte uso normal.
 export const serviceMutationRateLimit = rateLimit({

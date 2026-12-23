@@ -24,6 +24,7 @@ import { breedsRouter } from './modules/breeds/breeds.router.js'
 import { sponsoredSlotsRouter } from './modules/sponsored-slots/sponsored-slots.router.js'
 import { consentRouter } from './modules/consent/consent.router.js'
 import { feedbackRouter } from './modules/feedback/feedback.router.js'
+import { serviceRequestsRouter } from './modules/service-requests/service-requests.router.js'
 import { petsRouter } from './modules/pets/pets.router.js'
 import { blogRouter } from './modules/blog/blog.router.js'
 import { sitemapRouter } from './modules/sitemap/sitemap.router.js'
@@ -223,6 +224,7 @@ app.use('/api/sponsored-slots', sponsoredSlotsRouter)
 app.use('/api/payments', paymentsRouter)
 app.use('/api/consent', consentRouter)
 app.use('/api/feedback', feedbackRouter)
+app.use('/api/service-requests', serviceRequestsRouter)
 app.use('/api/pets', petsRouter)
 app.use('/api/blog', blogRouter)
 app.use('/api/admin', adminRouter)

@@ -59,6 +59,7 @@ export function Footer() {
               <ul className="space-y-2">
                 <FooterLink to="/pesquisar">Criadores</FooterLink>
                 <FooterLink to="/pesquisar?tipo=servicos">Serviços</FooterLink>
+                <FooterLink to="/pedir-servico">Pedir um serviço</FooterLink>
                 <FooterLink to="/blog">Blog</FooterLink>
                 <FooterLink to="/pesquisar?vista=mapa">Mapa</FooterLink>
                 <FooterLink to="/registar">Juntar-me como criador</FooterLink>

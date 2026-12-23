@@ -58,10 +58,11 @@
 
 ## 5. Admin (Seed)
 
-| Variável         | Obrigatória? | Ambiente | Serviço | Default              | Descrição                                                                                                                  |
-| ---------------- | ------------ | -------- | ------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `ADMIN_EMAIL`    | Sim (prod)   | todos    | api     | `admin@patacerta.pt` | Email do super-admin criado no seed. **Em prod é obrigatório** (sem fallback)                                              |
-| `ADMIN_PASSWORD` | Sim (prod)   | todos    | api     | —                    | Password do super-admin. **Em prod é obrigatório** (min 12 chars: maiúsculas, minúsculas, dígitos e um caractere especial) |
+| Variável                        | Obrigatória? | Ambiente | Serviço | Default              | Descrição                                                                                                                                                                                          |
+| ------------------------------- | ------------ | -------- | ------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ADMIN_EMAIL`                   | Sim (prod)   | todos    | api     | `admin@patacerta.pt` | Email do super-admin criado no seed. **Em prod é obrigatório** (sem fallback)                                                                                                                      |
+| `ADMIN_PASSWORD`                | Sim (prod)   | todos    | api     | —                    | Password do super-admin. **Em prod é obrigatório** (min 12 chars: maiúsculas, minúsculas, dígitos e um caractere especial)                                                                         |
+| `SERVICE_REQUESTS_NOTIFY_EMAIL` | Não          | todos    | api     | vazio                | Destinatário das notificações de novos pedidos de serviço (`/pedir-servico`). Fallback: `ADMIN_EMAIL`. Sem valor (ou sem `RESEND_API_KEY`) não envia email — o pedido fica visível no painel admin |
 
 ## 6. Email (Resend)
 

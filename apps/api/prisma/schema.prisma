@@ -106,6 +106,7 @@ model User {
   feedbacks              Feedback[]
   feedbackVotes          FeedbackVote[]
   pets                   Pet[]
+  serviceRequests        ServiceRequest[]
 
   @@map("users")
 }
@@ -393,9 +394,10 @@ model District {
   latitude  Float?
   longitude Float?
 
-  municipalities Municipality[]
-  breeders       Breeder[]
-  services       Service[]
+  municipalities  Municipality[]
+  breeders        Breeder[]
+  services        Service[]
+  serviceRequests ServiceRequest[]
 
   @@map("districts")
 }
@@ -410,6 +412,7 @@ model Municipality {
   breeders        Breeder[]
   services        Service[]
   serviceCoverage ServiceCoverage[]
+  serviceRequests ServiceRequest[]
 
   @@index([districtId])
   @@map("municipalities")
@@ -691,7 +694,8 @@ model ServiceCategory {
   namePt   String  @map("name_pt") @db.VarChar(100)
   isActive Boolean @default(false) @map("is_active")
 
-  services Service[]
+  services        Service[]
+  serviceRequests ServiceRequest[]
 
   @@map("service_categories")
 }
@@ -903,4 +907,44 @@ model Pet {
   @@index([userId])
   @@index([breedId])
   @@map("pets")
+}
+
+// ---- "Pedir um serviço" (lead/concierge) ----
+
+// Estado de acompanhamento de um pedido de serviço no painel admin.
+enum ServiceRequestStatus {
+  NEW
+  CONTACTED
+  CLOSED
+}
+
+// Pedido público de serviço ("Pedir um serviço") recolhido pelo wizard de
+// /pedir-servico. Pode ser anónimo (`userId` null) ou estar associado à conta
+// autenticada (SetNull: apagar/anonimizar a conta não apaga o pedido). Nunca é
+// exposto publicamente — a única leitura é o painel admin.
+model ServiceRequest {
+  id             Int                  @id @default(autoincrement())
+  userId         Int?                 @map("user_id")
+  categoryId     Int                  @map("category_id")
+  districtId     Int                  @map("district_id")
+  municipalityId Int                  @map("municipality_id")
+  desiredDate    DateTime?            @map("desired_date")
+  frequency      String?              @db.VarChar(30)
+  petDetails     String?              @map("pet_details") @db.VarChar(500)
+  message        String               @db.Text
+  contactName    String               @map("contact_name") @db.VarChar(120)
+  contactEmail   String               @map("contact_email") @db.VarChar(255)
+  contactPhone   String?              @map("contact_phone") @db.VarChar(30)
+  status         ServiceRequestStatus @default(NEW)
+  createdAt      DateTime             @default(now()) @map("created_at")
+  updatedAt      DateTime             @updatedAt @map("updated_at")
+
+  user         User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  category     ServiceCategory @relation(fields: [categoryId], references: [id])
+  district     District        @relation(fields: [districtId], references: [id])
+  municipality Municipality    @relation(fields: [municipalityId], references: [id])
+
+  @@index([status, createdAt])
+  @@index([categoryId, districtId])
+  @@map("service_requests")
 }

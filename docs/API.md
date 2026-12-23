@@ -219,28 +219,50 @@ Response:
 
 Todos os endpoints admin requerem `role: ADMIN`.
 
-| Metodo | Endpoint                       | Descricao                                    |
-| ------ | ------------------------------ | -------------------------------------------- |
-| GET    | `/admin/stats`                 | Dashboard stats                              |
-| GET    | `/admin/pending-counts`        | Contadores pendentes                         |
-| GET    | `/admin/verifications/pending` | Fila de verificacoes                         |
-| GET    | `/admin/users`                 | Listar utilizadores                          |
-| GET    | `/admin/users/:id`             | Detalhe utilizador                           |
-| PATCH  | `/admin/users/:id/suspend`     | Suspender utilizador                         |
-| PATCH  | `/admin/users/:id/unsuspend`   | Reactivar utilizador                         |
-| GET    | `/admin/breeders`              | Listar criadores                             |
-| GET    | `/admin/breeders/:id`          | Detalhe criador                              |
-| PATCH  | `/admin/breeders/:id/suspend`  | Suspender criador                            |
-| GET    | `/admin/services`              | Listar servicos                              |
-| POST   | `/admin/services/:id/suspend`  | Suspender servico                            |
-| GET    | `/admin/reviews/flagged`       | Avaliacoes denunciadas                       |
-| GET    | `/admin/message-reports`       | Denuncias de mensagens                       |
-| GET    | `/admin/service-reports`       | Denuncias de servicos                        |
-| GET    | `/admin/audit-logs`            | Logs de auditoria                            |
-| GET    | `/admin/sponsored-slots`       | Slots patrocinados                           |
-| POST   | `/admin/sponsored-slots`       | Criar slot (legacy)                          |
-| GET    | `/admin/feedback`              | Listar feedback (paginado, filtro categoria) |
-| GET    | `/admin/feedback/export.md`    | Exportar feedback em Markdown (anexo)        |
+| Metodo | Endpoint                       | Descricao                                                    |
+| ------ | ------------------------------ | ------------------------------------------------------------ |
+| GET    | `/admin/stats`                 | Dashboard stats                                              |
+| GET    | `/admin/pending-counts`        | Contadores pendentes                                         |
+| GET    | `/admin/verifications/pending` | Fila de verificacoes                                         |
+| GET    | `/admin/users`                 | Listar utilizadores                                          |
+| GET    | `/admin/users/:id`             | Detalhe utilizador                                           |
+| PATCH  | `/admin/users/:id/suspend`     | Suspender utilizador                                         |
+| PATCH  | `/admin/users/:id/unsuspend`   | Reactivar utilizador                                         |
+| GET    | `/admin/breeders`              | Listar criadores                                             |
+| GET    | `/admin/breeders/:id`          | Detalhe criador                                              |
+| PATCH  | `/admin/breeders/:id/suspend`  | Suspender criador                                            |
+| GET    | `/admin/services`              | Listar servicos                                              |
+| POST   | `/admin/services/:id/suspend`  | Suspender servico                                            |
+| GET    | `/admin/reviews/flagged`       | Avaliacoes denunciadas                                       |
+| GET    | `/admin/message-reports`       | Denuncias de mensagens                                       |
+| GET    | `/admin/service-reports`       | Denuncias de servicos                                        |
+| GET    | `/admin/audit-logs`            | Logs de auditoria                                            |
+| GET    | `/admin/sponsored-slots`       | Slots patrocinados                                           |
+| POST   | `/admin/sponsored-slots`       | Criar slot (legacy)                                          |
+| GET    | `/admin/feedback`              | Listar feedback (paginado, filtro categoria)                 |
+| GET    | `/admin/feedback/export.md`    | Exportar feedback em Markdown (anexo)                        |
+| GET    | `/admin/service-requests`      | Listar pedidos de serviço (paginado, filtro `status`)        |
+| PATCH  | `/admin/service-requests/:id`  | Mudar estado de um pedido (`NEW` \| `CONTACTED` \| `CLOSED`) |
+
+### Pedir um serviço (service requests)
+
+Fluxo público "Pedir um serviço" (wizard de 3 passos em `/pedir-servico`),
+lead/concierge sem pagamentos nem atribuição automática. O `POST` é público
+(anónimo ou autenticado — associa `userId` quando há token válido de conta
+activa) e **nunca devolve os dados do pedido**: só `{ id, status }`.
+
+| Metodo | Endpoint                      | Auth  | Descricao                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------ | ----------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/service-requests`           | Não   | Cria pedido. Body Zod (`createServiceRequestSchema`): `categoryId` (categoria activa), `districtId`, `municipalityId` (tem de pertencer ao distrito), `desiredDate?` (`YYYY-MM-DD`, não passada), `frequency?` (`uma vez`/`regular`), `petDetails?` (≤500), `message` (10–2000), `contactName` (2–120), `contactEmail`, `contactPhone?`, `consent: true`. Rate-limit: 10/hora/IP. 201 `{ id, status: "NEW" }`. 400 `SERVICE_REQUEST_INVALID_CATEGORY` / `SERVICE_REQUEST_INVALID_LOCATION`. |
+| GET    | `/admin/service-requests`     | ADMIN | Lista paginada (`page`, `limit` ≤50, `status`) ordenada por `createdAt desc`, com categoria/distrito/concelho/user.                                                                                                                                                                                                                                                                                                                                                                         |
+| PATCH  | `/admin/service-requests/:id` | ADMIN | Muda `status` (`NEW` → `CONTACTED` → `CLOSED`). 404 `SERVICE_REQUEST_NOT_FOUND`. Auditado (`SERVICE_REQUEST_STATUS_UPDATED`).                                                                                                                                                                                                                                                                                                                                                               |
+
+- Notificação best-effort: se `SERVICE_REQUESTS_NOTIFY_EMAIL` (ou `ADMIN_EMAIL`)
+  estiver definido e o email configurado, envia um aviso à equipa com **apenas**
+  id, serviço, localização e link para o painel — sem contacto nem mensagem.
+  Falha de email não falha o pedido.
+- `GET /api/users/me/export` inclui `serviceRequests`; `DELETE /api/users/me`
+  anonimiza os pedidos associados na mesma transacção do soft-delete.
 
 ### Feedback
 

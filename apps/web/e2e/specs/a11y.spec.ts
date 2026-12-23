@@ -22,6 +22,7 @@ const A11Y_ROUTES = [
   { path: '/politica-privacidade', name: 'política de privacidade' },
   { path: '/entrar', name: 'entrar' },
   { path: '/registar', name: 'registar' },
+  { path: '/pedir-servico', name: 'pedir um serviço' },
   { path: '/uma-rota-inexistente-xyz', name: '404' },
 ]
 

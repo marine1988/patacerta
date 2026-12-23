@@ -80,6 +80,8 @@ export const queryKeys = {
     breedsMini: () => ['breeds-mini'] as const,
     feedback: (page: number, category: string | null) =>
       ['admin-feedback', page, category ?? null] as const,
+    serviceRequests: (page: number, status: string | null) =>
+      ['admin-service-requests', page, status ?? null] as const,
   },
 
   // ── Breeders ──────────────────────────────────────────────────────

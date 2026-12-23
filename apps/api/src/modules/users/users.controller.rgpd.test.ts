@@ -40,6 +40,7 @@ const h = vi.hoisted(() => {
     auditLog: makeModel(),
     sponsoredBreedSlot: makeModel(),
     pet: makeModel(),
+    serviceRequest: makeModel(),
     refreshToken: makeModel(),
   }
   prismaMock.$transaction = vi.fn(async (cb: (tx: unknown) => Promise<unknown>) => cb(prismaMock))
@@ -178,6 +179,60 @@ describe('RGPD — pets em users.controller', () => {
         expect.objectContaining({ action: 'USER_DATA_EXPORT' }),
       )
     })
+
+    it('inclui `serviceRequests` do utilizador com categoria/local resolvidos', async () => {
+      const modelsMap = models()
+      modelsMap.user.findUnique.mockResolvedValue({
+        id: 7,
+        email: 'ana@example.com',
+        firstName: 'Ana',
+        lastName: 'Silva',
+        role: 'OWNER',
+        phone: null,
+        avatarUrl: null,
+        isActive: true,
+        emailVerified: true,
+        createdAt: new Date('2025-01-01T00:00:00.000Z'),
+        updatedAt: new Date('2025-01-01T00:00:00.000Z'),
+      })
+      const request = {
+        id: 9,
+        categoryId: 3,
+        category: { id: 3, namePt: 'Passeio', nameSlug: 'passeio' },
+        districtId: 11,
+        district: { id: 11, namePt: 'Lisboa' },
+        municipalityId: 1101,
+        municipality: { id: 1101, namePt: 'Lisboa' },
+        desiredDate: new Date('2027-01-15T00:00:00.000Z'),
+        frequency: 'regular',
+        petDetails: 'Cão médio',
+        message: 'Preciso de passear o cão.',
+        contactName: 'Ana Silva',
+        contactEmail: 'ana@example.com',
+        contactPhone: '+351 912 345 678',
+        status: 'NEW',
+        createdAt: new Date('2026-12-23T10:00:00.000Z'),
+        updatedAt: new Date('2026-12-23T10:00:00.000Z'),
+      }
+      modelsMap.serviceRequest.findMany.mockResolvedValue([request])
+
+      const req = {
+        user: { userId: 7, role: 'OWNER' },
+        ip: '127.0.0.1',
+      } as unknown as Request
+      const res = createMockResponse()
+
+      await invoke(exportMe, req, res, noopNext())
+
+      expect(modelsMap.serviceRequest.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: 7 } }),
+      )
+      const payload = res.json.mock.calls[0]?.[0] as {
+        serviceRequests: Array<{ id: number; category: { namePt: string } }>
+      }
+      expect(payload.serviceRequests).toEqual([request])
+      expect(payload.serviceRequests[0]?.category.namePt).toBe('Passeio')
+    })
   })
 
   describe('deleteMe — DELETE /api/users/me', () => {
@@ -233,6 +288,33 @@ describe('RGPD — pets em users.controller', () => {
 
       await invoke(deleteMe, req, res, noopNext())
 
+      expect(res.status).toHaveBeenCalledWith(204)
+    })
+
+    it('anonimiza os pedidos de serviço do utilizador na mesma transacção', async () => {
+      const modelsMap = models()
+
+      const req = {
+        user: { userId: 7, role: 'OWNER' },
+        ip: '127.0.0.1',
+      } as unknown as Request
+      const res = createMockResponse()
+
+      await invoke(deleteMe, req, res, noopNext())
+
+      expect(h.prismaMock.$transaction).toHaveBeenCalledTimes(1)
+      expect(modelsMap.serviceRequest.updateMany).toHaveBeenCalledTimes(1)
+      const [args] = modelsMap.serviceRequest.updateMany.mock.calls[0] as [
+        { where: { userId: number }; data: Record<string, unknown> },
+      ]
+      expect(args.where).toEqual({ userId: 7 })
+      expect(args.data).toMatchObject({
+        contactName: 'Utilizador Eliminado',
+        contactPhone: null,
+        petDetails: null,
+        message: '',
+      })
+      expect(String(args.data.contactEmail)).toMatch(/^deleted_7_\d+@eliminado\.patacerta\.pt$/)
       expect(res.status).toHaveBeenCalledWith(204)
     })
   })
