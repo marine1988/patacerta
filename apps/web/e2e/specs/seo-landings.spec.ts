@@ -269,8 +269,11 @@ test.describe('Landings SEO serviço × localização @prod-safe', () => {
         name: new RegExp(`Ainda não há .+ em ${district!.namePt}`, 'i'),
       }),
     ).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Pesquisar noutro local' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Oferecer serviços' })).toBeVisible()
+    // O footer também tem um link "Oferecer serviços" — ancorar no empty
+    // state evita a strict mode violation entre os dois.
+    const empty = page.getByTestId('landing-empty')
+    await expect(empty.getByRole('link', { name: 'Pesquisar noutro local' })).toBeVisible()
+    await expect(empty.getByRole('link', { name: 'Oferecer serviços' })).toBeVisible()
     await expect(page.getByTestId('service-landing-card')).toHaveCount(0)
 
     // `noindex` obrigatório em páginas vazias (nunca indexar soft-404).
