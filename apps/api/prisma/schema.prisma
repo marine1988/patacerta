@@ -950,12 +950,34 @@ model ServiceRequest {
   createdAt      DateTime             @default(now()) @map("created_at")
   updatedAt      DateTime             @updatedAt @map("updated_at")
 
-  user         User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
-  category     ServiceCategory @relation(fields: [categoryId], references: [id])
-  district     District        @relation(fields: [districtId], references: [id])
-  municipality Municipality    @relation(fields: [municipalityId], references: [id])
+  user         User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  category     ServiceCategory        @relation(fields: [categoryId], references: [id])
+  district     District               @relation(fields: [districtId], references: [id])
+  municipality Municipality           @relation(fields: [municipalityId], references: [id])
+  consent      ServiceRequestConsent?
 
   @@index([status, createdAt])
   @@index([categoryId, districtId])
   @@map("service_requests")
+}
+
+// RGPD: prova de consentimento recolhida pelo wizard «Pedir um serviço».
+// Um registo por pedido (1:1, `service_request_id` único), imutável — guarda o
+// tipo (SERVICE_REQUEST), a versão do texto aceite, o timestamp e a
+// proveniência (IP/UA já resolvidos atrás do proxy). Apaga-se em cascata com
+// o pedido. Separado de `ConsentLog` porque o pedido pode ser anónimo.
+model ServiceRequestConsent {
+  id               Int      @id @default(autoincrement())
+  serviceRequestId Int      @unique @map("service_request_id")
+  consentType      String   @map("consent_type") @db.VarChar(50)
+  consentVersion   String   @map("consent_version") @db.VarChar(20)
+  granted          Boolean  @default(true)
+  ipAddress        String?  @map("ip_address") @db.VarChar(45)
+  userAgent        String?  @map("user_agent") @db.VarChar(500)
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  serviceRequest ServiceRequest @relation(fields: [serviceRequestId], references: [id], onDelete: Cascade)
+
+  @@index([consentType, createdAt])
+  @@map("service_request_consents")
 }

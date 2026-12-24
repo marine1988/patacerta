@@ -342,6 +342,11 @@ activa) e **nunca devolve os dados do pedido**: só `{ id, status }`.
   estiver definido e o email configurado, envia um aviso à equipa com **apenas**
   id, serviço, localização e link para o painel — sem contacto nem mensagem.
   Falha de email não falha o pedido.
+- RGPD: com `consent: true`, o pedido e um registo `ServiceRequestConsent`
+  (tipo `SERVICE_REQUEST`, versão do texto, timestamp, IP, User-Agent) são
+  criados **na mesma transacção**; sem `consent: true` não há pedido nem
+  consentimento (400 `VALIDATION_ERROR`; defesa extra no controller:
+  `SERVICE_REQUEST_CONSENT_REQUIRED`).
 - `GET /api/users/me/export` inclui `serviceRequests`; `DELETE /api/users/me`
   anonimiza os pedidos associados na mesma transacção do soft-delete.
 

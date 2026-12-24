@@ -18,6 +18,7 @@ import { asyncHandler, parseId, paginatedResponse } from '../../lib/helpers.js'
 import { logAudit } from '../../lib/audit.js'
 import { logger } from '../../lib/logger.js'
 import { isEmailConfigured, sendServiceRequestNotificationEmail } from '../../lib/email.js'
+import { CONSENT_TYPE, SERVICE_REQUEST_CONSENT_VERSION } from '@patacerta/shared'
 import type {
   CreateServiceRequestInput,
   ListServiceRequestsQuery,
@@ -78,6 +79,16 @@ async function notifyNewRequest(row: AdminServiceRequestRow): Promise<void> {
 export const createServiceRequest = asyncHandler(async (req, res) => {
   const data = req.body as CreateServiceRequestInput
 
+  // Defesa em profundidade: o schema Zod já exige `consent: true`, mas um
+  // handler chamado directamente nunca pode gravar PII sem consentimento.
+  if (data.consent !== true) {
+    throw new AppError(
+      400,
+      'É necessário aceitar o tratamento dos dados',
+      'SERVICE_REQUEST_CONSENT_REQUIRED',
+    )
+  }
+
   const [category, municipality] = await Promise.all([
     prisma.serviceCategory.findFirst({
       where: { id: data.categoryId, isActive: true },
@@ -110,21 +121,48 @@ export const createServiceRequest = asyncHandler(async (req, res) => {
     if (user?.isActive && !user.suspendedAt) userId = req.user.userId
   }
 
-  const created = await prisma.serviceRequest.create({
-    data: {
-      userId,
-      categoryId: data.categoryId,
-      districtId: data.districtId,
-      municipalityId: data.municipalityId,
-      desiredDate: data.desiredDate ? new Date(`${data.desiredDate}T00:00:00.000Z`) : null,
-      frequency: data.frequency ?? null,
-      petDetails: data.petDetails ?? null,
-      message: data.message,
-      contactName: data.contactName,
-      contactEmail: data.contactEmail,
-      contactPhone: data.contactPhone ?? null,
-    },
-    select: ADMIN_SELECT,
+  // Proveniência do consentimento. `req.ip` já respeita o proxy confiável
+  // (trust proxy + normalizeClientIp em index.ts); cortes iguais às colunas
+  // (VarChar 45/500) para nunca rebentar a inserção.
+  const ipAddress = req.ip?.slice(0, 45) ?? null
+  const rawUserAgent = req.headers?.['user-agent']
+  const userAgent =
+    typeof rawUserAgent === 'string' && rawUserAgent.length > 0 ? rawUserAgent.slice(0, 500) : null
+
+  // Pedido + prova de consentimento (RGPD) na mesma transacção: ou ambos
+  // existem, ou nenhum. O registo é único por pedido (UNIQUE em
+  // `service_request_id`).
+  const created = await prisma.$transaction(async (tx) => {
+    const request = await tx.serviceRequest.create({
+      data: {
+        userId,
+        categoryId: data.categoryId,
+        districtId: data.districtId,
+        municipalityId: data.municipalityId,
+        desiredDate: data.desiredDate ? new Date(`${data.desiredDate}T00:00:00.000Z`) : null,
+        frequency: data.frequency ?? null,
+        petDetails: data.petDetails ?? null,
+        message: data.message,
+        contactName: data.contactName,
+        contactEmail: data.contactEmail,
+        contactPhone: data.contactPhone ?? null,
+      },
+      select: ADMIN_SELECT,
+    })
+
+    await tx.serviceRequestConsent.create({
+      data: {
+        serviceRequestId: request.id,
+        consentType: CONSENT_TYPE.SERVICE_REQUEST,
+        consentVersion: SERVICE_REQUEST_CONSENT_VERSION,
+        granted: true,
+        ipAddress,
+        userAgent,
+      },
+      select: { id: true },
+    })
+
+    return request
   })
 
   await logAudit({

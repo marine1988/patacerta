@@ -19,9 +19,11 @@ const h = vi.hoisted(() => {
   return {
     prismaMock: {
       serviceRequest: makeModel(),
+      serviceRequestConsent: makeModel(),
       serviceCategory: makeModel(),
       municipality: makeModel(),
       user: makeModel(),
+      $transaction: vi.fn(),
     },
     logAudit: vi.fn(),
     sendServiceRequestNotificationEmail: vi.fn(),
@@ -44,12 +46,15 @@ import {
   updateServiceRequestStatus,
 } from './service-requests.controller.js'
 import { AppError } from '../../middleware/error-handler.js'
+import { SERVICE_REQUEST_CONSENT_VERSION } from '@patacerta/shared'
 
 const prismaMock = h.prismaMock as unknown as {
   serviceRequest: Record<string, ReturnType<typeof vi.fn>>
+  serviceRequestConsent: Record<string, ReturnType<typeof vi.fn>>
   serviceCategory: Record<string, ReturnType<typeof vi.fn>>
   municipality: Record<string, ReturnType<typeof vi.fn>>
   user: Record<string, ReturnType<typeof vi.fn>>
+  $transaction: ReturnType<typeof vi.fn>
 }
 
 function createMockResponse() {
@@ -129,6 +134,11 @@ describe('service-requests.controller', () => {
       district: { namePt: 'Lisboa' },
     })
     prismaMock.serviceRequest.create.mockResolvedValue(createdRow)
+    prismaMock.serviceRequestConsent.create.mockResolvedValue({ id: 900 })
+    // $transaction(callback) invoca o callback com o proprio prisma mock.
+    prismaMock.$transaction.mockImplementation(async (cb: (tx: unknown) => Promise<unknown>) =>
+      cb(prismaMock),
+    )
     h.isEmailConfigured.mockReturnValue(false)
   })
 
@@ -163,6 +173,81 @@ describe('service-requests.controller', () => {
       expect(h.logAudit).toHaveBeenCalledWith(
         expect.objectContaining({ action: 'SERVICE_REQUEST_CREATED', entityId: 42 }),
       )
+    })
+
+    it('persiste a prova de consentimento uma única vez, na mesma transacção do pedido', async () => {
+      const req = {
+        body: validBody,
+        ip: '203.0.113.7',
+        headers: { 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) TestBrowser' },
+      } as unknown as Request
+      const res = createMockResponse()
+
+      await invoke(createServiceRequest, req, res, noopNext())
+
+      expect(prismaMock.$transaction).toHaveBeenCalledTimes(1)
+      expect(prismaMock.serviceRequest.create).toHaveBeenCalledTimes(1)
+      expect(prismaMock.serviceRequestConsent.create).toHaveBeenCalledTimes(1)
+      expect(prismaMock.serviceRequestConsent.create).toHaveBeenCalledWith({
+        data: {
+          serviceRequestId: 42,
+          consentType: 'SERVICE_REQUEST',
+          consentVersion: SERVICE_REQUEST_CONSENT_VERSION,
+          granted: true,
+          ipAddress: '203.0.113.7',
+          userAgent: 'Mozilla/5.0 (X11; Linux x86_64) TestBrowser',
+        },
+        select: { id: true },
+      })
+      // A prova aponta ao pedido criado (não a um id inventado).
+      expect(prismaMock.serviceRequestConsent.create.mock.calls[0]?.[0]).toMatchObject({
+        data: { serviceRequestId: createdRow.id },
+      })
+      expect(res.status).toHaveBeenCalledWith(201)
+    })
+
+    it('trunca IP (45) e User-Agent (500) ao tamanho das colunas e tolera headers ausentes', async () => {
+      const longIp = `2001:db8:${'a'.repeat(60)}`
+      const longUa = 'U'.repeat(600)
+      const req = {
+        body: validBody,
+        ip: longIp,
+        headers: { 'user-agent': longUa },
+      } as unknown as Request
+
+      await invoke(createServiceRequest, req, createMockResponse(), noopNext())
+      expect(prismaMock.serviceRequestConsent.create.mock.calls[0]?.[0]).toMatchObject({
+        data: { ipAddress: longIp.slice(0, 45), userAgent: longUa.slice(0, 500) },
+      })
+
+      prismaMock.serviceRequestConsent.create.mockClear()
+      await invoke(
+        createServiceRequest,
+        { body: validBody } as unknown as Request,
+        createMockResponse(),
+        noopNext(),
+      )
+      expect(prismaMock.serviceRequestConsent.create.mock.calls[0]?.[0]).toMatchObject({
+        data: { ipAddress: null, userAgent: null },
+      })
+    })
+
+    it('sem consent: true não cria pedido nem consentimento (400 SERVICE_REQUEST_CONSENT_REQUIRED)', async () => {
+      const req = {
+        body: { ...validBody, consent: false },
+        ip: '127.0.0.1',
+      } as unknown as Request
+      const next = vi.fn()
+
+      await invoke(createServiceRequest, req, createMockResponse(), next as unknown as NextFunction)
+
+      const err = next.mock.calls[0]?.[0] as AppError
+      expect(err.statusCode).toBe(400)
+      expect(err.code).toBe('SERVICE_REQUEST_CONSENT_REQUIRED')
+      expect(prismaMock.$transaction).not.toHaveBeenCalled()
+      expect(prismaMock.serviceRequest.create).not.toHaveBeenCalled()
+      expect(prismaMock.serviceRequestConsent.create).not.toHaveBeenCalled()
+      expect(h.logAudit).not.toHaveBeenCalled()
     })
 
     it('associa o pedido ao utilizador autenticado activo', async () => {

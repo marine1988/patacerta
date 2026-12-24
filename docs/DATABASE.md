@@ -282,10 +282,11 @@ model ServiceRequest {
   createdAt      DateTime             @default(now()) @map("created_at")
   updatedAt      DateTime             @updatedAt @map("updated_at")
 
-  user         User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
-  category     ServiceCategory @relation(fields: [categoryId], references: [id])
-  district     District        @relation(fields: [districtId], references: [id])
-  municipality Municipality    @relation(fields: [municipalityId], references: [id])
+  user         User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  category     ServiceCategory        @relation(fields: [categoryId], references: [id])
+  district     District               @relation(fields: [districtId], references: [id])
+  municipality Municipality           @relation(fields: [municipalityId], references: [id])
+  consent      ServiceRequestConsent?
 
   @@index([status, createdAt])
   @@index([categoryId, districtId])
@@ -294,6 +295,16 @@ model ServiceRequest {
 ```
 
 Migração: `apps/api/prisma/migrations/00006_add_service_requests/migration.sql`.
+
+### ServiceRequestConsent — prova de consentimento RGPD do «Pedir um serviço»
+
+Um registo por pedido (`serviceRequestId` único, `ON DELETE CASCADE`), criado na
+mesma transacção do `ServiceRequest`. Guarda o tipo (`SERVICE_REQUEST`), a versão
+do texto aceite (`SERVICE_REQUEST_CONSENT_VERSION`, em `packages/shared`), o
+timestamp, o IP e o User-Agent (já resolvidos atrás do proxy confiável). É uma
+tabela separada de `ConsentLog` porque o pedido pode ser anónimo (sem `userId`).
+
+Migração: `apps/api/prisma/migrations/00009_add_service_request_consents/migration.sql`.
 
 ## Enums
 

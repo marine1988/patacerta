@@ -16,9 +16,17 @@ export const TERMS_VERSION = '2026-01-01'
 export const CONSENT_TYPE = {
   TERMS: 'TERMS',
   PRIVACY: 'PRIVACY',
+  SERVICE_REQUEST: 'SERVICE_REQUEST',
 } as const
 
 export type ConsentType = (typeof CONSENT_TYPE)[keyof typeof CONSENT_TYPE]
+
+/**
+ * Version of the consent text shown in the «Pedir um serviço» wizard
+ * ("Autorizo a PataCerta a usar estes dados…"). Bump (ISO date) whenever
+ * that copy changes; each ServiceRequestConsent row records it.
+ */
+export const SERVICE_REQUEST_CONSENT_VERSION = '2026-12-24'
 
 /**
  * Perfil do serviço (paridade Dogggo) — allowlists partilhadas entre API

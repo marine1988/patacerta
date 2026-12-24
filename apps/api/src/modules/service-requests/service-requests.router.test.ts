@@ -29,10 +29,12 @@ const h = vi.hoisted(() => {
   return {
     prismaMock: {
       serviceRequest: makeModel(),
+      serviceRequestConsent: makeModel(),
       serviceCategory: makeModel(),
       municipality: makeModel(),
       user: makeModel(),
       auditLog: makeModel(),
+      $transaction: vi.fn(),
     },
   }
 })
@@ -147,6 +149,11 @@ describe('rotas HTTP de /api/service-requests e /api/admin/service-requests', ()
       district: { namePt: 'Lisboa' },
     })
     prismaMock.serviceRequest.create.mockResolvedValue(createdRow)
+    prismaMock.serviceRequestConsent.create.mockResolvedValue({ id: 900 })
+    const transactionMock = prismaMock.$transaction as unknown as ReturnType<typeof vi.fn>
+    transactionMock.mockImplementation(async (cb: (tx: unknown) => Promise<unknown>) =>
+      cb(prismaMock),
+    )
     prismaMock.serviceRequest.findMany.mockResolvedValue([createdRow])
     prismaMock.serviceRequest.count.mockResolvedValue(1)
     baseUrl = await startApp()
@@ -174,6 +181,49 @@ describe('rotas HTTP de /api/service-requests e /api/admin/service-requests', ()
     expect(JSON.parse(res.body)).toEqual({ id: 42, status: 'NEW' })
     expect(res.body).not.toContain('ana@example.com')
     expect(res.body).not.toContain(validBody.message)
+    // RGPD: pedido e prova de consentimento criados uma única vez.
+    expect(prismaMock.serviceRequestConsent.create).toHaveBeenCalledTimes(1)
+    expect(prismaMock.serviceRequestConsent.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          serviceRequestId: 42,
+          consentType: 'SERVICE_REQUEST',
+          granted: true,
+        }),
+      }),
+    )
+  })
+
+  it('POST sem consent: true → 400 VALIDATION_ERROR e não cria pedido nem consentimento', async () => {
+    const res = await send(
+      'POST',
+      `${baseUrl}/api/service-requests`,
+      { 'user-agent': 'TestBrowser/1.0' },
+      { ...validBody, consent: false },
+    )
+    expect(res.status).toBe(400)
+    expect(JSON.parse(res.body)).toMatchObject({ code: 'VALIDATION_ERROR' })
+    expect(prismaMock.$transaction).not.toHaveBeenCalled()
+    expect(prismaMock.serviceRequest.create).not.toHaveBeenCalled()
+    expect(prismaMock.serviceRequestConsent.create).not.toHaveBeenCalled()
+  })
+
+  it('POST regista IP e User-Agent do pedido na prova de consentimento', async () => {
+    const res = await send(
+      'POST',
+      `${baseUrl}/api/service-requests`,
+      { 'user-agent': 'PataTest/2.0' },
+      validBody,
+    )
+    expect(res.status).toBe(201)
+    expect(prismaMock.serviceRequestConsent.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          ipAddress: '127.0.0.1',
+          userAgent: 'PataTest/2.0',
+        }),
+      }),
+    )
   })
 
   it('GET admin sem token → 401', async () => {
