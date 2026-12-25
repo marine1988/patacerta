@@ -271,7 +271,12 @@ server {
 
     # SPA routing - fallback to index.html
     location / {
-        try_files $uri $uri/ @spa;
+        # `$uri/` (directoria) NAO entra: o dist tem `en/` por causa de
+        # `/en/llms-full.txt`, e o match de directoria fazia o nginx emitir
+        # 301 `/en` -> `/en/`, que o rewrite de barra final devolvia a `/en`
+        # (loop ERR_TOO_MANY_REDIRECTS). Só ficheiros existentes servem
+        # directamente; tudo o resto segue para a allowlist da SPA.
+        try_files $uri @spa;
 
         # Seguranca: repetido do `server` (add_header de location substitui
         # os herdados — ver bloco "Headers de seguranca" no topo).

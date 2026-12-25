@@ -167,7 +167,10 @@ test.describe('GEO fase 1 @prod-safe', () => {
     ] as Array<[string, string]>) {
       const res = await request.get(from, { maxRedirects: 0 })
       expect(res.status(), `${from} devia redireccionar`).toBe(301)
-      expect(res.headers()['location']).toBe(to)
+      // O nginx emite Location absoluto/relativo conforme o proxy à frente
+      // (Traefik -> nginx http); o path tem de ser o canónico.
+      const location = res.headers()['location'] ?? ''
+      expect(new URL(location, 'https://example.test').pathname, `${from} → ${to}`).toBe(to)
     }
   })
 
