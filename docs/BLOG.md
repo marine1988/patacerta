@@ -17,11 +17,13 @@ apps/api/content/blog/en/<slug>.md       # EN (lang: en no frontmatter)
 
 - Um ficheiro por artigo; o nome do ficheiro é o `slug` por omissão
   (`bem-vindo-ao-blog-patacerta.md` → `/blog/bem-vindo-ao-blog-patacerta`).
-- A subpasta `en/` contém os artigos ingleses. O `slug` pode ser o mesmo nos
-  dois idiomas — nesse caso são um **par de traduções** e o detalhe declara
-  `translations: [{ lang, slug }]`; o sitemap/hreflang só emite o alternate
-  EN quando existe o par same-slug. Artigo só PT (ou só EN) fica com
-  hreflang self-only.
+- A subpasta `en/` contém os artigos ingleses. Um artigo EN pode ter um slug
+  diferente do PT e declarar o par com `translationOf: <slug-pt>` no
+  frontmatter (ver §9). Sem `translationOf`, o par continua a ser inferido
+  quando os dois ficheiros têm o **mesmo slug** (retrocompatibilidade).
+  O detalhe devolve `translations: [{ lang, slug }]` com o **slug real** do
+  par; o sitemap/hreflang só emite o alternate do outro idioma quando existe
+  par. Artigo sem par fica com hreflang self-only.
 - O diretório é lido em runtime pela API (dev: `apps/api/content/blog`; Docker:
   `/app/apps/api/content/blog`, copiado no `apps/api/Dockerfile`). Override
   opcional: `BLOG_CONTENT_DIR`.
@@ -33,17 +35,18 @@ apps/api/content/blog/en/<slug>.md       # EN (lang: en no frontmatter)
 No topo do ficheiro, entre linhas `---`. Parser simples `chave: valor` (sem
 YAML pesado): uma chave por linha, valores entre aspas se tiverem `:` ou `#`.
 
-| Campo        | Obrigatório | Regras                                                                                                                      |
-| ------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `title`      | sim         | Texto do `<h1>` e do `<title>` (o sufixo ` — PataCerta` é automático).                                                      |
-| `slug`       | não         | `[a-z0-9-]+` (kebab-case). Se faltar, deriva do nome do ficheiro.                                                           |
-| `excerpt`    | recomendado | 1–2 frases, **≤160 chars** (limite técnico 200). Usada na meta description e nos cards. Se faltar, deriva do 1.º parágrafo. |
-| `date`       | sim         | `YYYY-MM-DD` (data real). Ordena o índice (mais recente primeiro) e é o `lastmod` no sitemap.                               |
-| `author`     | não         | Default `Equipa PataCerta`. Nomes próprios saem como `Person` no JSON-LD; `Equipa…` como `Organization`.                    |
-| `tags`       | não         | `[tag1, tag2]` (ou `tag1, tag2`). Usadas nos "Artigos relacionados" (até 3 por tag comum).                                  |
-| `coverImage` | não         | Path público (ex.: `/breeds/cao-pastor-belga.jpg`) ou URL `https://`. Sem imagem → fallback editorial `ImageFallback`.      |
-| `draft`      | não         | `draft: true` → excluído da API, das páginas e do sitemap.                                                                  |
-| `lang`       | não         | `pt` (default) ou `en`. Obrigatório ser `en` dentro de `en/`; valor desconhecido torna o post inválido (ignorado).          |
+| Campo           | Obrigatório | Regras                                                                                                                      |
+| --------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `title`         | sim         | Texto do `<h1>` e do `<title>` (o sufixo ` — PataCerta` é automático).                                                      |
+| `slug`          | não         | `[a-z0-9-]+` (kebab-case). Se faltar, deriva do nome do ficheiro.                                                           |
+| `excerpt`       | recomendado | 1–2 frases, **≤160 chars** (limite técnico 200). Usada na meta description e nos cards. Se faltar, deriva do 1.º parágrafo. |
+| `date`          | sim         | `YYYY-MM-DD` (data real). Ordena o índice (mais recente primeiro) e é o `lastmod` no sitemap.                               |
+| `author`        | não         | Default `Equipa PataCerta`. Nomes próprios saem como `Person` no JSON-LD; `Equipa…` como `Organization`.                    |
+| `tags`          | não         | `[tag1, tag2]` (ou `tag1, tag2`). Usadas nos "Artigos relacionados" (até 3 por tag comum).                                  |
+| `coverImage`    | não         | Path público (ex.: `/breeds/cao-pastor-belga.jpg`) ou URL `https://`. Sem imagem → fallback editorial `ImageFallback`.      |
+| `draft`         | não         | `draft: true` → excluído da API, das páginas e do sitemap.                                                                  |
+| `lang`          | não         | `pt` (default) ou `en`. Obrigatório ser `en` dentro de `en/`; valor desconhecido torna o post inválido (ignorado).          |
+| `translationOf` | não         | Só em artigos `lang: en`: slug PT do artigo original (`[a-z0-9-]+`). Liga o par PT↔EN mesmo com slugs diferentes (ver §9).  |
 
 Exemplo mínimo:
 
@@ -146,17 +149,39 @@ ls apps/web/public/breeds | sed 's/\.jpg$//'
 - `usePageMeta` (`apps/web/src/pages/blog/BlogPostPage.tsx`): `<title>` do
   `title`, `meta description` do `excerpt`, `canonical` `/blog/<slug>`,
   `og:type=article`, `og:image` do `coverImage` (ou imagem por omissão).
+- hreflang (`<link rel="alternate">`) a partir do **par real** devolvido em
+  `translations`: com par → `pt-PT` para `/blog/<slug-pt>`, `en` para
+  `/en/blog/<slug-en>` (slugs podem diferir) e `x-default` → PT; sem par →
+  só o hreflang do próprio idioma (`'self'`).
 - JSON-LD `BlogPosting`: `headline`, `description`, `datePublished`/
   `dateModified` (= `date`), `author`, `publisher` (`Organization` PataCerta),
-  `mainEntityOfPage`, `image` (se houver), `keywords` (tags).
+  `mainEntityOfPage`, `image` (se houver), `keywords` (tags), `inLanguage`
+  (`pt-PT`/`en`) e URL no idioma corrente.
 - JSON-LD `BreadcrumbList` (Início › Blog › título).
 - Índice `/blog`: JSON-LD `Blog` com os artigos + `BreadcrumbList`.
-- `/sitemap.xml`: `/blog` e cada artigo publicado
-  (`lastmod=date`, `changefreq=monthly`, `priority=0.7`).
+- `/sitemap.xml`: `/blog` e `/en/blog` (par estático) + cada par de artigos
+  com `<xhtml:link rel="alternate">` `pt-PT`/`en`/`x-default` (→ PT) a
+  apontar para os slugs reais; artigo sem par só com o alternate do seu
+  idioma (`lastmod = date`, `changefreq=monthly`, `priority=0.7`).
+- **Language switcher** num artigo (`PT | EN` no header/footer): o
+  `BlogPostPage` regista um override de destino no `LocaleContext`
+  (`setLocaleSwitchOverride`, chaveado pelo pathname normalizado) com
+  `blogSwitchTargets()` — trocar de idioma vai para `/en/blog/<slug-en>` ou
+  `/blog/<slug-pt>` do par; se o artigo não tiver tradução vai para o índice
+  do outro idioma (`/en/blog` ou `/blog`) em vez de um 404. O override é
+  limpo no unmount; fora de artigos o switcher mantém o mapeamento normal de
+  rotas (`i18n/routes.ts`).
+- **Redirect de slug no idioma errado**: se o slug pedido existir só no outro
+  idioma e tiver par neste, a API responde `404 BLOG_POST_NOT_FOUND` com
+  `translation: { lang, slug }`; o `BlogPostPage` navega com
+  `navigate(..., { replace: true })` para `/en/blog/<slug-en>` ou
+  `/blog/<slug-pt>`. Sem par mantém a página "Artigo não encontrado"
+  (`noindex`).
 - Índice: grelha responsiva (3/2/1 colunas) com capa (ou fallback), data
   longa pt-PT, título, excerpt, autor e "X min de leitura".
 - Artigo: coluna única centrada, link "← Blog", capa, CTA para
-  `/pesquisar` e `/simulador-raca`, "Artigos relacionados" por tag comum.
+  `/pesquisar` e `/simulador-raca`, "Artigos relacionados" por tag comum
+  (no idioma corrente).
 
 ## 7. Como publicar
 
@@ -220,7 +245,7 @@ Se ainda não sabes se esta raça é para ti, começa pelo [simulador de
 raça](/simulador-raca).
 ```
 
-## 9. Artigos em inglês (EN)
+## 9. Artigos em inglês (EN) e pairing de traduções
 
 - Ficheiro em `apps/api/content/blog/en/<slug>.md` com `lang: en` no
   frontmatter (obrigatório; um `lang` inválido torna o post inválido e é
@@ -230,12 +255,54 @@ raça](/simulador-raca).
   serve `en` — pedir um slug PT em EN dá 404 (e vice-versa).
 - API: `GET /api/blog?lang=en`, `GET /api/blog/:slug?lang=en`. Default `pt`;
   `lang` inválido → `400 { code: "INVALID_LANG" }`. Resposta do índice inclui
-  `lang`; o detalhe inclui `lang` e `translations: [{ lang, slug }]`.
-- **Par de traduções**: usar o mesmo `slug` em `blog/<slug>.md` e
-  `blog/en/<slug>.md`. Nesse caso `/en/blog/:slug` declara
-  `translations: [{ lang: 'pt', slug }]` (e o PT o inverso), e o sitemap/hreflang
-  emite o alternate EN. Artigo sem par fica com hreflang self-only e **não**
-  inventa `/en/blog/<slug>` no sitemap.
+  `lang`; o detalhe inclui `lang`, `translations: [{ lang, slug }]` (slug
+  **real** do par) e nunca expõe `translationOf`.
+- **Par de traduções (`translationOf`)**: o artigo EN declara
+  `translationOf: <slug-do-artigo-PT>` no frontmatter. O campo só é válido em
+  `lang: en`; formato `[a-z0-9-]+`; inválido/em PT é ignorado com aviso no
+  log sem descartar o post. Regras de resolução (`resolveBlogPairs` em
+  `blog.content.ts`):
+  1. EN com `translationOf` válido → par com o PT desse slug
+     (`translationOf` **ganha** à regra same-slug, mesmo que exista um PT
+     com o slug do EN); um PT emparelha no máximo com um EN (o primeiro por
+     `slug`; os restantes ficam isolados com aviso).
+  2. EN sem `translationOf` → fallback retrocompatível: par same-slug se
+     existir PT com o mesmo slug.
+  3. EN com `translationOf` a apontar para um PT inexistente → sem par (não
+     cai para same-slug) + aviso no log; o artigo continua publicado.
+- Consequências no detalhe e no 404:
+  - `GET /api/blog/<slug-pt>?lang=pt` → `translations: [{ lang: "en", slug: "<slug-en>" }]`;
+  - `GET /api/blog/<slug-en>?lang=en` → `translations: [{ lang: "pt", slug: "<slug-pt>" }]`;
+  - `GET /api/blog/<slug-pt>?lang=en` (e o inverso) → `404 BLOG_POST_NOT_FOUND`
+    com `translation: { lang: "en", slug: "<slug-en>" }` (sem par → 404 sem
+    `translation`).
+- **Exemplo de tradução com slug EN diferente**:
+
+  ```markdown
+  ---
+  title: 'Welcome to the PataCerta Blog'
+  slug: welcome-to-patacerta-blog
+  excerpt: 'A space for choosing a dog with a cool head: breeds, training, health and good breeders in Portugal.'
+  date: 2026-12-23
+  lang: en
+  translationOf: bem-vindo-ao-blog-patacerta
+  tags: [blog, breeders, portugal]
+  ---
+
+  ...
+  ```
+
+  O PT fica em `apps/api/content/blog/bem-vindo-ao-blog-patacerta.md` (sem
+  `translationOf`) e o EN em `apps/api/content/blog/en/welcome-to-patacerta-blog.md`.
+  O slug do ficheiro EN é o slug público em `/en/blog/welcome-to-patacerta-blog`;
+  o `translationOf` aponta para o slug PT (`bem-vindo-ao-blog-patacerta`).
+
+- **Switcher e redirects no site**: no artigo PT o switcher EN leva a
+  `/en/blog/<slug-en>` do par (e vice-versa); sem par leva ao índice do outro
+  idioma (`/en/blog` ou `/blog`). Visitar o slug PT em `/en/blog/...` (ou o
+  slug EN em `/blog/...`) redirecciona com `replace` para o slug do par no
+  idioma certo; se não houver par aparece "Artigo não encontrado" com
+  `noindex`. Sitemap: §6.
 - `readingMinutes` usa a mesma fórmula (200 palavras/min) nos dois idiomas.
 - Conteúdo editorial EN é escrito por revisor humano/nativo (en-GB), não é
   tradução automática. Empty state EN («No articles published yet») já existe

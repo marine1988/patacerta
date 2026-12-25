@@ -1,7 +1,26 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react'
 import { useLocation, useNavigate, type NavigateOptions, type To } from 'react-router-dom'
 import { HTML_LANG, localeFromPath, localizePath, type Locale } from './routes'
 import { translate } from './dictionary'
+
+/**
+ * Destinos explícitos do language switcher para a rota actual. Usado por
+ * páginas cujo equivalente noutro idioma não é o mesmo path (ex.: artigo do
+ * blog com slug traduzido diferente). `path` é o pathname normalizado (forma
+ * PT) a que se aplica; fora dessa rota o override é ignorado.
+ */
+export interface LocaleSwitchOverride {
+  path: string
+  targets: Partial<Record<Locale, string>>
+}
 
 export interface LocaleContextValue {
   /** Locale actual, derivado do URL (fonte de verdade). */
@@ -18,6 +37,8 @@ export interface LocaleContextValue {
   switchLocalePath: (target: Locale) => string
   /** Pathname normalizado para a forma PT (comparações de rota activa). */
   normalizedPathname: string
+  /** Regista destinos explícitos do switcher para a rota actual (`null` limpa). */
+  setLocaleSwitchOverride: (override: LocaleSwitchOverride | null) => void
 }
 
 const LocaleContext = createContext<LocaleContextValue | null>(null)
@@ -27,22 +48,34 @@ function buildValue(
   pathname: string,
   search: string,
   hash: string,
+  switchOverride: LocaleSwitchOverride | null,
+  setLocaleSwitchOverride: (override: LocaleSwitchOverride | null) => void,
 ): LocaleContextValue {
   const t = (key: string, vars?: Record<string, string | number>) => translate(locale, key, vars)
+  const normalizedPathname = localizePath(pathname, 'pt')
+  const overrideTargets =
+    switchOverride && switchOverride.path === normalizedPathname ? switchOverride.targets : null
   return {
     locale,
     htmlLang: HTML_LANG[locale],
     t,
     localizePath: (path: string) => localizePath(path, locale),
     pathForLocale: (target: Locale, path?: string) => localizePath(path ?? pathname, target),
-    switchLocalePath: (target: Locale) => localizePath(`${pathname}${search}${hash}`, target),
-    normalizedPathname: localizePath(pathname, 'pt'),
+    switchLocalePath: (target: Locale) =>
+      overrideTargets?.[target] ?? localizePath(`${pathname}${search}${hash}`, target),
+    normalizedPathname,
+    setLocaleSwitchOverride,
   }
 }
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const location = useLocation()
   const locale = localeFromPath(location.pathname)
+  const [switchOverride, setSwitchOverride] = useState<LocaleSwitchOverride | null>(null)
+  const setLocaleSwitchOverride = useCallback(
+    (override: LocaleSwitchOverride | null) => setSwitchOverride(override),
+    [],
+  )
 
   // `<html lang>` acompanha o locale do URL (leitores de ecrã, tradução, SEO).
   useEffect(() => {
@@ -50,12 +83,29 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   }, [locale])
 
   const value = useMemo(
-    () => buildValue(locale, location.pathname, location.search, location.hash),
-    [locale, location.pathname, location.search, location.hash],
+    () =>
+      buildValue(
+        locale,
+        location.pathname,
+        location.search,
+        location.hash,
+        switchOverride,
+        setLocaleSwitchOverride,
+      ),
+    [
+      locale,
+      location.pathname,
+      location.search,
+      location.hash,
+      switchOverride,
+      setLocaleSwitchOverride,
+    ],
   )
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>
 }
+
+const noopSetLocaleSwitchOverride = () => undefined
 
 /**
  * Valor de fallback quando não há `LocaleProvider` (ex.: testes isolados de
@@ -63,9 +113,18 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
  * sem chamar `useLocation()` — esse hook rebentaria fora de um `<Router>`.
  */
 function fallbackLocaleValue(): LocaleContextValue {
-  if (typeof window === 'undefined') return buildValue('pt', '/', '', '')
+  if (typeof window === 'undefined') {
+    return buildValue('pt', '/', '', '', null, noopSetLocaleSwitchOverride)
+  }
   const { pathname, search, hash } = window.location
-  return buildValue(localeFromPath(pathname), pathname, search, hash)
+  return buildValue(
+    localeFromPath(pathname),
+    pathname,
+    search,
+    hash,
+    null,
+    noopSetLocaleSwitchOverride,
+  )
 }
 
 /**

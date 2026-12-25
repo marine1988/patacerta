@@ -1,5 +1,6 @@
+import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { Link } from '../../i18n/LocalizedLink'
 import { useLocale } from '../../i18n/LocaleContext'
 import { HTML_LANG } from '../../i18n/routes'
@@ -12,9 +13,12 @@ import { ImageFallback } from '../../components/ui/ImageFallback'
 import { Spinner } from '../../components/ui/Spinner'
 import { renderMarkdown } from '../../lib/markdown'
 import {
+  blogNotFoundTranslation,
+  blogPostAlternatePaths,
+  blogSwitchTargets,
+  blogTranslationPath,
   formatBlogDate,
   type BlogListResponse,
-  type BlogMetaAlternatesInput,
   type BlogPost,
 } from '../../lib/blog'
 
@@ -24,7 +28,8 @@ function isNotFoundError(error: unknown): boolean {
 
 export function BlogPostPage() {
   const { slug } = useParams<{ slug: string }>()
-  const { locale, t, localizePath } = useLocale()
+  const { locale, t, localizePath, normalizedPathname, setLocaleSwitchOverride } = useLocale()
+  const navigate = useNavigate()
 
   const postQuery = useQuery<BlogPost>({
     queryKey: queryKeys.blog.post(slug, locale),
@@ -51,6 +56,26 @@ export function BlogPostPage() {
   const isLoading = !notFound && postQuery.isLoading
   const isError = !notFound && postQuery.isError
 
+  // 404 com `translation` (slug de um artigo do outro idioma): o par existe
+  // neste idioma com outro slug — redirecciona em vez de mostrar 404.
+  const notFoundTranslation = notFound ? blogNotFoundTranslation(postQuery.error) : null
+  const redirectPath = notFoundTranslation ? blogTranslationPath(notFoundTranslation) : null
+
+  useEffect(() => {
+    if (redirectPath) navigate(redirectPath, { replace: true })
+  }, [redirectPath, navigate])
+
+  // Language switcher: num artigo vai para o slug do par; sem tradução (ou
+  // slug inexistente) cai no índice do outro idioma em vez de um 404. O
+  // override é limpo no unmount para não contaminar as rotas seguintes.
+  useEffect(() => {
+    setLocaleSwitchOverride({
+      path: normalizedPathname,
+      targets: blogSwitchTargets(post ?? null, locale),
+    })
+    return () => setLocaleSwitchOverride(null)
+  }, [post, locale, normalizedPathname, setLocaleSwitchOverride])
+
   const breadcrumbs: BreadcrumbItem[] = notFound
     ? [
         { name: t('blog.breadcrumbHome'), path: '/' },
@@ -68,16 +93,9 @@ export function BlogPostPage() {
           { name: t('blog.breadcrumbBlog'), path: '/blog' },
         ]
 
-  // Alternates: só há par PT↔EN quando existe o mesmo slug no outro idioma
-  // (artigos EN vivem em `content/blog/en/<slug>.md`). Sem par → só self.
-  const postAlternates: BlogMetaAlternatesInput = post
-    ? post.translations.length > 0
-      ? {
-          pt: `/blog/${post.slug}`,
-          en: `/en/blog/${post.slug}`,
-        }
-      : 'self'
-    : 'self'
+  // Alternates a partir do par real (`translations`): slugs PT/EN podem
+  // diferir (traduções com `translationOf`); sem par → só self.
+  const postAlternates = post ? blogPostAlternatePaths(post) : 'self'
 
   usePageMeta(
     notFound
@@ -118,7 +136,7 @@ export function BlogPostPage() {
           },
   )
 
-  if (isLoading) {
+  if (isLoading || redirectPath) {
     return (
       <div className="page-container">
         <div className="flex justify-center py-16">

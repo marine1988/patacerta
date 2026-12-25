@@ -51,6 +51,24 @@ export interface BlogPostMeta {
 
 export interface BlogPost extends BlogPostMeta {
   contentMd: string
+  /**
+   * Slug PT do artigo original declarado no frontmatter `translationOf`
+   * (só em posts `lang: en`; `null` se ausente ou inválido). Directiva
+   * interna de pairing — não sai nas respostas públicas da API.
+   */
+  translationOf: string | null
+}
+
+/** Referência a uma versão traduzida (lançada no detalhe e no 404). */
+export interface BlogTranslation {
+  lang: BlogLang
+  slug: string
+}
+
+/** Par de traduções PT↔EN (um dos lados pode faltar). */
+export interface BlogPair {
+  pt?: BlogPost
+  en?: BlogPost
 }
 
 /** Resultado do parse de um ficheiro: `draft` fica visível para o loader filtrar. */
@@ -218,6 +236,20 @@ export function parseBlogPost(filename: string, raw: string): ParsedBlogPost | n
   const lang = parseBlogLang(fm.lang)
   if (!lang) return null
 
+  // `translationOf` só é válido em artigos EN e aponta para o slug PT do
+  // original. Valor inválido/em PT é ignorado (aviso) sem descartar o post.
+  const translationRaw = (fm.translationOf ?? '').trim()
+  let translationOf: string | null = null
+  if (translationRaw) {
+    if (lang !== 'en') {
+      console.warn(`[blog] translationOf ignorado (só válido em artigos lang: en): ${filename}`)
+    } else if (!BLOG_SLUG_RE.test(translationRaw)) {
+      console.warn(`[blog] translationOf inválido (esperado [a-z0-9-]+): ${filename}`)
+    } else {
+      translationOf = translationRaw
+    }
+  }
+
   const content = contentMd.trim()
   if (!content) return null
 
@@ -240,6 +272,7 @@ export function parseBlogPost(filename: string, raw: string): ParsedBlogPost | n
     readingMinutes: readingMinutes(content),
     contentMd: content,
     draft,
+    translationOf,
   }
 }
 
@@ -294,10 +327,89 @@ export function loadPublishedPostsFromDir(dir: string): BlogPost[] {
     posts.push(post)
   }
 
-  return posts.sort(
+  const sorted = posts.sort(
     (a, b) =>
       b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug) || a.lang.localeCompare(b.lang),
   )
+  // Valida `translationOf` órfãos uma vez por carregamento (não por pedido):
+  // o aviso sai no log mas o artigo continua publicado e listado.
+  resolveBlogPairs(sorted, { warn: true })
+  return sorted
+}
+
+/**
+ * Resolve os pares de tradução PT↔EN a partir dos posts publicados.
+ *
+ * - EN com `translationOf` → par com o PT desse slug (`translationOf` ganha
+ *   à regra same-slug, mesmo que exista um PT com o slug do EN).
+ * - EN sem `translationOf` → par same-slug se existir PT com o mesmo slug.
+ * - `translationOf` que aponta para um PT inexistente → artigo sem par (não
+ *   cai para same-slug) + aviso quando `warn`.
+ * - Cada PT emparelha no máximo com um EN (primeiro EN por `slug`; os
+ *   restantes ficam isolados + aviso quando `warn`).
+ *
+ * Ordem determinística: pares com PT (por slug PT) e depois EN isolados
+ * (por slug EN) — não depende da ordem de leitura do filesystem.
+ */
+export function resolveBlogPairs(posts: BlogPost[], opts?: { warn?: boolean }): BlogPair[] {
+  const warn = opts?.warn ? console.warn.bind(console) : null
+  const ptPosts = posts
+    .filter((post) => post.lang === 'pt')
+    .sort((a, b) => a.slug.localeCompare(b.slug))
+  const enPosts = posts
+    .filter((post) => post.lang === 'en')
+    .sort((a, b) => a.slug.localeCompare(b.slug))
+
+  const pairs: BlogPair[] = ptPosts.map((pt) => ({ pt }))
+  const pairByPtSlug = new Map(pairs.map((pair) => [pair.pt!.slug, pair]))
+  const ptBySlug = new Map(ptPosts.map((post) => [post.slug, post]))
+  const isolatedEn: BlogPost[] = []
+
+  for (const en of enPosts) {
+    let target: BlogPost | undefined
+    if (en.translationOf) {
+      target = ptBySlug.get(en.translationOf)
+      if (!target) {
+        warn?.(
+          `[blog] translationOf aponta para um artigo PT inexistente: ${en.slug} → ${en.translationOf}`,
+        )
+        isolatedEn.push(en)
+        continue
+      }
+    } else {
+      target = ptBySlug.get(en.slug)
+    }
+
+    if (!target) {
+      isolatedEn.push(en)
+      continue
+    }
+
+    const pair = pairByPtSlug.get(target.slug)!
+    if (pair.en) {
+      warn?.(`[blog] artigo PT já tem tradução EN (${pair.en.slug}); ignorado: ${en.slug}`)
+      isolatedEn.push(en)
+      continue
+    }
+    pair.en = en
+  }
+
+  return [...pairs, ...isolatedEn.map((en) => ({ en }))]
+}
+
+/** Par de um post publicado (ou `null` se não tiver tradução). */
+export function findBlogTranslation(posts: BlogPost[], post: BlogPost): BlogTranslation | null {
+  const pairs = resolveBlogPairs(posts)
+  for (const pair of pairs) {
+    if (post.lang === 'pt') {
+      if (pair.pt?.slug === post.slug) {
+        return pair.en ? { lang: 'en', slug: pair.en.slug } : null
+      }
+    } else if (pair.en?.slug === post.slug) {
+      return pair.pt ? { lang: 'pt', slug: pair.pt.slug } : null
+    }
+  }
+  return null
 }
 
 /**

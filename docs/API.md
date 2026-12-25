@@ -364,10 +364,10 @@ repositório (`apps/api/content/blog/<slug>.md`) — não há CMS nem tabela na
 base de dados. Rotas públicas, sem autenticação. Guia editorial completo em
 `docs/BLOG.md`.
 
-| Metodo | Endpoint      | Descricao                                                                                                                                                                                                                                                                                                               |
-| ------ | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/blog`       | Lista artigos publicados no idioma de `?lang=pt\|en` (default `pt`; inválido → 400 `INVALID_LANG`) ordenados por `date` desc: `{ data: [{ slug, lang, title, excerpt, date, author, tags, coverImage, readingMinutes }], total, lang }` — nunca inclui `contentMd` nem drafts. Artigos EN vivem em `content/blog/en/`   |
-| GET    | `/blog/:slug` | Artigo completo no idioma de `?lang` (default `pt`): `{ slug, lang, title, excerpt, date, author, tags, coverImage, readingMinutes, translations: [{ lang, slug }], contentMd }`. 404 JSON `{ error, code: "BLOG_POST_NOT_FOUND" }` para slug inexistente, draft, fora de `[a-z0-9-]+` ou que só exista no outro idioma |
+| Metodo | Endpoint      | Descricao                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/blog`       | Lista artigos publicados no idioma de `?lang=pt\|en` (default `pt`; inválido → 400 `INVALID_LANG`) ordenados por `date` desc: `{ data: [{ slug, lang, title, excerpt, date, author, tags, coverImage, readingMinutes }], total, lang }` — nunca inclui `contentMd` nem drafts. Artigos EN vivem em `content/blog/en/`                                                                                                                                                                                                                                               |
+| GET    | `/blog/:slug` | Artigo completo no idioma de `?lang` (default `pt`): `{ slug, lang, title, excerpt, date, author, tags, coverImage, readingMinutes, translations: [{ lang, slug }], contentMd }` — `translations` traz o **slug real** do par no outro idioma (`translationOf` ou fallback same-slug); sem par → `[]`. 404 JSON `{ error, code: "BLOG_POST_NOT_FOUND" }` para slug inexistente, draft, fora de `[a-z0-9-]+` ou que só exista no outro idioma; neste último caso, se esse artigo tiver par no idioma pedido, inclui `translation: { lang, slug }` (slug real do par) |
 
 - `readingMinutes` = `ceil(palavras / 200)`, mínimo `1`.
 - Cache em processo/Redis (`cacheGetOrSet`, TTL 60s); o diretório de conteúdo
@@ -375,9 +375,16 @@ base de dados. Rotas públicas, sem autenticação. Guia editorial completo em
   na imagem Docker). A cache é por idioma (`blog:posts:v1:<dir>:<lang>`).
 - `slug` é validado contra `[a-z0-9-]+` antes de qualquer acesso ao
   filesystem (`..`, `/`, `%` → 404) — sem path traversal.
+- **Pairing de traduções** (`translationOf` em artigos `lang: en`, ver
+  `docs/BLOG.md` §9): `GET /api/blog/ola-mundo?lang=en` devolve 404 com
+  `translation: { lang: "en", slug: "hello-world" }` quando existe par EN
+  com outro slug; o inverso em `lang=pt` devolve `{ lang: "pt", slug: "ola-mundo" }`.
+  Sem par → 404 sem `translation`. O campo `translationOf` nunca sai na resposta.
 - `GET /sitemap.xml` inclui `/blog`, `/en/blog` e cada artigo publicado
-  (`lastmod = date`, `changefreq = monthly`, `priority = 0.7`). Alternates
-  `en`/`x-default` só para pares same-slug PT+EN; artigo só PT fica self-only.
+  (`lastmod = max(date PT, date EN)`, `changefreq = monthly`, `priority = 0.7`)
+  agrupado por par de traduções: as duas `<url>` (slugs reais) levam
+  `<xhtml:link rel="alternate">` `pt-PT`, `en` e `x-default` (→ PT); artigo
+  sem par fica self-only (alternate do próprio idioma).
 
 #### Exemplo: `GET /api/blog/bem-vindo-ao-blog-patacerta`
 
@@ -392,7 +399,18 @@ base de dados. Rotas públicas, sem autenticação. Guia editorial completo em
   "tags": ["blog", "criadores", "portugal"],
   "coverImage": "/breeds/cao-pastor-belga.jpg",
   "readingMinutes": 2,
+  "translations": [{ "lang": "en", "slug": "welcome-to-patacerta-blog" }],
   "contentMd": "A PataCerta nasceu para tornar mais simples…"
+}
+```
+
+#### Exemplo: `GET /api/blog/bem-vindo-ao-blog-patacerta?lang=en` (404 com translation)
+
+```json
+{
+  "error": "Artigo não encontrado",
+  "code": "BLOG_POST_NOT_FOUND",
+  "translation": { "lang": "en", "slug": "welcome-to-patacerta-blog" }
 }
 ```
 

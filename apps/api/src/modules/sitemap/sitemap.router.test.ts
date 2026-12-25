@@ -272,6 +272,75 @@ describe('GET /sitemap.xml — blog', () => {
       await cacheDelPrefix('blog:posts:')
     }
   })
+
+  it('pares via translationOf com slugs diferentes: 2 <url> com alternates reais; sem par → self-only', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'patacerta-sitemap-pairs-'))
+    try {
+      fs.writeFileSync(
+        path.join(dir, 'ola-mundo.md'),
+        '---\ntitle: Olá mundo\ndate: 2026-06-01\n---\n\nCorpo PT.\n',
+        'utf8',
+      )
+      fs.mkdirSync(path.join(dir, 'en'))
+      fs.writeFileSync(
+        path.join(dir, 'en', 'hello-world.md'),
+        '---\ntitle: Hello world\ndate: 2026-06-02\nlang: en\ntranslationOf: ola-mundo\n---\n\nEN body.\n',
+        'utf8',
+      )
+      fs.writeFileSync(
+        path.join(dir, 'isolado.md'),
+        '---\ntitle: Isolado\ndate: 2026-06-03\n---\n\nCorpo isolado.\n',
+        'utf8',
+      )
+      fs.writeFileSync(
+        path.join(dir, 'en', 'solo-en.md'),
+        '---\ntitle: Solo EN\ndate: 2026-06-04\nlang: en\n---\n\nSolo body.\n',
+        'utf8',
+      )
+      process.env.BLOG_CONTENT_DIR = dir
+      await cacheDelPrefix('blog:posts:')
+      setEnv('PUBLIC_URL', 'https://pairs.patacerta.test')
+      setEnv('FRONTEND_URL', undefined)
+
+      const { status, locs, xml } = await getSitemap()
+      expect(status).toBe(200)
+
+      const ptLoc = 'https://pairs.patacerta.test/blog/ola-mundo'
+      const enLoc = 'https://pairs.patacerta.test/en/blog/hello-world'
+      expect(locs).toContain(ptLoc)
+      expect(locs).toContain(enLoc)
+      expect(locs).not.toContain('https://pairs.patacerta.test/en/blog/ola-mundo')
+      expect(locs).not.toContain('https://pairs.patacerta.test/blog/hello-world')
+
+      const blocks = xml.split('<url>')
+      for (const loc of [ptLoc, enLoc]) {
+        const block = blocks.find((b) => b.includes(`<loc>${loc}</loc>`))!
+        expect(block, `bloco de ${loc}`).toBeTruthy()
+        expect(block).toContain(`<xhtml:link rel="alternate" hreflang="pt-PT" href="${ptLoc}"/>`)
+        expect(block).toContain(`<xhtml:link rel="alternate" hreflang="en" href="${enLoc}"/>`)
+        expect(block).toContain(
+          `<xhtml:link rel="alternate" hreflang="x-default" href="${ptLoc}"/>`,
+        )
+      }
+
+      // PT sem par: alternativa só do próprio idioma.
+      const isoLoc = 'https://pairs.patacerta.test/blog/isolado'
+      const isoBlock = blocks.find((b) => b.includes(`<loc>${isoLoc}</loc>`))!
+      expect(isoBlock).toContain(`<xhtml:link rel="alternate" hreflang="pt-PT" href="${isoLoc}"/>`)
+      expect(isoBlock).not.toContain('hreflang="en"')
+      expect(isoBlock).not.toContain('x-default')
+
+      // EN sem par: alternativa só EN (não inventa URL PT).
+      const soloLoc = 'https://pairs.patacerta.test/en/blog/solo-en'
+      const soloBlock = blocks.find((b) => b.includes(`<loc>${soloLoc}</loc>`))!
+      expect(soloBlock).toContain(`<xhtml:link rel="alternate" hreflang="en" href="${soloLoc}"/>`)
+      expect(soloBlock).not.toContain('hreflang="pt-PT"')
+      expect(soloBlock).not.toContain('x-default')
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true })
+      await cacheDelPrefix('blog:posts:')
+    }
+  })
 })
 
 // ============================================
@@ -454,19 +523,22 @@ describe('GET /sitemap.xml — EN + hreflang (PATA-I18N-1)', () => {
     expect(locs).toContain('https://i18n-dyn.patacerta.test/en/services/passeios-da-dora')
     expect(locs).toContain('https://i18n-dyn.patacerta.test/en/services/passeio/lisboa')
     expect(locs).toContain('https://i18n-dyn.patacerta.test/en/services/passeio/lisboa/lisboa')
-    // Artigos só existem no idioma em que foram escritos: um post PT sem par
-    // EN não gera entrada `/en/blog/<slug>` nem alternate EN (só self).
+    // Par real via `translationOf`: PT e EN com slugs diferentes, ambos
+    // anunciados com os 3 alternates a apontar para os slugs reais.
     expect(locs).not.toContain(
       'https://i18n-dyn.patacerta.test/en/blog/bem-vindo-ao-blog-patacerta',
     )
-    const postPt = xml
-      .split('<url>')
-      .find((b) =>
-        b.includes('<loc>https://i18n-dyn.patacerta.test/blog/bem-vindo-ao-blog-patacerta</loc>'),
-      )!
-    expect(postPt).toContain('hreflang="pt-PT"')
-    expect(postPt).not.toContain('hreflang="en"')
-    expect(postPt).not.toContain('hreflang="x-default"')
+    const ptLoc = 'https://i18n-dyn.patacerta.test/blog/bem-vindo-ao-blog-patacerta'
+    const enLoc = 'https://i18n-dyn.patacerta.test/en/blog/welcome-to-patacerta-blog'
+    expect(locs).toContain(enLoc)
+    for (const block of [
+      xml.split('<url>').find((b) => b.includes(`<loc>${ptLoc}</loc>`))!,
+      xml.split('<url>').find((b) => b.includes(`<loc>${enLoc}</loc>`))!,
+    ]) {
+      expect(block).toContain(`<xhtml:link rel="alternate" hreflang="pt-PT" href="${ptLoc}"/>`)
+      expect(block).toContain(`<xhtml:link rel="alternate" hreflang="en" href="${enLoc}"/>`)
+      expect(block).toContain(`<xhtml:link rel="alternate" hreflang="x-default" href="${ptLoc}"/>`)
+    }
 
     const breederEn = xml
       .split('<url>')

@@ -4,10 +4,11 @@ import { AppError } from '../../middleware/error-handler.js'
 import {
   BLOG_LANGS,
   BLOG_SLUG_RE,
-  getPublishedPostBySlug,
+  findBlogTranslation,
   getPublishedPosts,
   toBlogPostMeta,
   type BlogLang,
+  type BlogTranslation,
 } from './blog.content.js'
 
 export const blogRouter = Router()
@@ -33,6 +34,20 @@ function setCacheHeaders(res: Response, lang: BlogLang): void {
 }
 
 /**
+ * 404 `BLOG_POST_NOT_FOUND`. Quando o slug pedido existe no OUTRO idioma e
+ * esse artigo tem par traduzido no idioma pedido, inclui
+ * `translation: { lang, slug }` com o slug real a visitar (para o cliente
+ * redireccionar em vez de mostrar "não encontrado").
+ */
+function sendNotFound(res: Response, translation?: BlogTranslation): void {
+  res.status(404).json({
+    error: BLOG_NOT_FOUND_MESSAGE,
+    code: 'BLOG_POST_NOT_FOUND',
+    ...(translation ? { translation } : {}),
+  })
+}
+
+/**
  * GET /api/blog?lang=pt|en — listagem pública (só publicados do idioma pedido,
  * `date` desc). Devolve metadados; o corpo Markdown só vem no detalhe.
  * Sem `lang` → `pt` (o contrato PT-only original fica preservado).
@@ -51,9 +66,10 @@ blogRouter.get(
 /**
  * GET /api/blog/:slug?lang=pt|en — artigo completo com `contentMd`.
  * Só serve posts do idioma pedido: um slug que só existe em PT devolve 404
- * em `?lang=en` (e vice-versa). `translations` lista as versões no outro
- * idioma com o mesmo slug (hreflang só tem alternates quando existe par
- * same-slug; caso contrário só self).
+ * em `?lang=en` (e vice-versa), com `translation: { lang, slug }` quando há
+ * par traduzido no idioma pedido (slug real pode diferir via `translationOf`).
+ * `translations` lista as versões no outro idioma com o slug REAL do par
+ * (`[{ lang, slug }]`); sem par → `[]`.
  * Slugs fora de `[a-z0-9-]+` (incluindo `..`, `/`, `%`) são 404 sem tocar no
  * filesystem — o slug nunca chega a ser usado como caminho.
  */
@@ -63,18 +79,32 @@ blogRouter.get(
     const lang = parseLangQuery(req)
     const slug = req.params.slug ?? ''
     if (!BLOG_SLUG_RE.test(slug)) {
-      throw new AppError(404, BLOG_NOT_FOUND_MESSAGE, 'BLOG_POST_NOT_FOUND')
+      sendNotFound(res)
+      return
     }
-    const post = await getPublishedPostBySlug(slug, lang)
+
+    const posts = await getPublishedPosts()
+    const post = posts.find((candidate) => candidate.lang === lang && candidate.slug === slug)
     if (!post) {
-      throw new AppError(404, BLOG_NOT_FOUND_MESSAGE, 'BLOG_POST_NOT_FOUND')
+      // O slug pode ser de um artigo do outro idioma: se esse artigo tiver
+      // par no idioma pedido, indicamos o slug real do par.
+      const otherLang: BlogLang = lang === 'en' ? 'pt' : 'en'
+      const twin = posts.find(
+        (candidate) => candidate.lang === otherLang && candidate.slug === slug,
+      )
+      const twinTranslation = twin ? findBlogTranslation(posts, twin) : null
+      const translation =
+        twinTranslation && twinTranslation.lang === lang ? twinTranslation : undefined
+      sendNotFound(res, translation)
+      return
     }
-    const otherLang: BlogLang = lang === 'pt' ? 'en' : 'pt'
-    const twin = await getPublishedPostBySlug(slug, otherLang)
+
+    const translation = findBlogTranslation(posts, post)
+    const { translationOf: _translationOf, ...publicPost } = post
     setCacheHeaders(res, lang)
     res.json({
-      ...post,
-      translations: twin ? [{ lang: otherLang, slug: twin.slug }] : [],
+      ...publicPost,
+      translations: translation ? [translation] : [],
     })
   }),
 )
