@@ -225,6 +225,21 @@ export function BlogPostPage() {
             <p className="mt-3 text-xs uppercase tracking-caps text-subtle">
               {t('blog.byAuthor', { author: post.author })}
             </p>
+            {/* GEO §6.6 — "Resposta rápida": excerto citável de 40–60 palavras,
+                logo após o título e antes do primeiro H2. Só aparece quando o
+                frontmatter traz `quickAnswer` (artigos antigos ficam iguais). */}
+            {post.quickAnswer && (
+              <aside
+                data-testid="quick-answer"
+                aria-label={t('blog.quickAnswerLabel')}
+                className="mt-6 border-l-2 border-caramel-500 bg-caramel-50/60 px-5 py-4 dark:bg-caramel-900/20"
+              >
+                <p className="eyebrow">{t('blog.quickAnswerLabel')}</p>
+                <p className="mt-1 font-serif text-lg leading-relaxed text-ink">
+                  {post.quickAnswer}
+                </p>
+              </aside>
+            )}
             {post.excerpt && (
               <p className="mt-5 text-lg leading-relaxed text-muted">{post.excerpt}</p>
             )}

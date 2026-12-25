@@ -2,6 +2,14 @@ import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import fs from 'fs'
 import path from 'path'
+import {
+  buildLlmsFull,
+  parseLlmsPost,
+  selectPublishedLlmsPosts,
+  type LlmsBlogPost,
+} from './src/lib/llmsFull'
+import { FAQS, FAQS_EN } from './src/lib/faq'
+import { SERVICE_CATEGORIES } from './src/lib/serviceCategories'
 
 // ------------------------------------------------------------
 // Manual chunks
@@ -73,6 +81,14 @@ function manualChunks(id: string): string | undefined {
 // placeholder à vista — é o preço de ter o host num único sítio.
 // ------------------------------------------------------------
 const PUBLIC_URL_PLACEHOLDER = '__PUBLIC_URL__'
+
+/** Placeholder da data de geração (UTC `YYYY-MM-DD`) — resolvido no build/dev. */
+const BUILD_DATE_PLACEHOLDER = '__BUILD_DATE__'
+
+/** Data de geração UTC `YYYY-MM-DD` (igual ao filtro de posts futuros da API). */
+function utcToday(): string {
+  return new Date().toISOString().slice(0, 10)
+}
 
 /** Igual ao fallback de `src/lib/seo.ts` — tem de ser o mesmo. */
 const DEFAULT_PUBLIC_URL = 'https://patacerta.pt'
@@ -155,7 +171,12 @@ function publicUrlFiles(publicUrl: string): Plugin {
       required,
       /** Template com o host do ambiente já resolvido. */
       render: (): string =>
-        fs.readFileSync(template, 'utf8').split(PUBLIC_URL_PLACEHOLDER).join(publicUrl),
+        fs
+          .readFileSync(template, 'utf8')
+          .split(PUBLIC_URL_PLACEHOLDER)
+          .join(publicUrl)
+          .split(BUILD_DATE_PLACEHOLDER)
+          .join(utcToday()),
       /** O que o build deixou em `dist/` (ou `null` se ainda não há build). */
       built: (): string | null =>
         fs.existsSync(outFile) ? fs.readFileSync(outFile, 'utf8') : null,
@@ -207,9 +228,9 @@ function publicUrlFiles(publicUrl: string): Plugin {
         if (!fs.existsSync(entry.outFile)) continue
         const written = fs.readFileSync(entry.outFile, 'utf8')
 
-        if (written.includes(PUBLIC_URL_PLACEHOLDER)) {
+        if (written.includes(PUBLIC_URL_PLACEHOLDER) || written.includes(BUILD_DATE_PLACEHOLDER)) {
           throw new Error(
-            `[${entry.name}] dist/${entry.name} tem ${PUBLIC_URL_PLACEHOLDER} por resolver — ` +
+            `[${entry.name}] dist/${entry.name} tem placeholder por resolver — ` +
               'o placeholder não chegou a ser substituído.',
           )
         }
@@ -246,8 +267,145 @@ function publicUrlFiles(publicUrl: string): Plugin {
   }
 }
 
+/**
+ * `llms-full.txt` (PT) e `/en/llms-full.txt` (EN) — GEO fase 1 (SEO-15).
+ *
+ * O ficheiro é GERADO a partir do conteúdo real (`apps/api/content/blog/**`,
+ * `src/lib/faq.ts`, `src/lib/serviceCategories.ts`) — não é estático em
+ * `public/`, para nunca divergir dos artigos publicados. O host vive no
+ * mesmo placeholder `__PUBLIC_URL__` do `llms.txt`/`robots.txt` e a data de
+ * geração em `__BUILD_DATE__`.
+ *
+ * - dev/preview: servido por middleware (mesmas respostas que o build);
+ * - build: escrito em `dist/llms-full.txt` e `dist/en/llms-full.txt`;
+ * - closeBundle: falha o build se faltar algum artigo publicado, se sobrar
+ *   placeholder ou se o host anunciar outro ambiente.
+ */
+const LLMS_FULL_FILES: Array<{ route: string; lang: 'pt' | 'en'; outFile: string }> = [
+  { route: '/llms-full.txt', lang: 'pt', outFile: 'dist/llms-full.txt' },
+  { route: '/en/llms-full.txt', lang: 'en', outFile: 'dist/en/llms-full.txt' },
+]
+
+function loadLlmsPosts(): LlmsBlogPost[] {
+  const dir = path.resolve(__dirname, '../api/content/blog')
+  const readDir = (target: string): LlmsBlogPost[] => {
+    if (!fs.existsSync(target)) return []
+    const posts: LlmsBlogPost[] = []
+    for (const filename of fs
+      .readdirSync(target)
+      .filter((name) => /\.md$/i.test(name))
+      .sort()) {
+      const parsed = parseLlmsPost(filename, fs.readFileSync(path.join(target, filename), 'utf8'))
+      if (parsed) posts.push(parsed)
+    }
+    return posts
+  }
+  return [...readDir(dir), ...readDir(path.join(dir, 'en'))]
+}
+
+function llmsFullFiles(publicUrl: string): Plugin {
+  const render = (lang: 'pt' | 'en'): string => {
+    const generatedDate = utcToday()
+    const posts = selectPublishedLlmsPosts(loadLlmsPosts(), generatedDate)
+    return buildLlmsFull({
+      lang,
+      posts,
+      faqs: lang === 'en' ? FAQS_EN : FAQS,
+      categories: SERVICE_CATEGORIES,
+      publicUrl,
+      generatedDate,
+    })
+  }
+
+  const serveFrom =
+    (route: string, lang: 'pt' | 'en', outFile: string): Connect.NextHandleFunction =>
+    (req, res, next) => {
+      if ((req.url ?? '').split('?')[0] !== route) return next()
+      const abs = path.resolve(__dirname, outFile)
+      const body = fs.existsSync(abs) ? fs.readFileSync(abs, 'utf8') : render(lang)
+      res.setHeader('content-type', 'text/plain; charset=utf-8')
+      res.setHeader('cache-control', 'no-cache')
+      res.end(req.method === 'HEAD' ? undefined : body)
+    }
+
+  return {
+    name: 'patacerta:llms-full',
+    configureServer(server) {
+      for (const entry of LLMS_FULL_FILES) {
+        server.middlewares.use(serveFrom(entry.route, entry.lang, entry.outFile))
+      }
+    },
+    configurePreviewServer(server) {
+      for (const entry of LLMS_FULL_FILES) {
+        server.middlewares.use(serveFrom(entry.route, entry.lang, entry.outFile))
+      }
+    },
+    writeBundle() {
+      for (const entry of LLMS_FULL_FILES) {
+        const outPath = path.resolve(__dirname, entry.outFile)
+        fs.mkdirSync(path.dirname(outPath), { recursive: true })
+        fs.writeFileSync(outPath, render(entry.lang))
+      }
+    },
+    closeBundle() {
+      const generatedDate = utcToday()
+      const published = selectPublishedLlmsPosts(loadLlmsPosts(), generatedDate)
+      for (const entry of LLMS_FULL_FILES) {
+        const outPath = path.resolve(__dirname, entry.outFile)
+        if (!fs.existsSync(outPath)) {
+          throw new Error(`[llms-full] ${entry.outFile} não foi gerado.`)
+        }
+        const written = fs.readFileSync(outPath, 'utf8')
+        if (
+          written.includes(PUBLIC_URL_PLACEHOLDER) ||
+          written.includes(BUILD_DATE_PLACEHOLDER) ||
+          written.includes('__BUILD_DATE__')
+        ) {
+          throw new Error(`[llms-full] ${entry.outFile} tem placeholder por resolver.`)
+        }
+        const required =
+          entry.lang === 'en'
+            ? `Canonical domain: \`${publicUrl}\``
+            : `Domínio canónico: \`${publicUrl}\``
+        if (!written.includes(required)) {
+          throw new Error(`[llms-full] ${entry.outFile} sem '${required}'.`)
+        }
+        const foreign = (written.match(ABSOLUTE_URL) ?? []).filter(
+          (url) =>
+            PRODUCT_HOSTS.includes(hostnameOf(url) ?? '') && !belongsToEnvironment(url, publicUrl),
+        )
+        if (foreign.length > 0) {
+          throw new Error(
+            `[llms-full] ${entry.outFile} anuncia outro domínio (esperado ${publicUrl}): ` +
+              `${foreign.slice(0, 5).join(', ')}`,
+          )
+        }
+        // Rede de segurança: TODOS os artigos publicados têm de estar no ficheiro.
+        const langPosts = published.filter((post) => post.lang === entry.lang)
+        if (langPosts.length === 0) {
+          throw new Error(
+            `[llms-full] ${entry.outFile}: 0 artigos ${entry.lang} lidos de apps/api/content/blog — ` +
+              'conteúdo ausente do build context? (ver Dockerfile web)',
+          )
+        }
+        const base = entry.lang === 'en' ? '/en/blog' : '/blog'
+        const missing = langPosts
+          .map((post) => `${publicUrl}${base}/${post.slug}`)
+          .filter((url) => !written.includes(url))
+        if (missing.length > 0) {
+          throw new Error(
+            `[llms-full] ${entry.outFile} não inclui ${missing.length} artigo(s): ${missing
+              .slice(0, 5)
+              .join(', ')}`,
+          )
+        }
+      }
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), publicUrlFiles(resolvePublicUrl(mode))],
+  plugins: [react(), publicUrlFiles(resolvePublicUrl(mode)), llmsFullFiles(resolvePublicUrl(mode))],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

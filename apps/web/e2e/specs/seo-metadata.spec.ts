@@ -283,11 +283,31 @@ test.describe('SEO / metadata @prod-safe', () => {
         `esperado exactamente 1 nó Organization em ${path}; encontrados ${organizations.length}`,
       ).toHaveLength(1)
 
+      // GEO fase 1: os 3 perfis sociais na mesma ordem de `SOCIAL_LINKS`, e
+      // depois a página de entidade `/sobre` e o par EN `/en/about`.
+      const sameAs = organizations[0]!.sameAs as string[]
       expect(
-        organizations[0]!.sameAs,
+        sameAs.slice(0, EXPECTED_SOCIAL_URLS.length),
         `sameAs do Organization em ${path} não corresponde aos perfis oficiais`,
       ).toEqual(EXPECTED_SOCIAL_URLS)
+      expect(sameAs, `sameAs sem /sobre em ${path}`).toHaveLength(EXPECTED_SOCIAL_URLS.length + 2)
+      expect(sameAs[EXPECTED_SOCIAL_URLS.length]).toMatch(/\/sobre$/)
+      expect(sameAs[EXPECTED_SOCIAL_URLS.length + 1]).toMatch(/\/en\/about$/)
       expect(organizations[0]!.name).toBe('PataCerta')
+      // GEO fase 1: contactPoint completo e logo PNG 512 (nunca SVG).
+      expect(organizations[0]!.contactPoint).toMatchObject({
+        '@type': 'ContactPoint',
+        email: 'info@patacerta.pt',
+        contactType: 'customer service',
+        availableLanguage: ['pt-PT', 'en'],
+      })
+      expect(organizations[0]!.logo).toMatchObject({
+        '@type': 'ImageObject',
+        width: 512,
+        height: 512,
+      })
+      expect(String((organizations[0]!.logo as { url: string }).url)).toMatch(/\/icon-512\.png$/)
+      expect(String(organizations[0]!['@id'])).toMatch(/#organization$/)
 
       if (EXPECTED_PUBLIC_URL) {
         expect(String(organizations[0]!.url).startsWith(EXPECTED_PUBLIC_URL)).toBe(true)
@@ -317,11 +337,14 @@ test.describe('SEO / metadata @prod-safe', () => {
         const raw = script.textContent?.trim()
         if (!raw) continue
         const parsed = JSON.parse(raw) as Record<string, unknown>
-        if (parsed['@type'] === 'Organization') return parsed.sameAs
+        if (parsed['@type'] === 'Organization') return parsed.sameAs as string[]
       }
       return null
     })
-    expect(sameAsInDom).toEqual(footerHrefs)
+    // Os 3 primeiros continuam a ser os perfis sociais do footer; os 2
+    // últimos são a página de entidade (GEO fase 1), que não vive no footer
+    // social.
+    expect(sameAsInDom?.slice(0, EXPECTED_SOCIAL_URLS.length)).toEqual(footerHrefs)
   })
 
   test('JSON-LD de breadcrumbs existe em /pesquisar', async ({ page }) => {

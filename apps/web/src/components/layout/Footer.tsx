@@ -64,6 +64,7 @@ export function Footer() {
                 <FooterLink to="/pesquisar?tipo=servicos">{t('footer.linkServices')}</FooterLink>
                 <FooterLink to="/pedir-servico">{t('footer.linkRequestService')}</FooterLink>
                 <FooterLink to="/blog">{t('footer.linkBlog')}</FooterLink>
+                <FooterLink to="/sobre">{t('footer.linkAbout')}</FooterLink>
                 <FooterLink to="/pesquisar?vista=mapa">{t('footer.linkMap')}</FooterLink>
                 <FooterLink to="/registar">{t('footer.linkJoinBreeder')}</FooterLink>
                 <FooterLink to="/area-pessoal?tab=servicos">

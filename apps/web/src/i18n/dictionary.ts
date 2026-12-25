@@ -57,6 +57,7 @@ export const pt = {
   'footer.linkMap': 'Mapa',
   'footer.linkJoinBreeder': 'Juntar-me como criador',
   'footer.linkOfferServices': 'Oferecer serviços',
+  'footer.linkAbout': 'Sobre a PataCerta',
   'footer.colLegal': '— Legal',
   'footer.linkPrivacy': 'Política de Privacidade',
   'footer.linkTerms': 'Termos de Utilização',
@@ -823,6 +824,7 @@ export const pt = {
   'blog.fallbackDescription':
     'Artigos e guias editoriais da PataCerta sobre cães, criadores verificados e serviços em Portugal.',
   'blog.byAuthor': 'Por {author}',
+  'blog.quickAnswerLabel': 'Resposta rápida',
   'blog.nextStepEyebrow': '◆ Próximo passo',
   'blog.nextStepTitleLead': 'Encontrar o',
   'blog.nextStepTitleAccent': 'criador certo',
@@ -831,6 +833,45 @@ export const pt = {
   'blog.ctaSearch': 'Pesquisar criadores verificados',
   'blog.ctaSimulator': 'Simulador de raça',
   'blog.relatedTitle': '◆ Artigos relacionados',
+  'about.metaTitle': 'Sobre a PataCerta',
+  'about.metaDescription':
+    'Quem somos, como verificamos os criadores (NIF, DGAV, documentos), quem escreve e revê o conteúdo, como nos financiamos e como contactar a PataCerta.',
+  'about.eyebrow': '◆ A plataforma',
+  'about.title': 'Criadores verificados,',
+  'about.titleEm': 'com transparência.',
+  'about.lede':
+    'A PataCerta é um directório português que liga tutores a criadores de cães verificados e a prestadores de serviços para cães. Existimos para tornar a escolha de um cão mais informada — e menos opaca.',
+  'about.breadcrumb': 'Sobre',
+  'about.whoTitle': 'Quem somos',
+  'about.whoBody1':
+    'A PataCerta nasceu em 2025, em Portugal, com uma ideia simples: quem procura um cão ou um serviço para o seu cão deve conseguir perceber quem está do outro lado antes de avançar. Não vendemos cães, não intermédiamos pagamentos e não cobramos comissão sobre transacções entre tutores e criadores.',
+  'about.whoBody2':
+    'O site está disponível em português de Portugal e em inglês, com o mesmo conteúdo público nas duas línguas.',
+  'about.doTitle': 'O que fazemos',
+  'about.doBody':
+    'Mantemos um directório de criadores verificados e de serviços para cães em seis categorias: passeio, pet-sitting, treino e comportamento, tosquia, pet-hotel e visitas diárias. Cada perfil ou anúncio tem página própria, filtros por distrito, concelho e raça, e avaliações de tutores que contactaram o profissional através da plataforma.',
+  'about.verifyTitle': 'Como verificamos os criadores',
+  'about.verifyIntro': 'Antes de um criador ser publicado, a equipa revê documentação:',
+  'about.verifyItem1': 'NIF de actividade em Portugal;',
+  'about.verifyItem2': 'número DGAV (Direção-Geral de Alimentação e Veterinária) quando aplicável;',
+  'about.verifyItem3': 'dados do canil e fotografias do espaço;',
+  'about.verifyItem4':
+    'reconhecimentos oficiais declarados (LOP/CPC, clubes de raça), quando existam.',
+  'about.verifyNote':
+    'A verificação confirma a documentação no momento da submissão — não é uma certificação de qualidade nem substitui uma visita. Recomendamos sempre conhecer o espaço, ver a mãe da ninhada e pedir o historial de saúde dos progenitores.',
+  'about.editorialTitle': 'Quem escreve e revê',
+  'about.editorialBody':
+    'O conteúdo do blog e das páginas informativas é escrito e revisto pela Equipa PataCerta, em português de Portugal, a partir de fontes oficiais (DGAV, CPC/FCI) e da experiência da equipa com os criadores e prestadores do directório. Cada artigo indica autor e data de publicação. Correções e sugestões são bem-vindas para info@patacerta.pt.',
+  'about.fundingTitle': 'Como nos financiamos',
+  'about.fundingBody':
+    'Publicar um perfil de criador ou um anúncio de serviço é gratuito. A plataforma financia-se com destaques pagos no simulador de raça (pagamento único via Stripe) e, quando activados, espaços publicitários identificados. Não recebemos comissão nas transacções entre tutores e criadores ou prestadores.',
+  'about.contactTitle': 'Contacto',
+  'about.contactBody':
+    'Dúvidas, correções ou pedidos de parceria: info@patacerta.pt. Consulte também os Termos e Condições e a Política de Privacidade.',
+  'about.termsLink': 'Termos e Condições',
+  'about.privacyLink': 'Política de Privacidade',
+  'about.faqLink': 'Perguntas Frequentes',
+  'about.blogLink': 'Blog PataCerta',
   'sim.metaTitle': 'Simulador de Raça — Encontrar o cão ideal',
   'sim.metaDescription':
     'Questionário curto que sugere as raças de cão mais adequadas ao seu estilo de vida: energia, espaço, tempo disponível e experiência com cães. Recomendações personalizadas em segundos.',
@@ -1652,6 +1693,7 @@ export const en: Record<TranslationKey, string> = {
   'footer.linkMap': 'Map',
   'footer.linkJoinBreeder': 'Join as a breeder',
   'footer.linkOfferServices': 'Offer services',
+  'footer.linkAbout': 'About PataCerta',
   'footer.colLegal': '— Legal',
   'footer.linkPrivacy': 'Privacy Policy',
   'footer.linkTerms': 'Terms of Use',
@@ -2390,6 +2432,7 @@ export const en: Record<TranslationKey, string> = {
   'blog.fallbackDescription':
     'PataCerta editorial articles and guides on dogs, verified breeders and services in Portugal.',
   'blog.byAuthor': 'By {author}',
+  'blog.quickAnswerLabel': 'Quick answer',
   'blog.nextStepEyebrow': '◆ Next step',
   'blog.nextStepTitleLead': 'Find the',
   'blog.nextStepTitleAccent': 'right breeder',
@@ -2398,6 +2441,44 @@ export const en: Record<TranslationKey, string> = {
   'blog.ctaSearch': 'Search verified breeders',
   'blog.ctaSimulator': 'Breed simulator',
   'blog.relatedTitle': '◆ Related articles',
+  'about.metaTitle': 'About PataCerta',
+  'about.metaDescription':
+    'Who we are, how we verify breeders (NIF, DGAV, documents), who writes and reviews the content, how we are funded and how to contact PataCerta.',
+  'about.eyebrow': '◆ The platform',
+  'about.title': 'Verified breeders,',
+  'about.titleEm': 'with transparency.',
+  'about.lede':
+    'PataCerta is a Portuguese directory connecting owners with verified dog breeders and dog service providers. We exist to make choosing a dog better informed — and less opaque.',
+  'about.breadcrumb': 'About',
+  'about.whoTitle': 'Who we are',
+  'about.whoBody1':
+    'PataCerta was founded in 2025 in Portugal with a simple idea: anyone looking for a dog or a service for their dog should be able to understand who is on the other side before moving forward. We do not sell dogs, we do not intermediate payments and we do not charge commission on transactions between owners and breeders.',
+  'about.whoBody2':
+    'The site is available in European Portuguese and in English, with the same public content in both languages.',
+  'about.doTitle': 'What we do',
+  'about.doBody':
+    'We maintain a directory of verified breeders and dog services across six categories: walking, pet sitting, training and behaviour, grooming, pet hotel and daily visits. Every profile or listing has its own page, filters by district, municipality and breed, and reviews from owners who contacted the professional through the platform.',
+  'about.verifyTitle': 'How we verify breeders',
+  'about.verifyIntro': 'Before a breeder is published, our team reviews documentation:',
+  'about.verifyItem1': 'Portuguese tax number (NIF) for the activity;',
+  'about.verifyItem2': 'DGAV (Portuguese food and veterinary authority) number where applicable;',
+  'about.verifyItem3': 'kennel details and photographs of the premises;',
+  'about.verifyItem4': 'declared official recognitions (LOP/CPC, breed clubs), when they exist.',
+  'about.verifyNote':
+    'Verification confirms the documentation at the time of submission — it is not a quality certification and does not replace a visit. We always recommend seeing the premises, meeting the litter’s mother and asking for the parents’ health history.',
+  'about.editorialTitle': 'Who writes and reviews',
+  'about.editorialBody':
+    'The blog and informational pages are written and reviewed by the PataCerta Team, in European Portuguese, drawing on official sources (DGAV, CPC/FCI) and the team’s experience with the breeders and providers in the directory. Every article shows its author and publication date. Corrections and suggestions are welcome at info@patacerta.pt.',
+  'about.fundingTitle': 'How we are funded',
+  'about.fundingBody':
+    'Publishing a breeder profile or a service listing is free. The platform is funded by paid featured slots in the breed simulator (one-off payment via Stripe) and, when enabled, labelled advertising. We do not receive commission on transactions between owners and breeders or providers.',
+  'about.contactTitle': 'Contact',
+  'about.contactBody':
+    'Questions, corrections or partnership requests: info@patacerta.pt. See also our Terms of Use and Privacy Policy.',
+  'about.termsLink': 'Terms of Use',
+  'about.privacyLink': 'Privacy Policy',
+  'about.faqLink': 'Frequently Asked Questions',
+  'about.blogLink': 'PataCerta Blog',
   'sim.metaTitle': 'Breed Simulator — Find your ideal dog',
   'sim.metaDescription':
     'A short quiz that suggests the dog breeds best suited to your lifestyle: energy, space, time available and experience with dogs. Personalised recommendations in seconds.',

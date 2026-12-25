@@ -95,6 +95,9 @@ const PedirServicoPage = lazy(() =>
     default: m.PedirServicoPage,
   })),
 )
+const AboutPage = lazy(() =>
+  import('./pages/about/AboutPage').then((m) => ({ default: m.AboutPage })),
+)
 
 /**
  * Redirige rotas legadas (/diretorio, /servicos, /mapa, /explorar) para
@@ -183,6 +186,7 @@ export function App() {
           <Route path="/termos" element={<TermsPage />} />
           <Route path="/termos-pagamento" element={<PaymentTermsPage />} />
           <Route path="/perguntas-frequentes" element={<FaqPage />} />
+          <Route path="/sobre" element={<AboutPage />} />
           <Route path="/feedback" element={<FeedbackPage />} />
           <Route path="/pedir-servico" element={<PedirServicoPage />} />
 
@@ -272,6 +276,7 @@ export function App() {
           <Route path="/en/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/en/payment-terms" element={<PaymentTermsPage />} />
           <Route path="/en/faq" element={<FaqPage />} />
+          <Route path="/en/about" element={<AboutPage />} />
           <Route path="/en/feedback" element={<FeedbackPage />} />
           <Route path="/en/request-service" element={<PedirServicoPage />} />
           <Route

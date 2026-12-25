@@ -142,6 +142,34 @@ describe('parseBlogPost', () => {
   })
 })
 
+describe('parseBlogPost — quickAnswer (GEO)', () => {
+  it('lê o resumo "Resposta rápida" do frontmatter e normaliza espaços', () => {
+    const post = parseBlogPost(
+      'com-resposta.md',
+      md({
+        title: 'Com resposta',
+        date: '2026-06-01',
+        quickAnswer: 'Um resumo curto   com espaços a mais.',
+      }),
+    )
+    expect(post).not.toBeNull()
+    expect(post!.quickAnswer).toBe('Um resumo curto com espaços a mais.')
+  })
+
+  it('sem quickAnswer fica null — artigos antigos não mudam', () => {
+    const post = parseBlogPost('sem-resposta.md', md({ title: 'Sem', date: '2026-06-01' }))
+    expect(post!.quickAnswer).toBeNull()
+  })
+
+  it('quickAnswer vazio ou só espaços fica null', () => {
+    const post = parseBlogPost(
+      'vazio.md',
+      md({ title: 'Vazio', date: '2026-06-01', quickAnswer: "''" }),
+    )
+    expect(post!.quickAnswer).toBeNull()
+  })
+})
+
 describe('parseBlogPost — translationOf', () => {
   it('aceita translationOf válido em artigos EN', () => {
     const post = parseBlogPost(

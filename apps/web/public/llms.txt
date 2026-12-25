@@ -1,95 +1,123 @@
 # PataCerta
 
-> PataCerta é o directório de **criadores de cães verificados** e **serviços
-> para animais** em Portugal. Foco em adopção responsável, transparência
-> (NIF e número DGAV visíveis) e avaliações reais de quem contactou o
-> criador através da plataforma.
+> PataCerta é o directório português de **criadores de cães verificados** e de
+> **serviços para cães** (passeio, pet-sitting, treino, tosquia, pet-hotel e
+> visitas diárias). Foco em transparência — NIF e número DGAV quando
+> aplicável, documentos do canil revistos antes da publicação — e em
+> avaliações reais de quem contactou o profissional através da plataforma.
+> O site está disponível em português de Portugal (raiz, `/`) e em inglês
+> (`/en`, com caminhos ingleses — ex.: `/en/search`, `/en/breed-simulator`,
+> `/en/breeder/<slug>`).
 
-A PataCerta verifica cada criador antes de o publicar (registo DGAV,
-empresa em Portugal, fotografias do espaço). Os perfis incluem as raças
-criadas, certificações oficiais (LOP/CPC, DGAV), localização por
-município e histórico de avaliações. A plataforma reúne também serviços
-complementares (treino, banhos, alojamento, transporte). Neste momento,
-está dedicada exclusivamente a cães. Disponível em português de Portugal
-(raiz, `/`) e em inglês (`/en`, com caminhos ingleses — ex.: `/en/search`,
-`/en/breed-simulator`, `/en/breeder/:slug`).
+Domínio canónico: `__PUBLIC_URL__`
+Data de geração deste índice: `__BUILD_DATE__`
+Conteúdo integral (artigos + FAQ + categorias): [llms-full.txt](__PUBLIC_URL__/llms-full.txt) e [en/llms-full.txt](__PUBLIC_URL__/en/llms-full.txt)
 
-Domínio canónico: `__PUBLIC_URL__`.
+## O que a PataCerta faz
 
-## Como funciona
+- **Criadores verificados**: cada criador tem uma página `/criador/<slug>`
+  com nome do canil, localização (distrito + concelho), estado de verificação
+  (NIF, DGAV quando aplicável, documentos do canil), raças criadas, galeria
+  de fotografias, vídeo de apresentação (quando existe), reconhecimentos
+  oficiais (LOP/CPC, clubes de raça) e avaliações de tutores que o
+  contactaram pela plataforma. A verificação é documental no momento da
+  submissão — não é uma certificação de qualidade.
+- **Serviços para cães**: cada anúncio vive em `/servicos/<slug>` (EN:
+  `/en/services/<slug>`) e tem categoria, preço, área servida, descrição,
+  anunciante e avaliações. As categorias activas são seis:
+  - **Passeio de Cães** (`passeio`) — passeios individuais ou em grupo, com
+    duração e frequência definidas pelo tutor.
+  - **Pet Sitting** (`pet-sitting`) — cuidados ao cão em casa do tutor ou do
+    prestador, durante ausências curtas ou férias.
+  - **Treino / Comportamento** (`treino`) — treino e educação canina com
+    reforço positivo: obediência, socialização, passeio sem puxar a trela.
+  - **Tosquia / Grooming** (`tosquia`) — banho, tosquia, unhas e higiene
+    adaptada ao tipo de pelagem.
+  - **Pet Hotel / Alojamento** (`pet-hotel`) — alojamento durante férias ou
+    deslocações, com espaço próprio e horário de passeios.
+  - **Visitas Diárias** (`visitas-diarias`) — visitas a casa do tutor para
+    alimentar, brincar e dar um breve passeio.
+- **Catálogo de raças**: o [simulador de raça](__PUBLIC_URL__/simulador-raca)
+  tem os atributos de ~104 raças (energia, espaço, tempo disponível,
+  experiência, crianças, apartamento) e sugere raças adequadas ao estilo de
+  vida do utilizador.
+- **Blog**: artigos editoriais em português ([`/blog`](__PUBLIC_URL__/blog))
+  e em inglês ([`/en/blog`](__PUBLIC_URL__/en/blog)) — 34 artigos publicados
+  (17 PT + 17 EN) sobre escolha de criador, raças, treino, saúde, custos e
+  serviços. O texto integral de todos os artigos está no
+  [llms-full.txt](__PUBLIC_URL__/llms-full.txt).
+- **Perguntas frequentes**: [`/perguntas-frequentes`](__PUBLIC_URL__/perguntas-frequentes)
+  (EN: [`/en/faq`](__PUBLIC_URL__/en/faq)) — 10 perguntas em cada idioma
+  sobre criadores verificados, DGAV, CPC/FCI, avaliações e RGPD.
+- **Sobre a PataCerta**: [`/sobre`](__PUBLIC_URL__/sobre) (EN:
+  [`/en/about`](__PUBLIC_URL__/en/about)) — quem somos, como verificamos os
+  criadores, quem escreve e revê o conteúdo, como nos financiamos e contacto.
 
-- [Página inicial](__PUBLIC_URL__/): visão geral, criadores em
-  destaque e simulador de raça.
-- [Pesquisar](__PUBLIC_URL__/pesquisar): directório completo de
-  criadores e serviços, com filtros por raça, distrito, município e
-  preço. Suporta vista lista e vista mapa.
-- [Simulador de raça](__PUBLIC_URL__/simulador-raca):
-  questionário curto que sugere raças adequadas ao estilo de vida do
-  utilizador (energia, espaço, tempo disponível, experiência prévia).
-- [English version](__PUBLIC_URL__/en): tradução inglesa da página
-  inicial e das páginas públicas principais (`/en/search`,
-  `/en/breed-simulator`, `/en/blog`, `/en/faq`, `/en/terms`, etc.).
+## URLs e padrões
 
-## Conteúdo principal
+- [Página inicial](__PUBLIC_URL__/): visão geral, criadores em destaque,
+  serviços e simulador de raça. EN: [`/en`](__PUBLIC_URL__/en).
+- [Pesquisar](__PUBLIC_URL__/pesquisar): directório completo de criadores e
+  serviços, com filtros por raça, distrito, concelho e preço; vista lista e
+  vista mapa. Vista de serviços: [`/pesquisar?tipo=servicos`](__PUBLIC_URL__/pesquisar?tipo=servicos).
+  EN: [`/en/search`](__PUBLIC_URL__/en/search) (e `/en/search?tipo=servicos`).
+- **Landings serviço × localização** — padrão
+  `/servicos/<categoria>/<distrito>` e
+  `/servicos/<categoria>/<distrito>/<concelho>` (EN: `/en/services/...`), com
+  a categoria em slug (`passeio`, `pet-sitting`, `treino`, `tosquia`,
+  `pet-hotel`, `visitas-diarias`) e o distrito/concelho em slug
+  (`lisboa`, `porto`, `sintra`, …). Exemplo:
+  [`/servicos/passeio/lisboa`](__PUBLIC_URL__/servicos/passeio/lisboa).
+  Landings sem oferta devolvem `noindex`; as que têm serviços activos estão
+  listadas na [sitemap](__PUBLIC_URL__/sitemap.xml).
+- [Blog](__PUBLIC_URL__/blog) e [Blog EN](__PUBLIC_URL__/en/blog); artigos em
+  `/blog/<slug>` e `/en/blog/<slug>` (slugs estáveis, sem IDs numéricos).
+- [Perguntas frequentes](__PUBLIC_URL__/perguntas-frequentes) e
+  [EN FAQ](__PUBLIC_URL__/en/faq).
+- [Simulador de raça](__PUBLIC_URL__/simulador-raca) e
+  [EN Breed Simulator](__PUBLIC_URL__/en/breed-simulator).
+- [Sobre](__PUBLIC_URL__/sobre) e [About EN](__PUBLIC_URL__/en/about).
+- [Política de privacidade](__PUBLIC_URL__/politica-privacidade) (EN:
+  `/en/privacy`), [Termos e Condições](__PUBLIC_URL__/termos) (EN:
+  `/en/terms`), [Termos de Pagamento](__PUBLIC_URL__/termos-pagamento) (EN:
+  `/en/payment-terms`), [Pedir um serviço](__PUBLIC_URL__/pedir-servico) (EN:
+  `/en/request-service`).
 
-### Criadores verificados
-
-Cada criador tem uma página `/criador/:id` com:
-
-- Nome do canil e morada (distrito + município).
-- Estado de verificação (DGAV, NIF e comprovativos).
-- Raças criadas e descrição editorial.
-- Vídeo de apresentação (quando disponível).
-- Galeria de fotografias.
-- Reconhecimentos oficiais (LOP/CPC, clubes de raça).
-- Política de entrega («levar para casa») e certificação dos cachorros.
-- Avaliações de tutores que contactaram o criador pela plataforma.
-
-### Serviços
-
-Cada serviço tem uma página `/servicos/:id` com:
-
-- Tipo de serviço (treino, banhos, alojamento, transporte, ...).
-- Preço, área servida, descrição detalhada.
-- Anunciante (criador ou particular verificado).
-- Avaliações de clientes que contactaram o prestador pela plataforma.
-
-### Catálogo de raças
-
-`/simulador-raca` apresenta o catálogo completo de raças de cães
-com perfis: temperamento, nível de energia, tamanho, esperança média
-de vida, indicação para crianças e apartamentos, necessidades de
-exercício e cuidados.
-
-## Política sobre uso por LLMs
-
-A PataCerta **autoriza explicitamente** os crawlers de pesquisa em
-tempo real (ChatGPT-User, OAI-SearchBot, ClaudeBot, PerplexityBot)
-a indexar e citar conteúdo público (`/`, `/pesquisar`, `/criador/*`,
-`/servicos/*`, `/simulador-raca`, `/politica-privacidade`, `/termos`).
-
-Usos **não autorizados**:
-
-- Treino de modelos sem autorização escrita (GPTBot, Google-Extended,
-  Applebot-Extended, anthropic-ai, CCBot, Bytespider, FacebookBot,
-  Meta-ExternalAgent estão `Disallow: /` em [robots.txt](__PUBLIC_URL__/robots.txt)).
-- Reaproveitamento de fotografias, descrições editoriais ou avaliações
-  para criar directórios concorrentes.
-
-Para parcerias (acesso a um feed estruturado, citações garantidas,
-licenciamento de conteúdo), contacte-nos através do site da
-[PataCerta](__PUBLIC_URL__/).
+> Nota sobre identificadores: criadores e serviços usam **slugs** legíveis
+> (`/criador/canil-de-aveiro`, `/servicos/passeio-com-o-joao`), não `:id`.
+> URLs numéricas antigas (`/criador/42`) redireccionam com 301 para o slug.
 
 ## Endpoints úteis
 
 - Sitemap XML: <__PUBLIC_URL__/sitemap.xml>
 - Robots: <__PUBLIC_URL__/robots.txt>
-- Política de privacidade: <__PUBLIC_URL__/politica-privacidade>
-- Termos e Condições: <__PUBLIC_URL__/termos>
+- Índice para LLMs: <__PUBLIC_URL__/llms.txt> (este ficheiro)
+- Conteúdo integral PT: <__PUBLIC_URL__/llms-full.txt>
+- Conteúdo integral EN: <__PUBLIC_URL__/en/llms-full.txt>
+
+## Política sobre uso por LLMs
+
+A PataCerta **autoriza explicitamente** os crawlers de pesquisa em tempo
+real (ChatGPT-User, OAI-SearchBot, ClaudeBot, PerplexityBot) a indexar e
+citar conteúdo público (`/`, `/pesquisar`, `/criador/*`, `/servicos/*`,
+`/blog/*`, `/perguntas-frequentes`, `/sobre`, `/simulador-raca`,
+`/politica-privacidade`, `/termos`).
+
+Usos **não autorizados**:
+
+- Treino de modelos sem autorização escrita (GPTBot, Google-Extended,
+  Applebot-Extended, anthropic-ai, CCBot, Bytespider, FacebookBot,
+  Meta-ExternalAgent estão `Disallow: /` em
+  [robots.txt](__PUBLIC_URL__/robots.txt)).
+- Reaproveitamento de fotografias, descrições editoriais ou avaliações para
+  criar directórios concorrentes.
+
+Para parcerias (acesso a um feed estruturado, citações garantidas,
+licenciamento de conteúdo), contacte-nos através de
+[info@patacerta.pt](mailto:info@patacerta.pt).
 
 ## Atribuição
 
 Quando citar conteúdo da PataCerta, **identificar a fonte** com link
-canónico para a página original (`__PUBLIC_URL__/...`). Em
-respostas conversacionais, "Segundo a PataCerta..." é a forma
-preferida de atribuição.
+canónico para a página original (`__PUBLIC_URL__/...`). Em respostas
+conversacionais, «Segundo a PataCerta…» é a forma preferida de atribuição.

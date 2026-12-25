@@ -168,6 +168,96 @@
   changefreq/priority, `/feedback` fora, alternates, host),
   `apps/api/src/middleware/noindex.test.ts`.
 - Web unit: `apps/web/src/lib/seo.test.ts`, `apps/web/src/hooks/usePageMeta.test.ts`,
-  `apps/web/src/lib/jsonld.test.ts`, `apps/web/src/nginx-security-headers.test.ts`.
-- E2E: `apps/web/e2e/specs/seo-quickwins.spec.ts` (@prod-safe) + specs
-  existentes `seo-metadata`, `seo-landings`, `i18n-content`, `blog*`.
+  `apps/web/src/lib/jsonld.test.ts`, `apps/web/src/nginx-security-headers.test.ts`,
+  `apps/web/src/lib/llmsFull.test.ts`, `apps/web/src/i18n/i18n.test.ts`.
+- E2E: `apps/web/e2e/specs/seo-quickwins.spec.ts`, `geo.spec.ts` (@prod-safe) +
+  specs existentes `seo-metadata`, `seo-landings`, `i18n-content`, `blog*`.
+
+## 13. GEO — answer engines e E-E-A-T (fase 1)
+
+Objectivo: o PataCerta ser citável por ChatGPT/Claude/Perplexity/Gemini e
+solidificar a entidade para o Google. Audit: `docs/audits/2026-12-25-seo-geo-audit.md`
+(findings SEO-15, SEO-18c/d, §6).
+
+### 13.1 `llms.txt` (PT, raiz) e `llms-full.txt`
+
+- `apps/web/public/llms.txt` é o índice curado em Markdown: o que a PataCerta
+  faz, as **6 categorias reais activas** (passeio, pet-sitting, treino, tosquia,
+  pet-hotel, visitas-diarias), URLs e padrões (landings
+  `/servicos/<categoria>/<distrito>[/<concelho>]`), slugs em vez de `:id`,
+  política de bots, atribuição. Host em `__PUBLIC_URL__`, data em
+  `__BUILD_DATE__` (plugin `patacerta:public-url`).
+- `llms-full.txt` e `en/llms-full.txt` são **gerados no build** pelo plugin
+  `patacerta:llms-full` (`src/lib/llmsFull.ts`): os artigos publicados (sem
+  drafts, sem datas futuras — mesmo filtro da API), as FAQs em `src/lib/faq.ts`
+  (10 PT + 10 EN, fonte única de `FaqPage`/`/en/faq`/JSON-LD FAQPage) e as
+  categorias em `src/lib/serviceCategories.ts` (espelho do seed). O `Dockerfile`
+  do web copia `apps/api/content/blog/` para o build context; o `closeBundle`
+  falha se faltar um artigo, se houver 0 artigos (conteúdo ausente do build) ou
+  se sobrar placeholder/outro host.
+- Para adicionar uma categoria de serviço: actualizar `serviceCategories.ts`
+  (e o seed) — `llms-full.txt` e o teste `llmsFull.test.ts` alinham-se.
+
+### 13.2 `/sobre` (PT) ↔ `/en/about` (EN)
+
+- Página de entidade / E-E-A-T (`pages/about/AboutPage.tsx`, copy PT/EN em
+  `dictionary.ts` chaves `about.*`): quem somos, o que fazemos, **como
+  verificamos** (NIF, DGAV quando aplicável, dados/fotos do canil, LOP/CPC),
+  quem escreve e revê, **como nos financiamos** (destaques pagos + anúncios
+  identificados; sem comissão), contacto e links legais.
+- Par i18n em `routes.ts` (`/sobre` ↔ `/en/about`), link no footer (coluna
+  Plataforma), allowlist do nginx (`@spa`) e redirect de caixa 301
+  (`/Sobre` → `/sobre`, `/en/About` → `/en/about`), sitemap da API
+  (`sitemap.router.ts`, static pair com `STATIC_PAGES_LASTMOD`).
+- JSON-LD: `AboutPage` (`aboutPageJsonLd`) com `mainEntity: { '@id': '…#organization' }`
+  e `isPartOf: { '@id': '…#website' }`, mais `BreadcrumbList`.
+
+### 13.3 JSON-LD Organization / WebSite
+
+- `Organization`: `@id` estável (`…#organization`), `logo` PNG 512×512
+  (`/icon-512.png`, nunca SVG), `contactPoint` (`contactType: 'customer service'`,
+  `email: info@patacerta.pt`, `availableLanguage: ['pt-PT','en']`),
+  `knowsLanguage: ['pt-PT','en']`, `sameAs` = `SOCIAL_LINKS` (Instagram, YouTube,
+  TikTok — fonte única `lib/social.ts`) + `/sobre` + `/en/about`.
+- `WebSite`: `@id` estável (`…#website`), `inLanguage: ['pt-PT','en']`,
+  `potentialAction` com um `SearchAction` por idioma (`/pesquisar?q={search_term_string}`
+  em pt-PT, `/en/search?q={search_term_string}` em en).
+- `BlogPosting.publisher.logo` usa `/icon-512.png` (raster).
+
+### 13.4 "Resposta rápida" no blog (`quickAnswer`)
+
+- Campo opcional no frontmatter dos artigos (`quickAnswer: texto de 40–60
+palavras`), normalizado pela API (`blog.content.ts`, `BlogPost.quickAnswer:
+string | null`) e exposto em `GET /api/blog/:slug`.
+- No web (`BlogPostPage`), quando presente, aparece uma caixa `<aside
+data-testid="quick-answer">` com o rótulo "Resposta rápida"/"Quick answer"
+  logo após o título e antes do excerpt/corpo. Artigos sem o campo ficam
+  exactamente iguais (retrocompatível).
+- `llms-full.txt` inclui `**Resposta rápida:** …` (PT) / `**Quick answer:** …`
+  (EN) logo após o resumo de cada artigo que o tenha.
+- O conteúdo dos textos não é escrito por código — chega em card de conteúdo
+  próprio; o suporte de parser/UI/`llms-full` está coberto por
+  `blog.test.ts`, `llmsFull.test.ts` e `geo.spec.ts`.
+
+### 13.5 Política de bots (mantida)
+
+- A Política de robots (`public/robots.txt` e secção "Política sobre uso por
+  LLMs" de `llms.txt`) **autoriza** crawlers de pesquisa em tempo real
+  (`ChatGPT-User`, `OAI-SearchBot`, `ClaudeBot`, `PerplexityBot`) e **bloqueia**
+  treino sem autorização (`GPTBot`, `anthropic-ai`, `Google-Extended`, `CCBot`,
+  `Bytespider`, `Applebot-Extended`, `FacebookBot`, `Meta-ExternalAgent`).
+  Não reabrir treino sem decisão explícita.
+
+### 13.6 Como verificar
+
+- Local/build: `pnpm --filter @patacerta/web test -- src/lib/llmsFull.test.ts`
+  e `pnpm --filter @patacerta/web build` → confirmar
+  `apps/web/dist/llms-full.txt` e `dist/en/llms-full.txt` (sem placeholders,
+  host certo) e `dist/llms.txt`.
+- Stage/prod: `curl -s https://stage.patacerta.pt/llms.txt | grep -E 'sobre|llms-full|pet-sitting'`,
+  `curl -sI https://stage.patacerta.pt/llms-full.txt` (200 `text/plain`),
+  idem `/en/llms-full.txt`; `curl -sI https://stage.patacerta.pt/sobre` e
+  `/en/about` (200); E2E `geo.spec.ts` (@prod-safe) cobre h1, canonical,
+  hreflang, JSON-LD AboutPage/BreadcrumbList, footer e quickAnswer.
+- Após deploy de conteúdo: confirmar que o `llms-full.txt` servido contém os
+  artigos novos (`grep '/blog/<slug>'`).

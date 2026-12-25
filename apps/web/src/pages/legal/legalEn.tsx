@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from '../../i18n/LocalizedLink'
 import type { BreadcrumbItem } from '../../components/shared/Breadcrumbs'
+import { FAQS_EN } from '../../lib/faq'
 
 /**
  * Versões inglesas das páginas legais (PATA-I18N-3).
@@ -408,64 +409,6 @@ export function PaymentTermsEnContent() {
     </>
   )
 }
-
-export interface FaqEnEntry {
-  question: string
-  answer: string
-}
-
-export const FAQS_EN: FaqEnEntry[] = [
-  {
-    question: 'What is PataCerta?',
-    answer:
-      'PataCerta is an online directory that connects owners with verified dog breeders and dog service providers — training, grooming, boarding and transport — in Portugal. Every professional submits documentation that is checked.',
-  },
-  {
-    question: 'What does "verified breeder" mean on PataCerta?',
-    answer:
-      'A verified breeder has submitted valid documentation (tax number NIF, DGAV — the Portuguese food and veterinary authority — number where applicable, and kennel details) which has been reviewed by the PataCerta team. Verification confirms the documentation at the time of submission; it is not a quality certification.',
-  },
-  {
-    question: 'How do I check whether a breeder is legal in Portugal?',
-    answer:
-      'In Portugal, breeders selling litters must be registered with DGAV and hold a valid tax number. You can ask the breeder for their DGAV number and confirm it on the official portal. On PataCerta, the "verified" badge means that this information was submitted.',
-  },
-  {
-    question: 'Does PataCerta charge any commission on buying a dog?',
-    answer:
-      'No. PataCerta is only a directory connecting owners with breeders and service providers. The entire transaction takes place directly between the parties, with no financial intermediation by the platform.',
-  },
-  {
-    question: 'Can I list on PataCerta for free?',
-    answer:
-      'Yes. Creating an account, publishing a breeder profile and listing services are free. Paid featured slots in the breed simulator are optional and only give the profile more visibility.',
-  },
-  {
-    question: 'How do I review a breeder or a service?',
-    answer:
-      'After contacting a breeder or provider through PataCerta and exchanging a few messages, you can leave a public 1 to 5-star review with a comment. You can only review someone you have contacted, so that reviews reflect real experiences.',
-  },
-  {
-    question: 'What are the CPC and the FCI?',
-    answer:
-      'The CPC (Portuguese Kennel Club) is the national body recognised by the FCI (Fédération Cynologique Internationale) for pedigree registration in Portugal. Membership of these bodies is an indicator of seriousness in selective breeding, but it is not mandatory.',
-  },
-  {
-    question: 'Does PataCerta support adoption?',
-    answer:
-      'PataCerta focuses on responsible breeders and dog services. We support responsible adoption and always recommend considering animal welfare charities before buying. We are studying ways to integrate adoption into the platform in a future phase.',
-  },
-  {
-    question: 'How do I contact a breeder or advertiser?',
-    answer:
-      'Every breeder profile and service listing has a "Send message" button that opens an internal conversation on PataCerta. We do not share direct contact details without your consent.',
-  },
-  {
-    question: 'Is my personal data safe?',
-    answer:
-      'Yes. PataCerta complies with the GDPR: see our Privacy Policy to learn what data we collect, who we share it with and how to exercise your rights (access, rectification, erasure).',
-  },
-]
 
 export function FaqEnContent() {
   return (

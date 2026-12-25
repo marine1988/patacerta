@@ -199,6 +199,7 @@ async function buildSitemapXml(siteUrl: string): Promise<string> {
       lastmod: STATIC_PAGES_LASTMOD,
     },
     { ptPath: '/perguntas-frequentes', enPath: '/en/faq', lastmod: STATIC_PAGES_LASTMOD },
+    { ptPath: '/sobre', enPath: '/en/about', lastmod: STATIC_PAGES_LASTMOD },
     { ptPath: '/termos', enPath: '/en/terms', lastmod: STATIC_PAGES_LASTMOD },
     {
       ptPath: '/politica-privacidade',

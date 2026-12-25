@@ -10,6 +10,12 @@ RUN pnpm install --frozen-lockfile
 
 COPY packages/shared/ packages/shared/
 COPY apps/web/ apps/web/
+# GEO fase 1: `vite build` gera `dist/llms-full.txt` e `dist/en/llms-full.txt`
+# a partir dos Markdown do blog (`apps/api/content/blog/**`, via
+# `src/lib/llmsFull.ts`). O build context e' a raiz do monorepo, mas sem esta
+# linha o Vite nao ve os artigos dentro da imagem e o build FALHA de proposito
+# (`patacerta:llms-full` closeBundle) em vez de publicar um llms-full vazio.
+COPY apps/api/content/blog/ apps/api/content/blog/
 
 # `VITE_PUBLIC_URL` e' resolvida em build-time pelo Vite (vai parar ao
 # bundle JS, nao' a' env runtime). Por isso aceita-se como build-arg e

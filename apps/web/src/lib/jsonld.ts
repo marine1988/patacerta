@@ -196,6 +196,7 @@ export function websiteJsonLd() {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
+    '@id': `${SITE_URL}/#website`,
     name: SITE_NAME,
     url: SITE_URL,
     inLanguage: ['pt-PT', 'en'],
@@ -230,6 +231,10 @@ export function organizationJsonLd() {
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
+    // GEO fase 1: `@id` estável para que outros nós (AboutPage.mainEntity,
+    // BlogPosting.publisher) possam referenciar a MESMA entidade em vez de
+    // criarem duplicados com o mesmo nome.
+    '@id': `${SITE_URL}/#organization`,
     name: SITE_NAME,
     url: SITE_URL,
     // SEO-18d: logo em PNG raster ≥112px (o crawler do Google pede formato
@@ -245,12 +250,45 @@ export function organizationJsonLd() {
     knowsLanguage: ['pt-PT', 'en'],
     contactPoint: {
       '@type': 'ContactPoint',
-      contactType: 'customer support',
+      contactType: 'customer service',
       email: 'info@patacerta.pt',
       availableLanguage: ['pt-PT', 'en'],
     },
-    // Fonte: `SOCIAL_LINKS` (`lib/social.ts`) — ordem preservada.
-    sameAs: SOCIAL_LINKS.map((link) => link.url),
+    // Fonte: `SOCIAL_LINKS` (`lib/social.ts`) — ordem preservada. A página
+    // `/sobre` (e o par EN `/en/about`) entra como `sameAs` por ser a
+    // superfície onde a entidade se descreve (metodologia, quem escreve,
+    // financiamento) — é o sítio que o Google/LLMs usam para E-E-A-T.
+    sameAs: [...SOCIAL_LINKS.map((link) => link.url), `${SITE_URL}/sobre`, `${SITE_URL}/en/about`],
+  }
+}
+
+/**
+ * `AboutPage` para `/sobre` (PT) e `/en/about` (EN) — GEO fase 1.
+ *
+ * `mainEntity` aponta para o `Organization` global via `@id` (`#organization`)
+ * para os consumidores ligarem a página à entidade; `inLanguage` segue o
+ * locale da página (ao contrário do nó global, que é bilingue).
+ */
+export interface AboutPageJsonLdInput {
+  /** Path canónico PT/EN (`/sobre` ou `/en/about`). */
+  path: string
+  name: string
+  description: string
+  inLanguage: string
+}
+
+export function aboutPageJsonLd(input: AboutPageJsonLdInput) {
+  const url = absoluteUrl(input.path)
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'AboutPage',
+    '@id': `${url}#about`,
+    url,
+    name: input.name,
+    description: input.description,
+    inLanguage: input.inLanguage,
+    mainEntity: { '@id': `${SITE_URL}/#organization` },
+    isPartOf: { '@id': `${SITE_URL}/#website` },
   }
 }
 
@@ -368,7 +406,7 @@ export function blogPostingJsonLd(input: BlogPostingJsonLdInput) {
       '@type': 'Organization',
       name: SITE_NAME,
       url: SITE_URL,
-      logo: { '@type': 'ImageObject', url: `${SITE_URL}/icon-512.svg` },
+      logo: { '@type': 'ImageObject', url: `${SITE_URL}/icon-512.png` },
     },
     mainEntityOfPage: { '@type': 'WebPage', '@id': url },
   }

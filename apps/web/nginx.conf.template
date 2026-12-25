@@ -32,6 +32,7 @@ server {
     rewrite "^/(?=.*[A-Z])(?i:blog)/?$" /blog permanent;
     rewrite "^/(?=.*[A-Z])(?i:simulador-raca)/?$" /simulador-raca permanent;
     rewrite "^/(?=.*[A-Z])(?i:perguntas-frequentes)/?$" /perguntas-frequentes permanent;
+    rewrite "^/(?=.*[A-Z])(?i:sobre)/?$" /sobre permanent;
     rewrite "^/(?=.*[A-Z])(?i:politica-privacidade)/?$" /politica-privacidade permanent;
     rewrite "^/(?=.*[A-Z])(?i:termos)/?$" /termos permanent;
     rewrite "^/(?=.*[A-Z])(?i:termos-pagamento)/?$" /termos-pagamento permanent;
@@ -48,6 +49,7 @@ server {
     rewrite "^/(?=.*[A-Z])(?i:en)/(?i:breed-simulator)/?$" /en/breed-simulator permanent;
     rewrite "^/(?=.*[A-Z])(?i:en)/(?i:services)/?$" /en/services permanent;
     rewrite "^/(?=.*[A-Z])(?i:en)/(?i:blog)/?$" /en/blog permanent;
+    rewrite "^/(?=.*[A-Z])(?i:en)/(?i:about)/?$" /en/about permanent;
     rewrite "^/(?=.*[A-Z])(?i:en)/(?i:request-service)/?$" /en/request-service permanent;
     rewrite "^/(?=.*[A-Z])(?i:en)/(?i:feedback)/?$" /en/feedback permanent;
 
@@ -139,7 +141,7 @@ server {
     # (redirect e' client-side). `/servicos/:id` e as landings de 2/3
     # segmentos vivem todas no mesmo prefixo -> 1..3 segmentos.
     location @spa {
-        if ($uri ~ "^/(?:(?:en|entrar|registar|recuperar-palavra-passe|verificar-email|diretorio|servicos|mapa|explorar|pesquisar|simulador-raca|blog|politica-privacidade|termos|termos-pagamento|perguntas-frequentes|feedback|pedir-servico|area-pessoal|painel|publicar|admin)|blog/[^/]+|criador/[^/]+|servicos/[^/]+(?:/[^/]+){0,2}|publicar/(?:criador|servico)|onboarding/criador|admin/.+|en/(?:login|register|reset-password|verify-email|search|breed-simulator|blog|terms|privacy|payment-terms|faq|feedback|request-service|dashboard|publish|map|explore|pesquisar|simulador-raca|entrar|registar|area-pessoal|admin)|en/blog/[^/]+|en/breeder/[^/]+|en/services/[^/]+(?:/[^/]+){0,2}|en/publish/(?:breeder|service)|en/onboarding/breeder|en/admin/.+)?$") {
+        if ($uri ~ "^/(?:(?:en|entrar|registar|recuperar-palavra-passe|verificar-email|diretorio|servicos|mapa|explorar|pesquisar|simulador-raca|blog|sobre|politica-privacidade|termos|termos-pagamento|perguntas-frequentes|feedback|pedir-servico|area-pessoal|painel|publicar|admin)|blog/[^/]+|criador/[^/]+|servicos/[^/]+(?:/[^/]+){0,2}|publicar/(?:criador|servico)|onboarding/criador|admin/.+|en/(?:login|register|reset-password|verify-email|search|breed-simulator|blog|about|terms|privacy|payment-terms|faq|feedback|request-service|dashboard|publish|map|explore|pesquisar|simulador-raca|entrar|registar|area-pessoal|admin)|en/blog/[^/]+|en/breeder/[^/]+|en/services/[^/]+(?:/[^/]+){0,2}|en/publish/(?:breeder|service)|en/onboarding/breeder|en/admin/.+)?$") {
             rewrite ^ /index.html last;
         }
         return 404;

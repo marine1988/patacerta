@@ -25,6 +25,11 @@ export interface BlogTranslation {
 
 export interface BlogPost extends BlogPostMeta {
   contentMd: string
+  /**
+   * "Resposta rápida" opcional (GEO §6.6) — 40–60 palavras no frontmatter do
+   * artigo. `null`/ausente nos artigos antigos: o renderer não mostra a caixa.
+   */
+  quickAnswer?: string | null
   /** Versões no outro idioma com o slug REAL do par (vazio → sem alternates). */
   translations: BlogTranslation[]
 }

@@ -52,6 +52,13 @@ export interface BlogPostMeta {
 export interface BlogPost extends BlogPostMeta {
   contentMd: string
   /**
+   * "Resposta rápida" (GEO §6.6): resumo de 40–60 palavras no frontmatter
+   * `quickAnswer`, opcional. `null` quando ausente — os artigos antigos
+   * ficam exactamente iguais (retrocompatível). O renderer do web mostra-o
+   * numa caixa de destaque logo após o título e o `llms-full.txt` inclui-o.
+   */
+  quickAnswer: string | null
+  /**
    * Slug PT do artigo original declarado no frontmatter `translationOf`
    * (só em posts `lang: en`; `null` se ausente ou inválido). Directiva
    * interna de pairing — não sai nas respostas públicas da API.
@@ -258,6 +265,8 @@ export function parseBlogPost(filename: string, raw: string): ParsedBlogPost | n
   const tags = parseTags(fm.tags)
   const coverRaw = (fm.coverImage ?? '').trim()
   const coverImage = coverRaw.length > 0 ? coverRaw : null
+  const quickAnswerRaw = (fm.quickAnswer ?? '').replace(/\s+/g, ' ').trim()
+  const quickAnswer = quickAnswerRaw.length > 0 ? quickAnswerRaw : null
   const draft = /^(true|1|yes)$/i.test((fm.draft ?? '').trim())
 
   return {
@@ -271,6 +280,7 @@ export function parseBlogPost(filename: string, raw: string): ParsedBlogPost | n
     coverImage,
     readingMinutes: readingMinutes(content),
     contentMd: content,
+    quickAnswer,
     draft,
     translationOf,
   }

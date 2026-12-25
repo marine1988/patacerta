@@ -531,6 +531,7 @@ describe('GET /sitemap.xml — EN + hreflang (PATA-I18N-1)', () => {
       '/en/breed-simulator',
       '/en/blog',
       '/en/faq',
+      '/en/about',
       '/en/terms',
       '/en/privacy',
       '/en/payment-terms',
@@ -539,6 +540,8 @@ describe('GET /sitemap.xml — EN + hreflang (PATA-I18N-1)', () => {
     for (const path of expectedEn) {
       expect(locs, `falta ${path}`).toContain(`https://i18n.patacerta.test${path}`)
     }
+    // GEO fase 1: /sobre (PT) ↔ /en/about (EN) — página de entidade/EEAT.
+    expect(locs).toContain('https://i18n.patacerta.test/sobre')
     // SEO-18g: /feedback é noindex (formulário) e não entra na sitemap.
     expect(locs).not.toContain('https://i18n.patacerta.test/feedback')
     expect(locs).not.toContain('https://i18n.patacerta.test/en/feedback')

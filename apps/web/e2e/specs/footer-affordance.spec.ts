@@ -44,10 +44,11 @@ test.describe('Affordance dos itens do footer', () => {
     const items = footerListItems(page)
     const n = await items.count()
 
-    // Plataforma 7 + Legal 3+1 + Contacto 1 (email) + Redes 3 = 15. Um número
+    // Plataforma 8 (incl. "Sobre a PataCerta", GEO fase 1) + Legal 3+1
+    // (incl. botão de cookies) + Contacto 1 (email) + Redes 3 = 16. Um número
     // muito abaixo disto significa que o seletor deixou de apanhar o universo
     // (layout mudou).
-    expect(n).toBe(15)
+    expect(n).toBe(16)
 
     const missing: string[] = []
     for (let i = 0; i < n; i++) {

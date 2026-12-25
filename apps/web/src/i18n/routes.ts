@@ -43,6 +43,7 @@ export const ROUTE_PAIRS: readonly RoutePair[] = [
   { pt: '/politica-privacidade', en: '/en/privacy' },
   { pt: '/termos-pagamento', en: '/en/payment-terms' },
   { pt: '/perguntas-frequentes', en: '/en/faq' },
+  { pt: '/sobre', en: '/en/about' },
   { pt: '/entrar', en: '/en/login' },
   { pt: '/registar', en: '/en/register' },
   { pt: '/recuperar-palavra-passe', en: '/en/reset-password' },

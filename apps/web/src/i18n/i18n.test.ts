@@ -92,6 +92,10 @@ describe('routes — mapa central PT ↔ EN', () => {
     expect(normalizeToPtPath('/en/breeder/canil-do-norte')).toBe('/criador/canil-do-norte')
     expect(normalizeToPtPath('/en/dashboard')).toBe('/area-pessoal')
     expect(normalizeToPtPath('/pesquisar')).toBe('/pesquisar')
+    // GEO fase 1: /sobre (PT) ↔ /en/about (EN).
+    expect(localizePath('/sobre', 'en')).toBe('/en/about')
+    expect(localizePath('/en/about', 'pt')).toBe('/sobre')
+    expect(normalizeToPtPath('/en/about')).toBe('/sobre')
   })
 
   it('html lang e og:locale por idioma', () => {
