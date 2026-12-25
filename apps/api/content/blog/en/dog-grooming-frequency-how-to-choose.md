@@ -7,7 +7,6 @@ author: 'PataCerta Team'
 tags: [services, grooming, hygiene, wellbeing]
 lang: en
 translationOf: tosquia-caes-frequencia-como-escolher
-coverImage: null
 ---
 
 Grooming is much more than aesthetics: it is hygiene, comfort and skin and coat health. A poorly cared-for dog suffers — and we sometimes do not even notice. This guide covers the essentials: how often, what to ask for and how to choose a good groomer. No medical prescriptions; when there are skin problems, speak to your vet.

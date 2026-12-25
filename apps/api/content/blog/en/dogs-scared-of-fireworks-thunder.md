@@ -7,7 +7,6 @@ author: 'PataCerta Team'
 tags: [behaviour, fear, seasonal, wellbeing]
 lang: en
 translationOf: medo-foguetes-cao-passagem-de-ano
-coverImage: null
 ---
 
 New Year's Eve is one of the hardest nights for many dogs. Fireworks, bangers and intense noise can cause real panic — it is not "naughtiness" or "fussiness". This guide gives practical measures for environment and routine, what to avoid and when to speak to the vet. **No medication is prescribed** — that is a clinical decision.

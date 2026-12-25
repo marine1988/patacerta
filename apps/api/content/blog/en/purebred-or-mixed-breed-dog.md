@@ -7,7 +7,6 @@ author: 'PataCerta Team'
 tags: [breeds, adoption, breeders, decision]
 lang: en
 translationOf: cao-de-raca-ou-srd-como-decidir
-coverImage: null
 ---
 
 Purebred or mixed breed (SRD in Portugal)? The discussion is usually polarised — and it does not need to be. Both options have real advantages and disadvantages. This article compares them without judging either, so you decide based on your lifestyle and circumstances, not on trends or pressure.

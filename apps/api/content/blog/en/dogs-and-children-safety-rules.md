@@ -7,7 +7,6 @@ author: 'PataCerta Team'
 tags: [family, safety, behaviour, wellbeing]
 lang: en
 translationOf: cao-com-criancas-regras-convivencia
-coverImage: null
 ---
 
 A dog and a child can be the best friendship in the world — or an accident waiting to happen. The difference lies in the rules and the supervision. Most incidents between dogs and children are preventable. This guide gives simple rules for safe coexistence, for children and adults.

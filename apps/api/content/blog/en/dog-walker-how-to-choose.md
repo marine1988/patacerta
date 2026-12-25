@@ -7,7 +7,6 @@ author: 'PataCerta Team'
 tags: [services, walking, routine, wellbeing]
 lang: en
 translationOf: passeador-caes-como-escolher
-coverImage: null
 ---
 
 A good dog walker can transform your animal's routine: more exercise, more stimulation, less boredom and fewer unwanted behaviours at home. But handing over the lead to someone else requires trust. This guide helps you choose well and agree everything before the first walk.

@@ -7,7 +7,6 @@ author: 'PataCerta Team'
 tags: [behaviour, wellbeing, routine, services]
 lang: en
 translationOf: cao-sozinho-em-casa-quanto-tempo
-coverImage: null
 ---
 
 How many hours can a dog be left alone? It is one of the most common questions — and the honest answer is: it depends. On age, temperament, health, training and environment. This guide gives guideline limits and practices to make absences easier, without alarmism or false promises.
