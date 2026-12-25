@@ -2,7 +2,7 @@
 title: 'Well-Trained Dogs: 7 Daily Habits That Make a Difference'
 slug: well-trained-dogs-7-daily-habits
 excerpt: 'Seven simple daily habits that build a calmer, better-behaved dog — no marathon sessions, just consistency.'
-date: 2026-12-27
+date: 2026-12-20
 author: 'PataCerta Team'
 tags: [training, habits, behaviour, daily]
 lang: en

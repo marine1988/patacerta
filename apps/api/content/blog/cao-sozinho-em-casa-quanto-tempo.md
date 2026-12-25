@@ -2,7 +2,7 @@
 title: 'Cão sozinho em casa: quanto tempo é demais e como facilitar as ausências'
 slug: cao-sozinho-em-casa-quanto-tempo
 excerpt: 'Quantas horas pode um cão ficar sozinho? Depende da idade e do temperamento. Vê limites orientativos e como facilitar as ausências.'
-date: 2026-12-27
+date: 2026-11-15
 author: 'Equipa PataCerta'
 tags: [comportamento, bem-estar, rotina, serviços]
 ---

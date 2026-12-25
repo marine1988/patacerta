@@ -2,7 +2,7 @@
 title: 'Dog walker: how to choose and what to agree before the first walk'
 slug: dog-walker-how-to-choose
 excerpt: 'A dog walker can change your dog’s routine. Learn what to ask, what to agree and how to assess before the first walk.'
-date: 2026-12-26
+date: 2026-11-08
 author: 'PataCerta Team'
 tags: [services, walking, routine, wellbeing]
 lang: en

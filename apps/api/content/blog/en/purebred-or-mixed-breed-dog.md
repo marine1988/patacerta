@@ -2,7 +2,7 @@
 title: 'Purebred or mixed-breed dog: pros, cons and how to decide with a cool head'
 slug: purebred-or-mixed-breed-dog
 excerpt: 'Purebred or mixed breed? Compare pros and cons without judging either option and decide based on your lifestyle, not trends.'
-date: 2026-12-29
+date: 2026-11-29
 author: 'PataCerta Team'
 tags: [breeds, adoption, breeders, decision]
 lang: en

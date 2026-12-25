@@ -2,7 +2,7 @@
 title: 'Medo de foguetes e trovões: como ajudar o cão na Passagem de Ano'
 slug: medo-foguetes-cao-passagem-de-ano
 excerpt: 'Foguetes e trovões aterrorizam muitos cães. Medidas práticas de ambiente e rotina para a Passagem de Ano, sem prescrições médicas.'
-date: 2026-12-30
+date: 2026-12-16
 author: 'Equipa PataCerta'
 tags: [comportamento, medo, sazonal, bem-estar]
 ---

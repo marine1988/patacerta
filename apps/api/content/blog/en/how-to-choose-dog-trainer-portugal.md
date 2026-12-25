@@ -2,7 +2,7 @@
 title: 'How to Choose a Dog Trainer in Portugal'
 slug: how-to-choose-dog-trainer-portugal
 excerpt: 'What to look for in a dog trainer in Portugal: methods, qualifications, red flags and how to choose with confidence.'
-date: 2026-12-26
+date: 2026-12-19
 author: 'PataCerta Team'
 tags: [training, services, portugal, choosing]
 lang: en

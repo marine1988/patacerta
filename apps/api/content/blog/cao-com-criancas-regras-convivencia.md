@@ -2,7 +2,7 @@
 title: 'Cão com crianças: regras simples para uma convivência segura'
 slug: cao-com-criancas-regras-convivencia
 excerpt: 'Cão e crianças podem ser uma grande amizade — com regras. Sinais de stress, supervisão e hábitos para uma convivência segura.'
-date: 2026-12-31
+date: 2026-12-17
 author: 'Equipa PataCerta'
 tags: [família, segurança, comportamento, bem-estar]
 ---

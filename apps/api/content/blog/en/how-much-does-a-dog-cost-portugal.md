@@ -2,7 +2,7 @@
 title: 'How Much Does a Dog Cost in Portugal? Realistic Annual Costs'
 slug: how-much-does-a-dog-cost-portugal
 excerpt: 'What does a dog really cost in Portugal? Realistic annual costs — food, health, grooming, insurance and services — as indicative ranges.'
-date: 2027-01-03
+date: 2026-11-22
 author: 'PataCerta Team'
 tags: [costs, services, breeders, welfare]
 lang: en

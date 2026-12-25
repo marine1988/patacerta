@@ -2,7 +2,7 @@
 title: 'Dogs and children: simple rules for safe coexistence'
 slug: dogs-and-children-safety-rules
 excerpt: 'Dogs and children can be great friends — with rules. Stress signals, supervision and habits for safe coexistence.'
-date: 2026-12-31
+date: 2026-12-17
 author: 'PataCerta Team'
 tags: [family, safety, behaviour, wellbeing]
 lang: en

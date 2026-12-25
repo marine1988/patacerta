@@ -2,7 +2,7 @@
 title: 'What to Check Before Choosing a Breeder in Portugal (DGAV, LOP, CPC)'
 slug: what-to-check-breeder-portugal
 excerpt: 'How to check a dog breeder in Portugal: DGAV registration, LOP pedigree, CPC affiliation and the red flags to avoid.'
-date: 2026-12-28
+date: 2026-12-21
 author: 'PataCerta Team'
 tags: [breeders, verification, portugal, dgav]
 lang: en

@@ -2,7 +2,7 @@
 title: 'Dogs scared of fireworks and thunder: how to help on New Year’s Eve'
 slug: dogs-scared-of-fireworks-thunder
 excerpt: 'Fireworks and thunder terrify many dogs. Practical measures for environment and routine on New Year’s Eve, with no medical prescriptions.'
-date: 2026-12-30
+date: 2026-12-16
 author: 'PataCerta Team'
 tags: [behaviour, fear, seasonal, wellbeing]
 lang: en

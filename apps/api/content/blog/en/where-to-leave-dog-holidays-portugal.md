@@ -2,7 +2,7 @@
 title: 'Where to Leave Your Dog on Holiday in Portugal: Pet Hotel, Pet Sitting or Daily Visits'
 slug: where-to-leave-dog-holidays-portugal
 excerpt: 'Going away without your dog? Compare pet hotels, pet sitting and daily visits, and know what to ask before you book.'
-date: 2027-01-02
+date: 2026-12-24
 author: 'PataCerta Team'
 tags: [services, holidays, pet-hotel, pet-sitting, welfare]
 lang: en

@@ -2,7 +2,7 @@
 title: 'Passeador de cães: como escolher e o que combinar antes do primeiro passeio'
 slug: passeador-caes-como-escolher
 excerpt: 'Um passeador pode mudar a rotina do teu cão. Sabe o que perguntar, o que combinar e como avaliar antes do primeiro passeio.'
-date: 2026-12-26
+date: 2026-11-08
 author: 'Equipa PataCerta'
 tags: [serviços, passeio, rotina, bem-estar]
 ---

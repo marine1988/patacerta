@@ -2,7 +2,7 @@
 title: 'Quanto custa ter um cão em Portugal: custos realistas ao longo do ano'
 slug: quanto-custa-ter-um-cao-portugal
 excerpt: 'Quanto custa mesmo ter um cão em Portugal? Custos realistas ao longo do ano — alimentação, saúde, higiene, seguro e serviços — em intervalos indicativos.'
-date: 2026-12-28
+date: 2026-11-22
 author: 'Equipa PataCerta'
 tags: [custos, serviços, criadores, bem-estar]
 ---

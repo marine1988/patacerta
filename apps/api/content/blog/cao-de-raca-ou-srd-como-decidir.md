@@ -2,7 +2,7 @@
 title: 'Cão de raça ou SRD: prós, contras e como decidir com cabeça fria'
 slug: cao-de-raca-ou-srd-como-decidir
 excerpt: 'Raça ou SRD? Compara prós e contras sem julgar nenhuma opção e decide com base no teu estilo de vida, não em modas.'
-date: 2026-12-29
+date: 2026-11-29
 author: 'Equipa PataCerta'
 tags: [raças, adoção, criadores, decisão]
 ---

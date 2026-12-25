@@ -2,7 +2,7 @@
 title: 'Your First Month with a Puppy in Portugal'
 slug: first-month-puppy-portugal
 excerpt: 'A week-by-week guide to your puppy's first month in Portugal: settling in, vet care, training and socialisation.'
-date: 2026-12-29
+date: 2026-12-22
 author: 'PataCerta Team'
 tags: [puppy, guide, portugal, training]
 lang: en

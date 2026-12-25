@@ -2,7 +2,7 @@
 title: 'Dog home alone: how long is too long and how to make absences easier'
 slug: dog-home-alone-how-long
 excerpt: 'How many hours can a dog be left alone? It depends on age and temperament. See guideline limits and how to make absences easier.'
-date: 2026-12-27
+date: 2026-11-15
 author: 'PataCerta Team'
 tags: [behaviour, wellbeing, routine, services]
 lang: en
