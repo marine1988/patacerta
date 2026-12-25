@@ -182,7 +182,9 @@ test.describe('SEO quick wins @prod-safe', () => {
   // ── SEO-16: X-Robots-Tag na API ──────────────────────────────────────
   test('respostas da API levam X-Robots-Tag: noindex', async ({ request }) => {
     const res = await request.get(`${API_BASE_URL}/status`)
-    expect(res.headers()['x-robots-tag']).toBe('noindex')
+    // Em stage há ainda o `ROBOTS_HEADER` do nginx (noindex, nofollow), que
+    // se junta ao da API — ambos contêm noindex. Em produção só vem o da API.
+    expect(res.headers()['x-robots-tag'] ?? '').toContain('noindex')
   })
 
   // ── SEO-17 + 18g: sitemap ────────────────────────────────────────────
