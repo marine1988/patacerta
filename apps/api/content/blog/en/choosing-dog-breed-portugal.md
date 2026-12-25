@@ -6,6 +6,7 @@ date: 2026-12-24
 author: 'PataCerta Team'
 tags: [breeds, guide, portugal, choosing]
 lang: en
+translationOf: como-escolher-raca-cao-6-perguntas
 coverImage: /breeds/labrador-retriever.jpg
 ---
 

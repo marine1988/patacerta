@@ -6,6 +6,7 @@ date: 2026-12-25
 author: 'PataCerta Team'
 tags: [breeds, apartments, city, portugal]
 lang: en
+translationOf: caes-para-apartamento-racas-pequenos-espacos
 coverImage: /breeds/bichon-maltes.jpg
 ---
 

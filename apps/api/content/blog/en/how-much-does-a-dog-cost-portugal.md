@@ -6,6 +6,7 @@ date: 2027-01-03
 author: 'PataCerta Team'
 tags: [costs, services, breeders, welfare]
 lang: en
+translationOf: quanto-custa-ter-um-cao-portugal
 ---
 
 Adopting or buying a dog is only the beginning. The real cost is spread over a lifetime — and many people underestimate it. This article gives a realistic picture of annual costs in Portugal, as **indicative ranges**, not exact figures. Prices vary by region, size, breed and lifestyle. Treat everything here as an estimate and ask for quotes.

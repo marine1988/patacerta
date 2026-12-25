@@ -6,6 +6,7 @@ date: 2026-12-27
 author: 'PataCerta Team'
 tags: [training, habits, behaviour, daily]
 lang: en
+translationOf: caes-bem-treinados-7-habitos-diarios
 coverImage: /breeds/golden-retriever.jpg
 ---
 

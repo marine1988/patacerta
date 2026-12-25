@@ -6,6 +6,7 @@ date: 2026-12-29
 author: 'PataCerta Team'
 tags: [puppy, guide, portugal, training]
 lang: en
+translationOf: primeiro-cao-guia-primeiros-30-dias
 coverImage: /breeds/beagle.jpg
 ---
 

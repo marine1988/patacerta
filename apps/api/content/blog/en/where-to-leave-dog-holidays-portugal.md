@@ -6,6 +6,7 @@ date: 2027-01-02
 author: 'PataCerta Team'
 tags: [services, holidays, pet-hotel, pet-sitting, welfare]
 lang: en
+translationOf: onde-deixar-cao-ferias-portugal
 ---
 
 Going on holiday without your dog is one of the hardest calls a dog owner makes. The good news is that Portugal now offers several solid options — pet hotels, pet sitting and daily visits — and each suits a different dog and a different trip. There is no single "right" answer; there is the one that fits your dog, the length of your absence and your budget.

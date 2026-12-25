@@ -6,6 +6,7 @@ date: 2026-12-28
 author: 'PataCerta Team'
 tags: [breeders, verification, portugal, dgav]
 lang: en
+translationOf: o-que-verificar-criador-caes-portugal
 coverImage: /breeds/cao-da-serra-da-estrela.jpg
 ---
 

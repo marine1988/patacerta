@@ -6,6 +6,7 @@ date: 2026-12-26
 author: 'PataCerta Team'
 tags: [training, services, portugal, choosing]
 lang: en
+translationOf: como-escolher-treinador-caes-confianca-portugal
 coverImage: /breeds/border-collie.jpg
 ---
 
