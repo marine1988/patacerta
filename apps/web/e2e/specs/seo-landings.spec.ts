@@ -105,7 +105,9 @@ test.describe('Landings SEO serviço × localização @prod-safe', () => {
     const distPath = districtPath(s)
 
     // ── Landing de município ───────────────────────────────────────────
-    const munHeading = `${s.category.namePt} em ${s.municipality.namePt}`
+    // SEO-07: o heading do município distingue-se do distrito homónimo.
+    const munHeading = `${s.category.namePt} em ${s.municipality.namePt} (concelho)`
+    const munCrumb = `${s.municipality.namePt} (concelho)`
     await page.goto(munPath)
     await expect(page.getByTestId('landing-title')).toHaveText(munHeading, {
       timeout: HEAD_TIMEOUT,
@@ -169,7 +171,7 @@ test.describe('Landings SEO serviço × localização @prod-safe', () => {
       'Início',
       'Serviços',
       s.category.namePt,
-      s.municipality.namePt,
+      munCrumb,
     ])
     for (const item of crumbItems) {
       expect(item.item).toMatch(/^https?:\/\//)
@@ -210,7 +212,7 @@ test.describe('Landings SEO serviço × localização @prod-safe', () => {
     }
 
     // ── Landing de distrito (mesma categoria) ──────────────────────────
-    const distHeading = `${s.category.namePt} em ${s.district.namePt}`
+    const distHeading = `${s.category.namePt} no distrito de ${s.district.namePt}`
     await page.goto(distPath)
     await expect(page.getByTestId('landing-title')).toHaveText(distHeading, {
       timeout: HEAD_TIMEOUT,
@@ -261,7 +263,7 @@ test.describe('Landings SEO serviço × localização @prod-safe', () => {
     await page.goto(path)
     await expect(page.getByTestId('landing-empty')).toBeVisible({ timeout: HEAD_TIMEOUT })
 
-    const heading = `${category!.namePt} em ${district!.namePt}`
+    const heading = `${category!.namePt} no distrito de ${district!.namePt}`
     await expect(page.getByTestId('landing-title')).toHaveText(heading, { timeout: HEAD_TIMEOUT })
     await expect(
       page.getByRole('heading', {

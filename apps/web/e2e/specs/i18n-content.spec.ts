@@ -206,6 +206,27 @@ test.describe('i18n PT/EN — feedback @prod-safe', () => {
   })
 })
 
+test.describe('i18n PT/EN — pedir serviço @prod-safe', () => {
+  test('/en/request-service: título, H1 e formulário em inglês (SEO-09)', async ({ page }) => {
+    await page.goto('/en/request-service')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await waitForMain(page)
+
+    await expect(page).toHaveTitle('Request a service — PataCerta')
+    await expect(page.locator('main h1')).toContainText('Tell us what you need')
+    await expect(page.locator('main')).toContainText('Three quick steps.')
+    await expect(page.getByTestId('pedir-servico-step')).toContainText('Step 1 of 3')
+    await expect(page.locator('main')).toContainText('What service do you need?')
+    await expect(page.locator('main button[type="submit"]')).toContainText('Continue')
+    await assertNoPortugueseUI(page, [
+      'Diga-nos o que precisa',
+      'Que serviço precisa?',
+      'Continuar',
+      'Passo 1 de 3',
+    ])
+  })
+})
+
 test.describe('i18n PT/EN — autenticação @prod-safe', () => {
   test('/en/login: copy e validação em inglês, links para /en', async ({ page }) => {
     await page.goto('/en/login')

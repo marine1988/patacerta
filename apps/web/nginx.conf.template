@@ -4,6 +4,53 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
+    # SEO-04: rotas desconhecidas devolvem HTTP 404 com o shell da SPA
+    # (o utilizador ve o NotFound; os bots veem 404 real, nao um soft-404
+    # 200). O status original preserva-se porque o `error_page` nao leva
+    # `=`; o corpo e' o index.html. Rotas validas sao servidas com 200 em
+    # `@spa` (ver allowlist mais abaixo).
+    error_page 404 /index.html;
+
+    # SEO-18f: canonicalizacao de URL antes de qualquer location.
+    #  - /index.html -> / (o ficheiro e' detalhe de implementacao)
+    #  - barra final -> sem barra (/blog/ -> /blog), preservando a query
+    #  - caixa: /Pesquisar -> /pesquisar (so rotas estaticas conhecidas;
+    #    slugs sao case-sensitive e nao se "corrigem")
+    # `$request_uri` mantem-se o original em redirects internos, por isso
+    # o redirect de /index.html so apanha pedidos externos (nunca o
+    # error_page/allowlist interno).
+    if ($request_uri ~ "^/index\.html(\?.*)?$") {
+        return 301 /$is_args$args;
+    }
+    # (api/ e patacerta-uploads/ ficam de fora: sao proxies, nao rotas SPA)
+    rewrite ^/((?!api/|patacerta-uploads/).+)/$ /$1 permanent;
+
+    # Caixa (301 para o literal minusculo; `(?=.*[A-Z])` evita self-loop
+    # quando o path ja' esta' canonico).
+    rewrite "^/(?=.*[A-Z])(?i:pesquisar)/?$" /pesquisar permanent;
+    rewrite "^/(?=.*[A-Z])(?i:servicos)/?$" /servicos permanent;
+    rewrite "^/(?=.*[A-Z])(?i:blog)/?$" /blog permanent;
+    rewrite "^/(?=.*[A-Z])(?i:simulador-raca)/?$" /simulador-raca permanent;
+    rewrite "^/(?=.*[A-Z])(?i:perguntas-frequentes)/?$" /perguntas-frequentes permanent;
+    rewrite "^/(?=.*[A-Z])(?i:politica-privacidade)/?$" /politica-privacidade permanent;
+    rewrite "^/(?=.*[A-Z])(?i:termos)/?$" /termos permanent;
+    rewrite "^/(?=.*[A-Z])(?i:termos-pagamento)/?$" /termos-pagamento permanent;
+    rewrite "^/(?=.*[A-Z])(?i:feedback)/?$" /feedback permanent;
+    rewrite "^/(?=.*[A-Z])(?i:pedir-servico)/?$" /pedir-servico permanent;
+    rewrite "^/(?=.*[A-Z])(?i:entrar)/?$" /entrar permanent;
+    rewrite "^/(?=.*[A-Z])(?i:registar)/?$" /registar permanent;
+    rewrite "^/(?=.*[A-Z])(?i:recuperar-palavra-passe)/?$" /recuperar-palavra-passe permanent;
+    rewrite "^/(?=.*[A-Z])(?i:verificar-email)/?$" /verificar-email permanent;
+    rewrite "^/(?=.*[A-Z])(?i:area-pessoal)/?$" /area-pessoal permanent;
+    rewrite "^/(?=.*[A-Z])(?i:publicar)/?$" /publicar permanent;
+    rewrite "^/(?=.*[A-Z])(?i:en)/?$" /en permanent;
+    rewrite "^/(?=.*[A-Z])(?i:en)/(?i:search)/?$" /en/search permanent;
+    rewrite "^/(?=.*[A-Z])(?i:en)/(?i:breed-simulator)/?$" /en/breed-simulator permanent;
+    rewrite "^/(?=.*[A-Z])(?i:en)/(?i:services)/?$" /en/services permanent;
+    rewrite "^/(?=.*[A-Z])(?i:en)/(?i:blog)/?$" /en/blog permanent;
+    rewrite "^/(?=.*[A-Z])(?i:en)/(?i:request-service)/?$" /en/request-service permanent;
+    rewrite "^/(?=.*[A-Z])(?i:en)/(?i:feedback)/?$" /en/feedback permanent;
+
     # DNS resolver interno do Docker (127.0.0.11). Necessario para que o
     # nginx re-resolva o hostname `api` (e `minio`) periodicamente em
     # vez de cachear o IP descoberto no boot. Sem isto, qualquer
@@ -83,6 +130,20 @@ server {
     # pelo player em fluxos de redirect/relacionados. Ao acrescentar um embed
     # novo (Vimeo, etc.), juntar o host aqui — nas QUATRO locations.
     # ─────────────────────────────────────────────────────────────────────
+
+    # SEO-04: allowlist de rotas SPA validas (as mesmas de `App.tsx`).
+    # Tudo o que nao esteja aqui cai no `return 404` (-> error_page acima,
+    # status 404 com o shell). Inclui as rotas legacy que o SPA redirecciona
+    # (/diretorio, /servicos, /mapa, /explorar, /painel, /publicar/*,
+    # /onboarding/criador, /en/*), porque essas tem de continuar a 200
+    # (redirect e' client-side). `/servicos/:id` e as landings de 2/3
+    # segmentos vivem todas no mesmo prefixo -> 1..3 segmentos.
+    location @spa {
+        if ($uri ~ "^/(?:(?:en|entrar|registar|recuperar-palavra-passe|verificar-email|diretorio|servicos|mapa|explorar|pesquisar|simulador-raca|blog|politica-privacidade|termos|termos-pagamento|perguntas-frequentes|feedback|pedir-servico|area-pessoal|painel|publicar|admin)|blog/[^/]+|criador/[^/]+|servicos/[^/]+(?:/[^/]+){0,2}|publicar/(?:criador|servico)|onboarding/criador|admin/.+|en/(?:login|register|reset-password|verify-email|search|breed-simulator|blog|terms|privacy|payment-terms|faq|feedback|request-service|dashboard|publish|map|explore|pesquisar|simulador-raca|entrar|registar|area-pessoal|admin)|en/blog/[^/]+|en/breeder/[^/]+|en/services/[^/]+(?:/[^/]+){0,2}|en/publish/(?:breeder|service)|en/onboarding/breeder|en/admin/.+)?$") {
+            rewrite ^ /index.html last;
+        }
+        return 404;
+    }
 
     # Proxy API requests to the backend service.
     # IMPORTANTE: usar variavel `$api_upstream` (em vez de literal
@@ -208,7 +269,7 @@ server {
 
     # SPA routing - fallback to index.html
     location / {
-        try_files $uri $uri/ /index.html;
+        try_files $uri $uri/ @spa;
 
         # Seguranca: repetido do `server` (add_header de location substitui
         # os herdados — ver bloco "Headers de seguranca" no topo).

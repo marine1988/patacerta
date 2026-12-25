@@ -28,10 +28,21 @@ describe('organizationJsonLd', () => {
     expect(org['@context']).toBe('https://schema.org')
     expect(org['@type']).toBe('Organization')
     expect(org.name).toBe('PataCerta')
-    expect(org.knowsLanguage).toBe('pt-PT')
+    expect(org.knowsLanguage).toEqual(['pt-PT', 'en'])
     expect(org.areaServed).toEqual({ '@type': 'Country', name: 'Portugal' })
     expect(String(org.url)).toMatch(/^https?:\/\//)
-    expect(String(org.logo)).toMatch(/^https?:\/\/.+\/icon-512\.svg$/)
+    // SEO-18d: logo raster PNG 512×512 (não SVG) em ImageObject.
+    expect(org.logo).toMatchObject({
+      '@type': 'ImageObject',
+      width: 512,
+      height: 512,
+    })
+    expect(String((org.logo as { url: string }).url)).toMatch(/^https?:\/\/.+\/icon-512\.png$/)
+    expect(org.contactPoint).toMatchObject({
+      '@type': 'ContactPoint',
+      email: 'info@patacerta.pt',
+      contactType: 'customer support',
+    })
     expect(typeof org.description).toBe('string')
     expect((org.description as string).length).toBeGreaterThan(20)
   })
@@ -44,6 +55,27 @@ describe('organizationJsonLd', () => {
     for (const url of sameAs) {
       expect(new URL(url).protocol).toBe('https:')
     }
+  })
+})
+
+describe('websiteJsonLd (SEO-18c)', () => {
+  it('declara os dois idiomas e um SearchAction por idioma', async () => {
+    const { websiteJsonLd } = await import('./jsonld')
+    const site = websiteJsonLd() as {
+      inLanguage: string[]
+      potentialAction: Array<{ target: string; inLanguage: string }>
+    }
+
+    expect(site.inLanguage).toEqual(['pt-PT', 'en'])
+    expect(site.potentialAction).toHaveLength(2)
+    expect(site.potentialAction[0]).toMatchObject({
+      target: expect.stringMatching(/\/pesquisar\?q=\{search_term_string\}$/),
+      inLanguage: 'pt-PT',
+    })
+    expect(site.potentialAction[1]).toMatchObject({
+      target: expect.stringMatching(/\/en\/search\?q=\{search_term_string\}$/),
+      inLanguage: 'en',
+    })
   })
 })
 

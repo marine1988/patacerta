@@ -6,6 +6,15 @@
  * Em SSR/build não temos `window.location`, por isso este valor é
  * obrigatório para gerar `og:url`/`canonical` consistentes em todas
  * as páginas. Em dev local é `http://localhost:5173`.
+ *
+ * Decisões de canónicos (ver `docs/SEO.md`):
+ *  - por omissão o canónico é o path sem query string (filtros não geram
+ *    URLs indexáveis: `/pesquisar?raca=labrador` → `/pesquisar`);
+ *  - **excepção única**: a vista de serviços `/pesquisar?tipo=servicos`
+ *    (e `/en/search?tipo=servicos`) tem canónico próprio, porque é uma
+ *    superfície de produto distinta (metade do catálogo) e está na sitemap;
+ *  - `splitCanonicalPath` é o único sítio que aplica essa regra — qualquer
+ *    query fora de `tipo=servicos` é descartada.
  */
 import { formatPrice, type ServicePriceUnit } from './format'
 export const SITE_URL = (import.meta.env.VITE_PUBLIC_URL || 'https://patacerta.pt').replace(
@@ -15,7 +24,52 @@ export const SITE_URL = (import.meta.env.VITE_PUBLIC_URL || 'https://patacerta.p
 
 export const SITE_NAME = 'PataCerta'
 
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.svg`
+/** OG image raster 1200×630 (Facebook/LinkedIn/WhatsApp/X não renderizam SVG). */
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png`
+export const DEFAULT_OG_IMAGE_ALT = 'PataCerta — Criadores verificados de cães em Portugal'
+export const DEFAULT_OG_IMAGE_WIDTH = 1200
+export const DEFAULT_OG_IMAGE_HEIGHT = 630
+
+/** `og:type` por tipo de página (ver docs/SEO.md). */
+export const OG_TYPES = {
+  website: 'website',
+  article: 'article',
+  profile: 'profile',
+} as const
+
+/**
+ * `Content-Type` da imagem OG a partir da extensão (útil quando a página
+ * passa `imageUrl` própria — capa de artigo, foto de criador/serviço).
+ */
+export function ogImageType(url: string): string {
+  const clean = url.split(/[?#]/)[0]?.toLowerCase() ?? ''
+  if (clean.endsWith('.png')) return 'image/png'
+  if (clean.endsWith('.webp')) return 'image/webp'
+  if (clean.endsWith('.gif')) return 'image/gif'
+  if (clean.endsWith('.svg')) return 'image/svg+xml'
+  return 'image/jpeg'
+}
+
+/**
+ * Separa um `canonicalPath` em pathname + query canónica. Só
+ * `tipo=servicos` sobrevive; todos os restantes parâmetros (`raca`,
+ * `distrito`, `preco`, `page`, `vista`, …) são descartados. A query é
+ * preservada independentemente do idioma (a chave `tipo` não se traduz).
+ */
+export function splitCanonicalPath(canonicalPath: string): { pathname: string; query: string } {
+  const withoutHash = canonicalPath.split('#')[0] ?? ''
+  const [rawPath = '', rawQuery = ''] = withoutHash.split('?')
+  const source = new URLSearchParams(rawQuery)
+  const kept = new URLSearchParams()
+  if (source.get('tipo') === 'servicos') kept.set('tipo', 'servicos')
+  const query = kept.toString()
+  return { pathname: rawPath || '/', query: query ? `?${query}` : '' }
+}
+
+/** `canonicalPath` da pesquisa: a vista de serviços é uma URL indexável própria. */
+export function searchCanonicalPath(tipo: 'criadores' | 'servicos'): string {
+  return tipo === 'servicos' ? '/pesquisar?tipo=servicos' : '/pesquisar'
+}
 
 /**
  * Constrói uma URL absoluta a partir de um path. Se receber uma URL
@@ -34,8 +88,9 @@ export function absoluteUrl(pathOrUrl: string): string {
  * `/pesquisar?q=labrador` é `/pesquisar` (caso contrário cada combinação
  * de filtros fica indexada como página distinta).
  *
- * Excepções (queries que MUDAM conteúdo significativo) devem chamar
- * `absoluteUrl(path + '?param=valor')` directamente.
+ * Excepções (queries que MUDAM conteúdo significativo) devem usar
+ * `searchCanonicalPath('servicos')` / `splitCanonicalPath` — a única
+ * excepção actual é `/pesquisar?tipo=servicos`. Ver `docs/SEO.md`.
  */
 export function canonicalUrlFromPath(path: string): string {
   const cleanPath = path.split('?')[0]?.split('#')[0] ?? '/'

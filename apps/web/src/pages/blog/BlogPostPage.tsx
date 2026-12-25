@@ -114,6 +114,7 @@ export function BlogPostPage() {
             alternatePaths: postAlternates,
             type: 'article',
             imageUrl: post.coverImage ?? undefined,
+            imageAlt: post.title,
             jsonLd: [
               blogPostingJsonLd({
                 path: localizePath(`/blog/${post.slug}`),

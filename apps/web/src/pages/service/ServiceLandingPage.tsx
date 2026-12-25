@@ -109,6 +109,16 @@ export function ServiceLandingPage() {
       )
     : ''
 
+  // SEO-07: nos pares homónimos (ex.: /servicos/treino/lisboa vs
+  // /servicos/treino/lisboa/lisboa) o título e o H1 têm de distinguir
+  // distrito de concelho — sem isto as duas páginas ficam duplicadas
+  // aos olhos do Google e competem entre si.
+  const locationLabel = landing
+    ? landing.municipality
+      ? t('landing.breadcrumbMunicipality', { place: localName })
+      : t('landing.breadcrumbDistrict', { place: localName })
+    : localName
+
   const breadcrumbs: BreadcrumbItem[] = landing
     ? [
         { name: t('breadcrumb.home'), path: '/' },
@@ -117,7 +127,7 @@ export function ServiceLandingPage() {
           name: landing.category.namePt,
           path: `/pesquisar?tipo=servicos&categoryId=${landing.category.id}`,
         },
-        { name: localName, path: currentPath },
+        { name: locationLabel, path: currentPath },
       ]
     : []
   const localizedBreadcrumbs = breadcrumbs.map((item) => ({
@@ -128,8 +138,13 @@ export function ServiceLandingPage() {
   const notFound = isError || (!isLoading && !landing)
   const isEmpty = !!landing && landing.total === 0
 
+  // SEO-07: heading distingue distrito de concelho mesmo quando o nome
+  // coincide (Lisboa distrito vs Lisboa concelho).
   const heading = landing
-    ? t('landing.heading', { category: landing.category.namePt, place: localName })
+    ? t(landing.municipality ? 'landing.headingMunicipality' : 'landing.headingDistrict', {
+        category: landing.category.namePt,
+        place: localName,
+      })
     : t('landing.defaultHeading')
   const blurb = landing
     ? buildCategoryBlurb(landing.category.nameSlug, landing.category.namePt, localName, locale)

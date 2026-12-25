@@ -15,6 +15,8 @@ import {
   parseTags,
   readingMinutes,
   splitFrontmatter,
+  getPublishedPosts,
+  getPublishedPostBySlug,
 } from './blog.content.js'
 
 // ============================================
@@ -766,5 +768,58 @@ describe('GET /api/blog — conteúdo real do repo (pares translationOf)', () =>
       lang: 'en',
       slug: 'welcome-to-patacerta-blog',
     })
+  })
+})
+
+// ============================================
+// SEO-08 — posts com data futura não são publicados
+// ============================================
+describe('SEO-08 — filtro de datas futuras (UTC)', () => {
+  it('getPublishedPosts exclui posts com date > hoje e mantém os de hoje/passado', async () => {
+    const today = new Date().toISOString().slice(0, 10)
+    const dir = makeBlogDir({
+      'passado.md': md({ title: 'Passado', date: '2026-01-10' }, 'Corpo passado.'),
+      'hoje.md': md({ title: 'Hoje', date: today }, 'Corpo hoje.'),
+      'futuro.md': md({ title: 'Futuro', date: '2099-01-01' }, 'Corpo futuro.'),
+    })
+    try {
+      process.env.BLOG_CONTENT_DIR = dir
+      await cacheDelPrefix('blog:posts:')
+
+      const posts = await getPublishedPosts()
+      expect(posts.map((p) => p.slug).sort()).toEqual(['hoje', 'passado'])
+      expect(posts.some((p) => p.slug === 'futuro')).toBe(false)
+      expect(await getPublishedPosts('pt')).toHaveLength(2)
+      expect(await getPublishedPostBySlug('futuro')).toBeNull()
+      expect(await getPublishedPostBySlug('passado')).not.toBeNull()
+    } finally {
+      delete process.env.BLOG_CONTENT_DIR
+      await cacheDelPrefix('blog:posts:')
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('API /api/blog e /api/blog/:slug não expõem o post futuro', async () => {
+    const today = new Date().toISOString().slice(0, 10)
+    const dir = makeBlogDir({
+      'visivel.md': md({ title: 'Visível', date: today }, 'Corpo visível.'),
+      'agendado.md': md({ title: 'Agendado', date: '2099-01-01' }, 'Corpo agendado.'),
+    })
+    try {
+      process.env.BLOG_CONTENT_DIR = dir
+      await cacheDelPrefix('blog:posts:')
+
+      const list = await getJson<BlogListResponse>('/api/blog?lang=pt')
+      expect(list.status).toBe(200)
+      expect(list.body.total).toBe(1)
+      expect(list.body.data.map((p) => p.slug)).toEqual(['visivel'])
+
+      const detail = await getJson('/api/blog/agendado?lang=pt')
+      expect(detail.status).toBe(404)
+    } finally {
+      delete process.env.BLOG_CONTENT_DIR
+      await cacheDelPrefix('blog:posts:')
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
   })
 })

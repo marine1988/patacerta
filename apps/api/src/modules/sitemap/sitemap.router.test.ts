@@ -227,7 +227,7 @@ describe('GET /sitemap.xml — cache (SEC-04)', () => {
 // Blog — índice + artigos publicados (mesmo parser do módulo blog)
 // ============================================
 describe('GET /sitemap.xml — blog', () => {
-  it('inclui /blog e cada artigo publicado com lastmod=date, monthly, 0.7', async () => {
+  it('inclui /blog e cada artigo publicado com lastmod=date (sem changefreq/priority)', async () => {
     setEnv('PUBLIC_URL', 'https://blog.patacerta.test')
     setEnv('FRONTEND_URL', undefined)
 
@@ -239,8 +239,22 @@ describe('GET /sitemap.xml — blog', () => {
 
     const block = xml.split('<url>').find((b) => b.includes('/blog/bem-vindo-ao-blog-patacerta'))!
     expect(block).toContain('<lastmod>2026-12-23</lastmod>')
-    expect(block).toContain('<changefreq>monthly</changefreq>')
-    expect(block).toContain('<priority>0.7</priority>')
+    expect(block).not.toContain('<changefreq>')
+    expect(block).not.toContain('<priority>')
+  })
+
+  it('índice do blog usa a data do artigo mais recente (não now)', async () => {
+    setEnv('PUBLIC_URL', 'https://blog-index.patacerta.test')
+    setEnv('FRONTEND_URL', undefined)
+
+    const { xml } = await getSitemap()
+    const indexBlock = xml
+      .split('<url>')
+      .find((b) => b.includes('<loc>https://blog-index.patacerta.test/blog</loc>'))!
+    // O artigo mais recente do repo tem data <= hoje (SEO-08) e o lastmod do
+    // índice é essa data, não o instante da geração do XML.
+    expect(indexBlock).not.toMatch(/<lastmod>\d{4}-\d{2}-\d{2}T/)
+    expect(indexBlock).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/)
   })
 
   it('exclui drafts do sitemap', async () => {
@@ -415,14 +429,48 @@ describe('GET /sitemap.xml — landings serviço × localização', () => {
     // Slugs sem acentos (Évora → evora, Guimarães → guimaraes).
     expect(locs.some((l) => /[^\x20-\x7e]/.test(l))).toBe(false)
 
-    // Estrutura: distrito priority 0.8, município 0.7, changefreq weekly.
+    // Estrutura (SEO-17): lastmod real = updatedAt dos serviços da landing;
+    // sem changefreq/priority (ignorados pelo Google).
     const districtBlock = xml.split('<url>').find((b) => b.includes('/servicos/passeio/braga<'))!
-    expect(districtBlock).toContain('<changefreq>weekly</changefreq>')
-    expect(districtBlock).toContain('<priority>0.8</priority>')
+    expect(districtBlock).toContain('<lastmod>2026-01-04T03:04:05.000Z</lastmod>')
+    expect(districtBlock).not.toContain('<changefreq>')
+    expect(districtBlock).not.toContain('<priority>')
     const municipalityBlock = xml
       .split('<url>')
       .find((b) => b.includes('/servicos/passeio/braga/guimaraes'))!
-    expect(municipalityBlock).toContain('<priority>0.7</priority>')
+    expect(municipalityBlock).toContain('<lastmod>2026-01-04T03:04:05.000Z</lastmod>')
+    expect(municipalityBlock).not.toContain('<priority>')
+  })
+
+  it('landing com vários serviços usa o updatedAt mais recente', async () => {
+    setEnv('PUBLIC_URL', 'https://landings-max.patacerta.test')
+    setEnv('FRONTEND_URL', undefined)
+    serviceFindMany.mockResolvedValue([
+      {
+        id: 10,
+        slug: 'passeio-lisboa-antigo',
+        updatedAt: new Date('2026-01-02T03:04:05.000Z'),
+        category: { nameSlug: 'passeio', isActive: true },
+        district: { namePt: 'Lisboa' },
+        municipality: { namePt: 'Lisboa' },
+      },
+      {
+        id: 11,
+        slug: 'passeio-lisboa-novo',
+        updatedAt: new Date('2026-03-15T10:00:00.000Z'),
+        category: { nameSlug: 'passeio', isActive: true },
+        district: { namePt: 'Lisboa' },
+        municipality: { namePt: 'Sintra' },
+      },
+    ])
+
+    const { xml } = await getSitemap()
+    const block = xml
+      .split('<url>')
+      .find((b) =>
+        b.includes('<loc>https://landings-max.patacerta.test/servicos/passeio/lisboa</loc>'),
+      )!
+    expect(block).toContain('<lastmod>2026-03-15T10:00:00.000Z</lastmod>')
   })
 
   it('exclui categorias inactivas e nunca inventa combinações sem serviços', async () => {
@@ -486,12 +534,14 @@ describe('GET /sitemap.xml — EN + hreflang (PATA-I18N-1)', () => {
       '/en/terms',
       '/en/privacy',
       '/en/payment-terms',
-      '/en/feedback',
       '/en/request-service',
     ]
     for (const path of expectedEn) {
       expect(locs, `falta ${path}`).toContain(`https://i18n.patacerta.test${path}`)
     }
+    // SEO-18g: /feedback é noindex (formulário) e não entra na sitemap.
+    expect(locs).not.toContain('https://i18n.patacerta.test/feedback')
+    expect(locs).not.toContain('https://i18n.patacerta.test/en/feedback')
 
     // Par estático: a entrada PT e a EN partilham os mesmos 3 alternates.
     const ptBlock = xml
@@ -511,6 +561,25 @@ describe('GET /sitemap.xml — EN + hreflang (PATA-I18N-1)', () => {
         '<xhtml:link rel="alternate" hreflang="x-default" href="https://i18n.patacerta.test/"/>',
       )
     }
+  })
+
+  it('SEO-17: nenhuma entrada tem changefreq/priority e as estáticas não usam now', async () => {
+    setEnv('PUBLIC_URL', 'https://seo17.patacerta.test')
+    setEnv('FRONTEND_URL', undefined)
+
+    const { status, xml, locs } = await getSitemap()
+
+    expect(status).toBe(200)
+    expect(xml).not.toContain('<changefreq>')
+    expect(xml).not.toContain('<priority>')
+    // Todas as entradas levam lastmod (uma por <url>).
+    expect((xml.match(/<lastmod>/g) ?? []).length).toBe((xml.match(/<url>/g) ?? []).length)
+    // Home estática: data fixa de conteúdo, não o timestamp da geração.
+    const homeBlock = xml
+      .split('<url>')
+      .find((b) => b.includes('<loc>https://seo17.patacerta.test/</loc>'))!
+    expect(homeBlock).toContain('<lastmod>2026-12-25</lastmod>')
+    expect(locs).toContain('https://seo17.patacerta.test/pedir-servico')
   })
 
   it('emite entradas EN dinâmicas (criador, serviço, landing, blog) com alternates', async () => {

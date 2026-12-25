@@ -264,6 +264,7 @@ export function BreederProfilePage() {
     description: breeder ? buildBreederMetaDescription(breeder, locale) : undefined,
     canonicalPath: breederPath,
     imageUrl: breederPhotoUrl ?? undefined,
+    imageAlt: breeder ? t('breeder.heroAlt', { name: breeder.businessName }) : undefined,
     type: 'profile',
     // noIndex defensivo: enquanto carrega ou em erro/404, o head poderia
     // ser indexado com title genérico "Criador" e canonical truncado;
@@ -589,11 +590,10 @@ export function BreederProfilePage() {
                       >
                         <ImageFallback
                           src={photo.url}
-                          alt=""
+                          alt={label}
                           variant="breeder"
                           size="compact"
                           className="h-full w-full"
-                          decorative
                         />
                         {hasMore && (
                           <span

@@ -60,6 +60,9 @@ export function FeedbackPage() {
     title: t('fb.metaTitle'),
     description: t('fb.metaDescription'),
     canonicalPath: '/feedback',
+    // SEO-18g: página de formulário sem valor de busca — fora do índice
+    // (e já fora da sitemap). Decisão de produto registada em docs/SEO.md.
+    noIndex: true,
   })
 
   const { isAuthenticated } = useAuth()

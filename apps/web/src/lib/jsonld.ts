@@ -184,18 +184,35 @@ export function faqPageJsonLd(items: FaqItem[], inLanguage: string = 'pt-PT') {
  * em Google. Já está estático no `index.html`, mas re-emitimos na Home com
  * URL canónico para reforço.
  */
+/**
+ * `WebSite` global — injectado em todas as páginas pelo `<SiteJsonLd />`.
+ *
+ * SEO-18c: o site é bilingue (PT em `/`, EN em `/en`). Declaramos
+ * `inLanguage: ['pt-PT', 'en']` e UM `SearchAction` por idioma (array),
+ * cada um a apontar para a pesquisa do respectivo locale — um único
+ * `target` PT fazia o Google (e os LLMs) tratar `/en` como PT.
+ */
 export function websiteJsonLd() {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: SITE_NAME,
     url: SITE_URL,
-    inLanguage: 'pt-PT',
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: `${SITE_URL}/pesquisar?q={search_term_string}`,
-      'query-input': 'required name=search_term_string',
-    },
+    inLanguage: ['pt-PT', 'en'],
+    potentialAction: [
+      {
+        '@type': 'SearchAction',
+        target: `${SITE_URL}/pesquisar?q={search_term_string}`,
+        'query-input': 'required name=search_term_string',
+        inLanguage: 'pt-PT',
+      },
+      {
+        '@type': 'SearchAction',
+        target: `${SITE_URL}/en/search?q={search_term_string}`,
+        'query-input': 'required name=search_term_string',
+        inLanguage: 'en',
+      },
+    ],
   }
 }
 
@@ -215,10 +232,23 @@ export function organizationJsonLd() {
     '@type': 'Organization',
     name: SITE_NAME,
     url: SITE_URL,
-    logo: `${SITE_URL}/icon-512.svg`,
+    // SEO-18d: logo em PNG raster ≥112px (o crawler do Google pede formato
+    // suportado; SVG não é aceite em todos os consumidores). 512×512.
+    logo: {
+      '@type': 'ImageObject',
+      url: `${SITE_URL}/icon-512.png`,
+      width: 512,
+      height: 512,
+    },
     description: 'Directório de criadores verificados e serviços para cães em Portugal.',
     areaServed: { '@type': 'Country', name: 'Portugal' },
-    knowsLanguage: 'pt-PT',
+    knowsLanguage: ['pt-PT', 'en'],
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'customer support',
+      email: 'info@patacerta.pt',
+      availableLanguage: ['pt-PT', 'en'],
+    },
     // Fonte: `SOCIAL_LINKS` (`lib/social.ts`) — ordem preservada.
     sameAs: SOCIAL_LINKS.map((link) => link.url),
   }

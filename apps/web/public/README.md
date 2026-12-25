@@ -4,8 +4,15 @@
 
 - `paw.svg` — favicon (32×32, mantém-se nítido a 16px).
 - `icon-192.svg` / `icon-512.svg` — ícones PWA (maskable, fundo cream + pata caramel).
-- `og-image.svg` — Open Graph card (1200×630). Usado para partilhas
-  sociais e como `twitter:image` no `<head>`.
+- `og-image.svg` — fonte do Open Graph card (1200×630).
+- `og-image.png` — Open Graph card raster 1200×630 (**usado** em `index.html`
+  e nos defaults de `usePageMeta`; gerado com
+  `rsvg-convert -w 1200 -h 630 og-image.svg -o og-image.png`). Redes sociais
+  (WhatsApp, Facebook, LinkedIn, X) não renderizam SVG — o PNG é o formato
+  efectivamente suportado. Regenerar se o SVG mudar.
+- `icon-512.png` — ícone raster 512×512 (gerado com
+  `rsvg-convert -w 512 -h 512 icon-512.svg -o icon-512.png`); usado como
+  `Organization.logo` no JSON-LD (`lib/jsonld.ts`).
 - `manifest.webmanifest` — PWA manifest (apenas SVG por enquanto).
 - `robots.txt` — directivas para crawlers (genéricos + LLMs). O host da linha
   `Sitemap:` é um placeholder resolvido no build/dev a partir de `VITE_PUBLIC_URL`
@@ -22,24 +29,22 @@
   ficar com o placeholder, sem a linha `Domínio canónico:` ou a anunciar outro
   domínio. Não escrever aqui hosts literais.
 
-## TODO: gerar PNGs
+## TODO: PNGs restantes
 
 Alguns crawlers (Twitter/X, WhatsApp, certas redes empresariais) não
-renderizam SVG nas previews de partilha. Quando estes ficheiros forem
-gerados, adicioná-los a este directório com os nomes:
+renderizam SVG nas previews de partilha. `og-image.png` e `icon-512.png` já
+existem; faltam:
 
-- `og-image.png` (1200×630, fundo cream, < 600 kB)
 - `apple-touch-icon.png` (180×180, fundo opaco — iOS aplica sempre máscara)
-- `icon-192.png`, `icon-512.png` (PWA Android)
+- `icon-192.png` (PWA Android)
 - `icon-32.png` (favicon legacy)
 
 Depois, no `index.html` e no `manifest.webmanifest`:
 
 1. Adicionar de volta as referências `<link rel="alternate icon" type="image/png" ...>`
    e `<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">`.
-2. Trocar `og-image.svg` → `og-image.png` (ou listar ambos com `og:image` repetido,
-   PNG primeiro).
-3. Adicionar entradas PNG em `manifest.webmanifest` no array `icons`.
+2. Adicionar entradas PNG em `manifest.webmanifest` no array `icons`.
 
-Ferramentas sugeridas: `sharp` (Node), `imagemagick` (CLI), ou render via
-headless Chromium (Playwright/Puppeteer). Manter os SVGs como fonte de verdade.
+Ferramentas sugeridas: `rsvg-convert` (já usado), `sharp` (Node), `imagemagick`
+(CLI), ou render via headless Chromium (Playwright/Puppeteer). Manter os SVGs
+como fonte de verdade.

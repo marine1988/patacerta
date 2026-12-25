@@ -119,9 +119,8 @@ function BlogCard({ post }: { post: BlogPostMeta }) {
       >
         <ImageFallback
           src={post.coverImage}
-          alt=""
+          alt={post.title}
           variant="generic"
-          decorative
           imgClassName="object-top transition-transform duration-500 group-hover:scale-[1.02]"
         />
       </Link>

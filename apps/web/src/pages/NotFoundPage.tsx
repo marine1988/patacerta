@@ -8,6 +8,8 @@ export function NotFoundPage() {
     title: t('notFound.title'),
     description: t('notFound.desc'),
     noIndex: true,
+    // SEO-18h: um canonical para um URL que não existe é um sinal errado.
+    noCanonical: true,
   })
 
   return (

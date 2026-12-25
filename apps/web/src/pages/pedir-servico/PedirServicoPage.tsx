@@ -6,6 +6,8 @@ import { extractApiError } from '../../lib/errors'
 import { useAuth } from '../../hooks/useAuth'
 import { usePageMeta } from '../../hooks/usePageMeta'
 import { useDistricts, useMunicipalities, useServiceCategories } from '../../lib/useLookups'
+import { useLocale } from '../../i18n/LocaleContext'
+import { INTL_LOCALE, type Locale } from '../../i18n/routes'
 
 type Frequency = '' | 'uma vez' | 'regular'
 
@@ -32,9 +34,9 @@ function isValidOptionalPhone(raw: string): boolean {
   return /^\d{9}$/.test(digits)
 }
 
-function formatDay(iso: string): string {
+function formatDay(iso: string, locale: Locale): string {
   try {
-    return new Date(`${iso}T00:00:00.000Z`).toLocaleDateString('pt-PT', {
+    return new Date(`${iso}T00:00:00.000Z`).toLocaleDateString(INTL_LOCALE[locale], {
       day: '2-digit',
       month: 'long',
       year: 'numeric',
@@ -46,10 +48,10 @@ function formatDay(iso: string): string {
 }
 
 export function PedirServicoPage() {
+  const { t, locale } = useLocale()
   usePageMeta({
-    title: 'Pedir um serviço',
-    description:
-      'Peça um serviço para o seu cão em três passos: escolha o tipo de serviço, o local e as datas, e deixe o seu contacto. Resposta em 24h, sem compromisso.',
+    title: t('requestService.metaTitle'),
+    description: t('requestService.metaDescription'),
     canonicalPath: '/pedir-servico',
   })
 
@@ -124,7 +126,7 @@ export function PedirServicoPage() {
       setSuccessId(data.id)
     },
     onError: (err: unknown) => {
-      setSubmitError(extractApiError(err, 'Não foi possível enviar o pedido. Tente novamente.'))
+      setSubmitError(extractApiError(err, t('requestService.submitErrorFallback')))
     },
   })
 
@@ -149,25 +151,25 @@ export function PedirServicoPage() {
   function validateStep(current: 1 | 2 | 3): StepErrors {
     const next: StepErrors = {}
     if (current === 1) {
-      if (categoryId === null) next.category = 'Escolha o tipo de serviço para continuar.'
+      if (categoryId === null) next.category = t('requestService.errorChooseCategory')
     }
     if (current === 2) {
-      if (districtId === null) next.location = 'Escolha o distrito onde precisa do serviço.'
-      else if (municipalityId === null) next.location = 'Escolha o concelho.'
+      if (districtId === null) next.location = t('requestService.errorChooseDistrict')
+      else if (municipalityId === null) next.location = t('requestService.errorChooseMunicipality')
       if (desiredDate && desiredDate < todayIso()) {
-        next.date = 'A data desejada não pode estar no passado.'
+        next.date = t('requestService.errorDatePast')
       }
     }
     if (current === 3) {
-      if (contactName.trim().length < 2) next.name = 'Indique o seu nome.'
-      if (!EMAIL_RE.test(contactEmail.trim())) next.email = 'Indique um email válido.'
+      if (contactName.trim().length < 2) next.name = t('requestService.errorName')
+      if (!EMAIL_RE.test(contactEmail.trim())) next.email = t('requestService.errorEmail')
       if (!isValidOptionalPhone(contactPhone)) {
-        next.phone = 'Telefone inválido. Use 9 dígitos (ex: 912 345 678).'
+        next.phone = t('requestService.errorPhone')
       }
       if (message.trim().length < 10) {
-        next.message = 'Descreva o pedido com pelo menos 10 caracteres.'
+        next.message = t('requestService.errorMessage')
       }
-      if (!consent) next.consent = 'É necessário aceitar o tratamento dos dados para enviar.'
+      if (!consent) next.consent = t('requestService.errorConsent')
     }
     return next
   }
@@ -204,6 +206,13 @@ export function PedirServicoPage() {
   const selectedDistrict = districts?.find((d) => d.id === districtId) ?? null
   const selectedMunicipality = municipalities?.find((m) => m.id === municipalityId) ?? null
 
+  const frequencyLabel =
+    frequency === 'uma vez'
+      ? t('requestService.frequencyOnce')
+      : frequency === 'regular'
+        ? t('requestService.frequencyRegular')
+        : ''
+
   const errorClass = (hasError: boolean) => (hasError ? 'input input-error' : 'input')
 
   if (successId !== null) {
@@ -214,26 +223,26 @@ export function PedirServicoPage() {
           data-testid="pedir-servico-success"
           role="status"
         >
-          <p className="eyebrow mb-3">◆ Pedido registado</p>
+          <p className="eyebrow mb-3">{t('requestService.successEyebrow')}</p>
           <h1
             ref={successRef}
             tabIndex={-1}
             className="font-serif text-2xl leading-tight text-ink outline-none sm:text-3xl"
           >
-            Pedido recebido — vamos responder em 24h
+            {t('requestService.successTitle')}
           </h1>
           <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-muted sm:text-base">
-            Obrigado! O seu pedido <strong className="text-ink">#{successId}</strong> ficou
-            registado e a equipa PataCerta vai entrar em contacto através do email indicado, no
-            prazo máximo de 24 horas.
+            {t('requestService.successBodyPrefix')}{' '}
+            <strong className="text-ink">#{successId}</strong>{' '}
+            {t('requestService.successBodySuffix')}
           </p>
-          <p className="mt-2 text-sm text-muted">Resposta em 24h · Sem compromisso.</p>
+          <p className="mt-2 text-sm text-muted">{t('requestService.successFoot')}</p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <button type="button" className="btn-primary" onClick={resetForm}>
-              Enviar outro pedido
+              {t('requestService.successAgain')}
             </button>
             <Link to="/" className="btn-secondary">
-              Voltar ao início
+              {t('requestService.successHome')}
             </Link>
           </div>
         </div>
@@ -244,13 +253,16 @@ export function PedirServicoPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 lg:px-8">
       <header className="mb-6 sm:mb-8">
-        <p className="eyebrow mb-2">◆ Pedir um serviço</p>
+        <p className="eyebrow mb-2">{t('requestService.eyebrow')}</p>
         <h1 className="font-serif text-3xl leading-tight text-ink sm:text-4xl">
-          Diga-nos o que <em className="italic text-caramel-500">precisa</em>.
+          {t('requestService.h1Lead')}{' '}
+          <em className="italic text-caramel-500">{t('requestService.h1Em')}</em>
+          {t('requestService.h1End')}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-muted sm:text-base">
-          Três passos rápidos. <strong className="text-ink">Resposta em 24h</strong> · Sem
-          compromisso.
+          {t('requestService.subtitleLead')}{' '}
+          <strong className="text-ink">{t('requestService.subtitleStrong')}</strong>
+          {t('requestService.subtitleTail')}
         </p>
       </header>
 
@@ -260,13 +272,13 @@ export function PedirServicoPage() {
           data-testid="pedir-servico-step"
           aria-live="polite"
         >
-          Passo {step} de 3
+          {t('requestService.stepOf', { step })}
         </p>
         <ol className="grid grid-cols-3 gap-2 text-[11px] uppercase tracking-caps">
           {[
-            { n: 1, label: 'Serviço' },
-            { n: 2, label: 'Local e datas' },
-            { n: 3, label: 'Contacto' },
+            { n: 1, label: t('requestService.step1Label') },
+            { n: 2, label: t('requestService.step2Label') },
+            { n: 3, label: t('requestService.step3Label') },
           ].map(({ n, label }) => (
             <li
               key={n}
@@ -288,21 +300,21 @@ export function PedirServicoPage() {
           tabIndex={-1}
           className="mb-4 font-serif text-xl text-ink outline-none sm:text-2xl"
         >
-          {step === 1 && 'Que serviço precisa?'}
-          {step === 2 && 'Onde e quando?'}
-          {step === 3 && 'Como podemos contactá-lo?'}
+          {step === 1 && t('requestService.step1Title')}
+          {step === 2 && t('requestService.step2Title')}
+          {step === 3 && t('requestService.step3Title')}
         </h2>
 
         {step === 1 && (
           <div className="space-y-4">
             {catLoading && (
               <p className="text-sm text-muted" role="status">
-                A carregar tipos de serviço…
+                {t('requestService.loadingCategories')}
               </p>
             )}
             {catError && (
               <div className="rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                Não foi possível carregar os tipos de serviço.{' '}
+                {t('requestService.loadCategoriesError')}{' '}
                 <button
                   type="button"
                   className="underline"
@@ -310,13 +322,13 @@ export function PedirServicoPage() {
                     void refetchCats()
                   }}
                 >
-                  Tentar novamente
+                  {t('requestService.retry')}
                 </button>
               </div>
             )}
             {!catLoading && !catError && (
               <fieldset>
-                <legend className="sr-only">Tipo de serviço</legend>
+                <legend className="sr-only">{t('requestService.serviceTypeLegend')}</legend>
                 {errors.category && (
                   <p className="mb-3 text-sm text-red-700" role="alert">
                     {errors.category}
@@ -359,12 +371,12 @@ export function PedirServicoPage() {
           <div className="space-y-5">
             {distLoading && (
               <p className="text-sm text-muted" role="status">
-                A carregar distritos…
+                {t('requestService.loadingDistricts')}
               </p>
             )}
             {distError && (
               <div className="rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                Não foi possível carregar os distritos.{' '}
+                {t('requestService.loadDistrictsError')}{' '}
                 <button
                   type="button"
                   className="underline"
@@ -372,7 +384,7 @@ export function PedirServicoPage() {
                     void refetchDistricts()
                   }}
                 >
-                  Tentar novamente
+                  {t('requestService.retry')}
                 </button>
               </div>
             )}
@@ -380,7 +392,7 @@ export function PedirServicoPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="pedir-distrito" className="label">
-                  Distrito
+                  {t('requestService.districtLabel')}
                 </label>
                 <select
                   id="pedir-distrito"
@@ -395,7 +407,7 @@ export function PedirServicoPage() {
                     setErrors((prev) => ({ ...prev, location: undefined }))
                   }}
                 >
-                  <option value="">Escolha o distrito</option>
+                  <option value="">{t('requestService.districtPlaceholder')}</option>
                   {(districts ?? []).map((district) => (
                     <option key={district.id} value={district.id}>
                       {district.namePt}
@@ -405,7 +417,7 @@ export function PedirServicoPage() {
               </div>
               <div>
                 <label htmlFor="pedir-concelho" className="label">
-                  Concelho
+                  {t('requestService.municipalityLabel')}
                 </label>
                 <select
                   id="pedir-concelho"
@@ -422,10 +434,10 @@ export function PedirServicoPage() {
                 >
                   <option value="">
                     {!districtId
-                      ? 'Escolha primeiro o distrito'
+                      ? t('requestService.municipalityChooseDistrictFirst')
                       : munLoading
-                        ? 'A carregar…'
-                        : 'Escolha o concelho'}
+                        ? t('requestService.loadingShort')
+                        : t('requestService.municipalityPlaceholder')}
                   </option>
                   {(municipalities ?? []).map((municipality) => (
                     <option key={municipality.id} value={municipality.id}>
@@ -444,7 +456,10 @@ export function PedirServicoPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="pedir-data" className="label">
-                  Data desejada <span className="normal-case tracking-normal">(opcional)</span>
+                  {t('requestService.dateLabel')}{' '}
+                  <span className="normal-case tracking-normal">
+                    {t('requestService.optional')}
+                  </span>
                 </label>
                 <input
                   id="pedir-data"
@@ -467,7 +482,10 @@ export function PedirServicoPage() {
               </div>
               <div>
                 <label htmlFor="pedir-frequencia" className="label">
-                  Frequência <span className="normal-case tracking-normal">(opcional)</span>
+                  {t('requestService.frequencyLabel')}{' '}
+                  <span className="normal-case tracking-normal">
+                    {t('requestService.optional')}
+                  </span>
                 </label>
                 <select
                   id="pedir-frequencia"
@@ -476,16 +494,17 @@ export function PedirServicoPage() {
                   value={frequency}
                   onChange={(e) => setFrequency(e.target.value as Frequency)}
                 >
-                  <option value="">Não sei ainda</option>
-                  <option value="uma vez">Uma vez</option>
-                  <option value="regular">Regular</option>
+                  <option value="">{t('requestService.frequencyUnknown')}</option>
+                  <option value="uma vez">{t('requestService.frequencyOnce')}</option>
+                  <option value="regular">{t('requestService.frequencyRegular')}</option>
                 </select>
               </div>
             </div>
 
             <div>
               <label htmlFor="pedir-detalhes" className="label">
-                Detalhes do cão <span className="normal-case tracking-normal">(opcional)</span>
+                {t('requestService.petDetailsLabel')}{' '}
+                <span className="normal-case tracking-normal">{t('requestService.optional')}</span>
               </label>
               <textarea
                 id="pedir-detalhes"
@@ -493,7 +512,7 @@ export function PedirServicoPage() {
                 rows={3}
                 maxLength={500}
                 className="textarea"
-                placeholder="Raça, porte, idade, necessidades especiais…"
+                placeholder={t('requestService.petDetailsPlaceholder')}
                 value={petDetails}
                 onChange={(e) => setPetDetails(e.target.value)}
               />
@@ -506,29 +525,33 @@ export function PedirServicoPage() {
           <div className="space-y-5">
             <div className="border border-line bg-surface-alt p-4 text-sm">
               <p className="mb-2 text-[10px] font-medium uppercase tracking-caps text-caramel-600">
-                Resumo do pedido
+                {t('requestService.summaryTitle')}
               </p>
               <dl className="grid gap-1 sm:grid-cols-2">
                 <div>
-                  <dt className="inline text-muted">Serviço: </dt>
+                  <dt className="inline text-muted">{t('requestService.summaryService')}</dt>
                   <dd className="inline text-ink">{selectedCategory?.namePt ?? '—'}</dd>
                 </div>
                 <div>
-                  <dt className="inline text-muted">Local: </dt>
+                  <dt className="inline text-muted">{t('requestService.summaryLocation')}</dt>
                   <dd className="inline text-ink">
                     {selectedMunicipality?.namePt ?? '—'}
                     {selectedDistrict ? `, ${selectedDistrict.namePt}` : ''}
                   </dd>
                 </div>
                 <div>
-                  <dt className="inline text-muted">Data: </dt>
+                  <dt className="inline text-muted">{t('requestService.summaryDate')}</dt>
                   <dd className="inline text-ink">
-                    {desiredDate ? formatDay(desiredDate) : 'Sem data definida'}
+                    {desiredDate
+                      ? formatDay(desiredDate, locale)
+                      : t('requestService.summaryNoDate')}
                   </dd>
                 </div>
                 <div>
-                  <dt className="inline text-muted">Frequência: </dt>
-                  <dd className="inline text-ink">{frequency || 'Não indicada'}</dd>
+                  <dt className="inline text-muted">{t('requestService.summaryFrequency')}</dt>
+                  <dd className="inline text-ink">
+                    {frequencyLabel || t('requestService.summaryNoFrequency')}
+                  </dd>
                 </div>
               </dl>
             </div>
@@ -536,7 +559,7 @@ export function PedirServicoPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="pedir-nome" className="label">
-                  Nome
+                  {t('requestService.nameLabel')}
                 </label>
                 <input
                   id="pedir-nome"
@@ -560,7 +583,7 @@ export function PedirServicoPage() {
               </div>
               <div>
                 <label htmlFor="pedir-email" className="label">
-                  Email
+                  {t('requestService.emailLabel')}
                 </label>
                 <input
                   id="pedir-email"
@@ -586,7 +609,8 @@ export function PedirServicoPage() {
 
             <div>
               <label htmlFor="pedir-telefone" className="label">
-                Telefone <span className="normal-case tracking-normal">(opcional)</span>
+                {t('requestService.phoneLabel')}{' '}
+                <span className="normal-case tracking-normal">{t('requestService.optional')}</span>
               </label>
               <input
                 id="pedir-telefone"
@@ -612,7 +636,7 @@ export function PedirServicoPage() {
 
             <div>
               <label htmlFor="pedir-mensagem" className="label">
-                O que precisa?
+                {t('requestService.messageLabel')}
               </label>
               <textarea
                 id="pedir-mensagem"
@@ -620,7 +644,7 @@ export function PedirServicoPage() {
                 rows={5}
                 maxLength={2000}
                 className="textarea"
-                placeholder="Descreva o serviço, horários, local, frequência, necessidades do cão…"
+                placeholder={t('requestService.messagePlaceholder')}
                 value={message}
                 aria-invalid={!!errors.message}
                 onChange={(e) => {
@@ -651,12 +675,11 @@ export function PedirServicoPage() {
                   className="mt-0.5 h-4 w-4 accent-caramel-500"
                 />
                 <span>
-                  Autorizo a PataCerta a usar estes dados para responder a este pedido, nos termos
-                  da{' '}
+                  {t('requestService.consentBefore')}
                   <Link to="/politica-privacidade" className="link-inline">
-                    Política de Privacidade
+                    {t('requestService.consentLink')}
                   </Link>
-                  .
+                  {t('requestService.consentAfter')}
                 </span>
               </label>
               {errors.consent && (
@@ -685,13 +708,17 @@ export function PedirServicoPage() {
               onClick={goBack}
               disabled={mutation.isPending}
             >
-              ← Voltar
+              {t('requestService.back')}
             </button>
           ) : (
             <span className="hidden sm:block" />
           )}
           <button type="submit" className="btn-primary" disabled={mutation.isPending}>
-            {mutation.isPending ? 'A enviar…' : step < 3 ? 'Continuar →' : 'Enviar pedido'}
+            {mutation.isPending
+              ? t('requestService.sending')
+              : step < 3
+                ? t('requestService.continue')
+                : t('requestService.submit')}
           </button>
         </div>
       </form>

@@ -4,6 +4,7 @@ import { Link } from '../../i18n/LocalizedLink'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { usePageMeta } from '../../hooks/usePageMeta'
 import { breadcrumbListJsonLd } from '../../lib/jsonld'
+import { searchCanonicalPath } from '../../lib/seo'
 import { useServiceCategories } from '../../lib/useLookups'
 import { Breadcrumbs, type BreadcrumbItem } from '../../components/shared/Breadcrumbs'
 import { useLocale } from '../../i18n/LocaleContext'
@@ -96,8 +97,9 @@ export function PesquisarPage() {
     setSearchParams(params, { replace: true })
   }, [tipo, searchParams, categories, setSearchParams])
 
-  // SEO: título e descrição mudam com o tipo, mas o canónico é sempre
-  // /pesquisar (ignoramos query params para não criar URLs duplicadas).
+  // SEO-06: o canónico é o path base da vista (`/pesquisar` para criadores,
+  // `/pesquisar?tipo=servicos` para serviços) — os restantes query params
+  // (filtros, paginação, vista) são descartados. Ver docs/SEO.md.
   // Breadcrumb partilhada visual + schema.
   const breadcrumbs: BreadcrumbItem[] =
     tipo === 'servicos'
@@ -115,12 +117,17 @@ export function PesquisarPage() {
     ...item,
     path: localizePath(item.path, locale),
   }))
+  // SEO-06: o canónico distingue as DUAS vistas de produto. A vista de
+  // serviços (`/pesquisar?tipo=servicos`, `/en/search?tipo=servicos`) é
+  // indexável e está na sitemap, com canónico próprio. Todos os restantes
+  // filtros (`raca`, `distrito`, `preco`, `vista`, `page`, …) continuam a
+  // canonicalizar para o path base da vista (sem query) — ver docs/SEO.md.
   usePageMeta({
     title:
       tipo === 'servicos' ? t('searchPage.metaTitleServices') : t('searchPage.metaTitleBreeders'),
     description:
       tipo === 'servicos' ? t('searchPage.metaDescServices') : t('searchPage.metaDescBreeders'),
-    canonicalPath: '/pesquisar',
+    canonicalPath: searchCanonicalPath(tipo === 'servicos' ? 'servicos' : 'criadores'),
     jsonLd: breadcrumbListJsonLd(localizedBreadcrumbs, HTML_LANG[locale]),
   })
 

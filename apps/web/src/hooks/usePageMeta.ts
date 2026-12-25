@@ -1,5 +1,14 @@
 import { useEffect, useRef } from 'react'
-import { SITE_NAME, DEFAULT_OG_IMAGE, absoluteUrl, canonicalUrlFromPath } from '../lib/seo'
+import {
+  SITE_NAME,
+  DEFAULT_OG_IMAGE,
+  DEFAULT_OG_IMAGE_ALT,
+  DEFAULT_OG_IMAGE_HEIGHT,
+  DEFAULT_OG_IMAGE_WIDTH,
+  absoluteUrl,
+  ogImageType,
+  splitCanonicalPath,
+} from '../lib/seo'
 import { HTML_LANG, localizePath, OG_LOCALE, type Locale } from '../i18n/routes'
 import { useLocale } from '../i18n/LocaleContext'
 
@@ -8,12 +17,21 @@ import { useLocale } from '../i18n/LocaleContext'
  * `document.head` de forma segura com React. Cada página pública deve
  * chamá-lo **uma vez** com os dados reais.
  *
- * Estratégia: elementos são criados uma única vez (lazy init) e nunca
- * removidos do DOM — apenas os seus atributos são actualizados. Nos
- * cleanups, restauram-se os valores anteriores. Isto elimina o bug de
+ * Estratégia: a maioria dos elementos de meta é criada uma única vez (lazy
+ * init) e nunca removida do DOM — apenas os seus atributos são actualizados.
+ * Nos cleanups, restauram-se os valores anteriores. Isto elimina o bug de
  * "Failed to execute removeChild on Node" que ocorria quando o React
  * desmontava/remontava componentes e o cleanup tentava remover elementos
  * que já não estavam no DOM ou que o React já tinha removido.
+ *
+ * Excepções geridas por remoção/recriação (de propósito):
+ *  - `<script type="application/ld+json" data-managed="patacerta-page">`:
+ *    SEO-13 — quando a página não passa `jsonLd`, o script é REMOVIDO (um
+ *    script vazio faz `JSON.parse` lançar `Unexpected end of JSON input`);
+ *  - `<link rel="canonical">` quando `noCanonical: true` (página 404):
+ *    um canonical a apontar para um URL inexistente é um sinal errado;
+ *  - `og:image:width`/`height` quando a página passa `imageUrl` própria
+ *    (dimensões desconhecidas — não herdamos 1200×630 do default).
  *
  * i18n: `canonicalPath` é um path canónico independente do idioma (ex.:
  * `/pesquisar`); o canonical/og:url saem no locale actual e os `<link
@@ -21,6 +39,9 @@ import { useLocale } from '../i18n/LocaleContext'
  * `alternatePaths` permite controlar os alternates: `'self'` emite apenas o
  * hreflang do próprio idioma (artigos de blog sem par traduzido) e um objecto
  * `{ pt, en, xDefault }` declara explicitamente os pares existentes.
+ *
+ * Query string: só a query canónica de `splitCanonicalPath` sobrevive
+ * (`/pesquisar?tipo=servicos`); todos os outros filtros são descartados.
  */
 export interface PageMetaAlternates {
   pt?: string
@@ -33,11 +54,27 @@ export interface PageMetaOptions {
   description?: string
   canonicalPath?: string
   imageUrl?: string
+  /** Texto alternativo da imagem OG/Twitter (default: `DEFAULT_OG_IMAGE_ALT`). */
+  imageAlt?: string
   type?: string
   noIndex?: boolean
+  /** Página 404: remove o `<link rel="canonical">` em vez de o emitir. */
+  noCanonical?: boolean
   jsonLd?: object | object[]
   /** Alternates hreflang: default = par PT/EN derivado do canonicalPath. */
   alternatePaths?: PageMetaAlternates | 'self'
+}
+
+/**
+ * Serializa `jsonLd` para o conteúdo do `<script>`. Devolve `null` quando
+ * não há nada para emitir (undefined, `null` ou array vazio) — nesse caso o
+ * hook NÃO cria script (SEO-13: nunca um `ld+json` vazio).
+ */
+export function serializeJsonLd(jsonLd: object | object[] | undefined | null): string | null {
+  if (!jsonLd) return null
+  const items = Array.isArray(jsonLd) ? jsonLd : [jsonLd]
+  if (items.length === 0) return null
+  return JSON.stringify(items.length === 1 ? items[0] : items)
 }
 
 function ensureMetaByName(name: string): HTMLMetaElement {
@@ -73,17 +110,16 @@ function ensureCanonical(): HTMLLinkElement {
   return el
 }
 
-function ensureJsonLdScript(): HTMLScriptElement {
-  let el = document.head.querySelector<HTMLScriptElement>(
-    'script[type="application/ld+json"][data-managed="patacerta-page"]',
-  )
-  if (!el) {
-    el = document.createElement('script')
-    el.type = 'application/ld+json'
-    el.setAttribute('data-managed', 'patacerta-page')
-    document.head.appendChild(el)
+function canonicalLinks(): HTMLLinkElement[] {
+  return Array.from(document.head.querySelectorAll<HTMLLinkElement>('link[rel="canonical"]'))
+}
+
+const PAGE_JSONLD_SELECTOR = 'script[type="application/ld+json"][data-managed="patacerta-page"]'
+
+function removePageJsonLdScripts(): void {
+  for (const script of Array.from(document.head.querySelectorAll(PAGE_JSONLD_SELECTOR))) {
+    script.remove()
   }
-  return el
 }
 
 interface ManagedAlternate {
@@ -130,14 +166,18 @@ export function usePageMeta(options: PageMetaOptions): void {
     description,
     canonicalPath,
     imageUrl,
+    imageAlt,
     type = 'website',
     noIndex,
+    noCanonical,
     jsonLd,
     alternatePaths,
   } = options
   const { locale } = useLocale()
 
-  // Guardar referências estáveis para os elementos geridos
+  // Guardar referências estáveis para os elementos geridos (metas que nunca
+  // são removidas). Canonical, JSON-LD e dimensões da imagem são geridos à
+  // parte porque podem ser removidos.
   const elementsRef = useRef<{
     description?: HTMLMetaElement
     robots?: HTMLMetaElement
@@ -151,26 +191,29 @@ export function usePageMeta(options: PageMetaOptions): void {
     twitterTitle?: HTMLMetaElement
     twitterDescription?: HTMLMetaElement
     twitterImage?: HTMLMetaElement
-    canonical?: HTMLLinkElement
-    jsonLd?: HTMLScriptElement
   } | null>(null)
 
   useEffect(() => {
     const finalTitle = withSiteSuffix(title)
+    const hasCustomImage = !!imageUrl
     const finalImage = imageUrl ? absoluteUrl(imageUrl) : DEFAULT_OG_IMAGE
+    const finalImageAlt = imageAlt || DEFAULT_OG_IMAGE_ALT
+    const finalImageType = hasCustomImage ? ogImageType(finalImage) : 'image/png'
     const currentPathname = typeof window !== 'undefined' ? window.location.pathname : '/'
-    const basePath = (canonicalPath ?? currentPathname).split('?')[0]?.split('#')[0] ?? '/'
-    const alternateFor = (target: Locale) => absoluteUrl(localizePath(basePath, target))
+    const { pathname: basePath, query } = splitCanonicalPath(canonicalPath ?? currentPathname)
+    const alternateFor = (target: Locale) =>
+      absoluteUrl(`${localizePath(basePath, target)}${query}`)
     const ptUrl = alternateFor('pt')
     const enUrl = alternateFor('en')
     const finalCanonical =
-      locale === 'en' ? enUrl : canonicalUrlFromPath(localizePath(basePath, locale))
+      locale === 'en' ? enUrl : absoluteUrl(`${localizePath(basePath, locale)}${query}`)
 
     let desiredAlternates: ManagedAlternate[]
-    if (noIndex) {
+    if (noIndex || noCanonical) {
       // Páginas privadas (área pessoal, publicar): `noindex,nofollow` + canonical
       // próprio do idioma, sem `hreflang` alternates — não são páginas de
       // aterragem indexáveis nem fazem sentido como par PT⇄EN para crawlers.
+      // Página 404 (`noCanonical`): também sem canonical nem alternates.
       desiredAlternates = []
     } else if (alternatePaths === 'self') {
       desiredAlternates = [{ hreflang: HTML_LANG[locale], href: finalCanonical }]
@@ -211,12 +254,25 @@ export function usePageMeta(options: PageMetaOptions): void {
         twitterTitle: ensureMetaByName('twitter:title'),
         twitterDescription: ensureMetaByName('twitter:description'),
         twitterImage: ensureMetaByName('twitter:image'),
-        canonical: ensureCanonical(),
-        jsonLd: ensureJsonLdScript(),
       }
     }
 
     const el = elementsRef.current
+
+    // Elementos voláteis (podem ser removidos): guardar o estado anterior.
+    const ogImageTypeEl = ensureMetaByProperty('og:image:type')
+    const prevImageType = ogImageTypeEl.getAttribute('content')
+    const ogImageAltEl = ensureMetaByProperty('og:image:alt')
+    const prevImageAlt = ogImageAltEl.getAttribute('content')
+    const twitterImageAltEl = ensureMetaByName('twitter:image:alt')
+    const prevTwitterImageAlt = twitterImageAltEl.getAttribute('content')
+    const widthEl = document.head.querySelector<HTMLMetaElement>('meta[property="og:image:width"]')
+    const heightEl = document.head.querySelector<HTMLMetaElement>(
+      'meta[property="og:image:height"]',
+    )
+    const prevWidth = widthEl?.getAttribute('content') ?? null
+    const prevHeight = heightEl?.getAttribute('content') ?? null
+    const prevCanonicalHrefs = canonicalLinks().map((link) => link.getAttribute('href'))
 
     // Guardar valores anteriores para restaurar no cleanup
     const prev = {
@@ -233,9 +289,7 @@ export function usePageMeta(options: PageMetaOptions): void {
       twitterTitle: el.twitterTitle!.getAttribute('content'),
       twitterDescription: el.twitterDescription!.getAttribute('content'),
       twitterImage: el.twitterImage!.getAttribute('content'),
-      canonical: el.canonical!.getAttribute('href'),
       alternates: readManagedAlternates(),
-      jsonLd: el.jsonLd!.textContent,
     }
 
     // Actualizar valores
@@ -254,6 +308,19 @@ export function usePageMeta(options: PageMetaOptions): void {
       el.ogDescription!.setAttribute('content', description)
     }
     el.ogImage!.setAttribute('content', finalImage)
+    ogImageTypeEl.setAttribute('content', finalImageType)
+    ogImageAltEl.setAttribute('content', finalImageAlt)
+    if (hasCustomImage) {
+      // Dimensões desconhecidas: não herdar 1200×630 do default.
+      widthEl?.remove()
+      heightEl?.remove()
+    } else {
+      ensureMetaByProperty('og:image:width').setAttribute('content', String(DEFAULT_OG_IMAGE_WIDTH))
+      ensureMetaByProperty('og:image:height').setAttribute(
+        'content',
+        String(DEFAULT_OG_IMAGE_HEIGHT),
+      )
+    }
     el.ogUrl!.setAttribute('content', finalCanonical)
     el.ogType!.setAttribute('content', type)
     el.ogLocale!.setAttribute('content', OG_LOCALE[locale])
@@ -265,24 +332,31 @@ export function usePageMeta(options: PageMetaOptions): void {
       el.twitterDescription!.setAttribute('content', description)
     }
     el.twitterImage!.setAttribute('content', finalImage)
+    twitterImageAltEl.setAttribute('content', finalImageAlt)
 
     // Canonical + alternates de idioma (default: x-default → PT)
-    el.canonical!.setAttribute('href', finalCanonical)
+    if (noCanonical) {
+      for (const link of canonicalLinks()) link.remove()
+    } else {
+      ensureCanonical().setAttribute('href', finalCanonical)
+    }
     writeManagedAlternates(desiredAlternates)
 
-    // JSON-LD
-    // O `textContent` é escrito mesmo quando `jsonLd` é undefined: um script
-    // `ld+json` vazio rebenta `JSON.parse` com "Unexpected end of JSON input",
-    // e o efeito pode re-correr com `jsonLd` a undefined depois de ter escrito
-    // conteúdo (ex.: rota sem structured data após uma rota com).
-    if (jsonLd) {
-      const items = Array.isArray(jsonLd) ? jsonLd : [jsonLd]
-      el.jsonLd!.textContent = JSON.stringify(items.length === 1 ? items[0] : items)
-    } else {
-      el.jsonLd!.textContent = ''
+    // JSON-LD (SEO-13): remover sempre os scripts da página anterior e só
+    // criar um novo se esta página tiver JSON-LD próprio. Nunca um script
+    // vazio — `JSON.parse('')` lança `Unexpected end of JSON input`.
+    removePageJsonLdScripts()
+    const jsonLdText = serializeJsonLd(jsonLd)
+    let jsonLdScript: HTMLScriptElement | null = null
+    if (jsonLdText !== null) {
+      jsonLdScript = document.createElement('script')
+      jsonLdScript.type = 'application/ld+json'
+      jsonLdScript.setAttribute('data-managed', 'patacerta-page')
+      jsonLdScript.textContent = jsonLdText
+      document.head.appendChild(jsonLdScript)
     }
 
-    // Cleanup: restaurar valores anteriores (sem remover elementos do DOM)
+    // Cleanup: restaurar valores anteriores
     const restoreAttr = (target: Element | undefined, attr: string, value: string | null) => {
       if (!target) return
       if (value === null) target.removeAttribute(attr)
@@ -295,6 +369,30 @@ export function usePageMeta(options: PageMetaOptions): void {
       el.ogTitle!.setAttribute('content', prev.ogTitle ?? '')
       restoreAttr(el.ogDescription, 'content', prev.ogDescription)
       el.ogImage!.setAttribute('content', prev.ogImage ?? '')
+      restoreAttr(ogImageTypeEl, 'content', prevImageType)
+      restoreAttr(ogImageAltEl, 'content', prevImageAlt)
+      restoreAttr(twitterImageAltEl, 'content', prevTwitterImageAlt)
+      if (hasCustomImage) {
+        if (prevWidth !== null) {
+          ensureMetaByProperty('og:image:width').setAttribute('content', prevWidth)
+        }
+        if (prevHeight !== null) {
+          ensureMetaByProperty('og:image:height').setAttribute('content', prevHeight)
+        }
+      } else {
+        restoreAttr(
+          document.head.querySelector<HTMLMetaElement>('meta[property="og:image:width"]') ??
+            undefined,
+          'content',
+          prevWidth,
+        )
+        restoreAttr(
+          document.head.querySelector<HTMLMetaElement>('meta[property="og:image:height"]') ??
+            undefined,
+          'content',
+          prevHeight,
+        )
+      }
       el.ogUrl!.setAttribute('content', prev.ogUrl ?? '')
       el.ogType!.setAttribute('content', prev.ogType ?? '')
       restoreAttr(el.ogLocale, 'content', prev.ogLocale)
@@ -302,9 +400,28 @@ export function usePageMeta(options: PageMetaOptions): void {
       el.twitterTitle!.setAttribute('content', prev.twitterTitle ?? '')
       restoreAttr(el.twitterDescription, 'content', prev.twitterDescription)
       el.twitterImage!.setAttribute('content', prev.twitterImage ?? '')
-      restoreAttr(el.canonical, 'href', prev.canonical)
+      if (prevCanonicalHrefs.length > 0) {
+        // Recriar/restaurar canonical anterior.
+        const link = ensureCanonical()
+        link.setAttribute('href', prevCanonicalHrefs[0] ?? '')
+      } else if (!noCanonical) {
+        // Não existia canonical antes deste efeito: remover o que criámos.
+        for (const link of canonicalLinks()) link.remove()
+      }
       writeManagedAlternates(prev.alternates)
-      el.jsonLd!.textContent = prev.jsonLd ?? ''
+      jsonLdScript?.remove()
     }
-  }, [title, description, canonicalPath, imageUrl, type, noIndex, jsonLd, locale, alternatePaths])
+  }, [
+    title,
+    description,
+    canonicalPath,
+    imageUrl,
+    imageAlt,
+    type,
+    noIndex,
+    noCanonical,
+    jsonLd,
+    locale,
+    alternatePaths,
+  ])
 }

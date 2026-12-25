@@ -47,7 +47,8 @@ const PUBLIC_ROUTES: RouteExpectation[] = [
   {
     path: '/pesquisar?tipo=servicos',
     title: 'Pesquisar Serviços para Cães em Portugal',
-    canonicalPath: '/pesquisar',
+    // SEO-06: a vista de serviços tem canónico próprio self.
+    canonicalPath: '/pesquisar?tipo=servicos',
   },
   {
     path: '/simulador-raca',
@@ -171,10 +172,19 @@ test.describe('SEO / metadata @prod-safe', () => {
           .poll(() => metaContent('meta[property="og:url"]'), { timeout: HEAD_TIMEOUT })
           .toBe(canonical)
       }
-      expect(
-        await canonicalHref(),
-        'canonical de uma SPA não pode propagar query string',
-      ).not.toContain('?')
+      // Regra geral: canónico sem query. Excepção única (SEO-06): a vista
+      // de serviços mantém `?tipo=servicos` (é uma URL indexável própria,
+      // também na sitemap).
+      const canonicalNow = await canonicalHref()
+      if (route.canonicalPath.includes('tipo=servicos')) {
+        expect(canonicalNow, 'vista de serviços deve manter ?tipo=servicos').toContain(
+          '?tipo=servicos',
+        )
+      } else {
+        expect(canonicalNow, 'canonical de uma SPA não pode propagar query string').not.toContain(
+          '?',
+        )
+      }
 
       // 4) Open Graph coerente com o title.
       await expect
@@ -223,7 +233,9 @@ test.describe('SEO / metadata @prod-safe', () => {
 
     expect(organization!.name).toBe('PataCerta')
     expect(website!.name).toBe('PataCerta')
-    expect(website!.inLanguage).toBe('pt-PT')
+    // SEO-18c: site bilingue declarado nos dois idiomas.
+    expect(website!.inLanguage).toEqual(['pt-PT', 'en'])
+    expect(website!.potentialAction).toHaveLength(2)
 
     // URLs absolutas e no domínio canónico (não pode apontar para localhost).
     if (EXPECTED_PUBLIC_URL) {

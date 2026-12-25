@@ -34,6 +34,7 @@ import { ensureBucket } from './lib/minio.js'
 import { isProd, isStage, isDev, isHttps } from './lib/env.js'
 import { isTrustedProxyAddress, normalizeClientIp } from './lib/trusted-proxy.js'
 import { maintenanceMode } from './middleware/maintenance.js'
+import { noindexHeader } from './middleware/noindex.js'
 
 const app = express()
 const PORT = parseInt(process.env.PORT || '3001', 10)
@@ -114,6 +115,12 @@ app.use((_req, res, next) => {
   )
   next()
 })
+
+// SEO-16: JSON da API nunca deve ser indexado como documento. Middleware
+// Express (não nginx) — cobre todas as rotas `/api/*`, erros e acesso directo
+// à API; ver apps/api/src/middleware/noindex.ts. O `/sitemap.xml` (montado
+// fora de `/api`) NÃO leva este header.
+app.use(noindexHeader)
 
 // ---- Maintenance Mode ----
 // Returns 503 for all requests when MAINTENANCE_MODE=1 (except /api/health).

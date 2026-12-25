@@ -227,7 +227,7 @@ export function ServiceDetailPage() {
         { name: t('breadcrumb.services'), path: '/pesquisar?tipo=servicos' },
         {
           name: service.category.namePt,
-          path: `/pesquisar?tipo=servicos&categoria=${service.category.id}`,
+          path: `/pesquisar?tipo=servicos&categoryId=${service.category.id}`,
         },
         { name: service.title, path: servicePath },
       ]
@@ -246,7 +246,10 @@ export function ServiceDetailPage() {
     description: service ? buildServiceMetaDescription(service, locale) : undefined,
     canonicalPath: servicePath,
     imageUrl: service?.photos[0]?.url,
-    type: 'article',
+    imageAlt: service?.title,
+    // SEO-18b: `article` só em artigos de blog. A ficha de serviço é uma
+    // página de negócio → `website` (default).
+    type: 'website',
     // noIndex defensivo durante loading/erro: evita indexar páginas com
     // title genérico "Anúncio" e canonical truncado.
     noIndex: isError || (!isLoading && !service),
@@ -626,7 +629,12 @@ export function ServiceDetailPage() {
                         : t('service.photo', { n: idx + 1 })
                     }
                   >
-                    <ImageFallback src={p.url} alt="" variant="service" size="compact" decorative />
+                    <ImageFallback
+                      src={p.url}
+                      alt={`${service.title} — ${t('service.photo', { n: idx + 1 })}`}
+                      variant="service"
+                      size="compact"
+                    />
                   </button>
                 ))}
               </div>

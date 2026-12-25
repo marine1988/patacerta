@@ -57,8 +57,17 @@ const ROBOTS_HEADER = '${ROBOTS_HEADER}'
  */
 const API_OWNED = ['/api/', 'sitemap.xml', '/criador/', '/servicos/', '@spa_fallback']
 
+/**
+ * Locations internas que nao servem bytes directamente: `@spa` so faz
+ * `rewrite` para /index.html (servido por `location /`, com os headers
+ * todos) ou `return 404` (-> `error_page` -> `location /`). Nao declaram
+ * `add_header` (logo nao substituem nada) e por isso nao entram no assert
+ * de headers repetidos.
+ */
+const INTERNAL_ONLY = ['@spa']
+
 /** Numero de `location` no template. Canario: se o parser partir, isto cai. */
-const LOCATION_COUNT = 9
+const LOCATION_COUNT = 10
 
 type Block = { header: string; body: string }
 
@@ -100,7 +109,11 @@ function parseLocations(src: string): Block[] {
 }
 
 const locations = parseLocations(template)
-const contentLocations = locations.filter((b) => !API_OWNED.some((p) => b.header.includes(p)))
+const contentLocations = locations.filter(
+  (b) =>
+    !API_OWNED.some((p) => b.header.includes(p)) &&
+    !INTERNAL_ONLY.some((p) => b.header.includes(p)),
+)
 
 describe('nginx.conf.template — headers de seguranca', () => {
   it('o parser encontra todos os location do template', () => {
@@ -131,8 +144,14 @@ describe('nginx.conf.template — headers de seguranca', () => {
   )
 
   it('cobre todas as locations de conteudo (nenhuma ficou de fora)', () => {
-    // 4 de conteudo + 5 que respondem por proxy do API.
-    expect(contentLocations).toHaveLength(LOCATION_COUNT - API_OWNED.length)
+    // 4 de conteudo + 5 que respondem por proxy do API + 1 interna (@spa).
+    expect(contentLocations).toHaveLength(LOCATION_COUNT - API_OWNED.length - INTERNAL_ONLY.length)
+  })
+
+  it('@spa nao declara add_header (nao substitui os do location /)', () => {
+    const spa = locations.find((b) => b.header.includes('@spa') && !b.header.includes('_fallback'))
+    expect(spa, 'location @spa em falta').toBeDefined()
+    expect(spa!.body).not.toContain('add_header')
   })
 
   it.each(contentLocations.map((b) => [b.header, b] as const))(

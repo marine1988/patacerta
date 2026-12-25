@@ -413,16 +413,33 @@ export function findBlogTranslation(posts: BlogPost[], post: BlogPost): BlogTran
 }
 
 /**
+ * Data de hoje em UTC no formato `YYYY-MM-DD` — comparável lexicalmente com
+ * o campo `date` (ISO) do frontmatter. SEO-08: posts com data futura não são
+ * publicados (nem no índice/API, nem na sitemap), para o `<lastmod>` e o
+ * `datePublished` nunca serem datas inválidas para o Google. Uma data futura
+ * é tratada como agendada, não como publicada.
+ */
+export function todayUtcIso(now: Date = new Date()): string {
+  return now.toISOString().slice(0, 10)
+}
+
+/**
  * Lista publicada (com cache TTL 60s). A chave inclui o diretório resolvido
  * para que testes/overrides com `BLOG_CONTENT_DIR` não partilhem entradas.
  * `lang` filtra o idioma (default: todos — o router pede sempre um idioma).
+ *
+ * SEO-08: exclui posts com `date` posterior a hoje (UTC). O filtro é aplicado
+ * depois do cache (o conjunto em cache são todos os posts válidos em disco),
+ * para que a passagem do dia seja reflectida sem esperar pelo TTL.
  */
 export async function getPublishedPosts(lang?: BlogLang): Promise<BlogPost[]> {
   const dir = resolveBlogContentDir()
   const all = await cacheGetOrSet(`blog:posts:v1:${dir}`, BLOG_CACHE_TTL_MS, async () =>
     loadPublishedPostsFromDir(dir),
   )
-  return lang ? all.filter((post) => post.lang === lang) : all
+  const today = todayUtcIso()
+  const published = all.filter((post) => post.date <= today)
+  return lang ? published.filter((post) => post.lang === lang) : published
 }
 
 export async function getPublishedPostBySlug(
